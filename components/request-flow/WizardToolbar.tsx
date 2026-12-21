@@ -1,8 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  fetchRequisitionDrafts,
+  type RequisitionDraftItem,
+} from "@/lib/request-flow/api";
+import { cn } from "@/lib/utils";
 import {
   AlertCircle,
   ArrowLeft,
@@ -10,27 +18,20 @@ import {
   Check,
   Clock,
   Copy,
+  ExternalLink,
   Folder,
   FolderOpen,
   Plus,
   RefreshCw,
   Trash2,
-  ExternalLink,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-import {
-  fetchRequisitionDrafts,
-  type RequisitionDraftItem,
-} from "@/lib/request-flow/api";
-import { Badge } from "../ui/badge";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import AiOrb from "../ui/ai-orb";
+import { Badge } from "../ui/badge";
 import styles from "./ReviewAdvice.module.css";
+import { Icon } from "@iconify/react";
 
 export type SaveStatus = "IDLE" | "SAVING" | "SAVED" | "ERROR" | "CONFLICT";
 
@@ -190,7 +191,7 @@ export function WizardToolbar({
                   "min-h-11 min-w-11 gap-1.5 px-2.5 text-xs font-medium border-border/90 bg-background/80 hover:bg-muted transition-colors",
                   draftsOpen && "border-primary/40 bg-primary/10 text-primary",
                 )}
-                aria-label="Switch requisition draft"
+                title="Switch requisition draft"
               >
                 {draftsOpen ? (
                   <FolderOpen className="size-3.5 text-primary" />
@@ -368,13 +369,20 @@ export function WizardToolbar({
           )}
         </div>
 
-        {showValidationMessage && (
-          <p id={validationId} data-testid="step-validation-message" role="status" className="order-1 min-w-0 break-words px-1 text-xs text-muted-foreground lg:order-3 lg:col-span-2 lg:text-right">
-            {validationMessage}
-          </p>
-        )}
+
 
         <div className="order-2 flex min-w-0 items-center justify-end gap-1.5 sm:flex-wrap lg:col-start-2">
+
+
+          {showValidationMessage && (
+            <span id={validationId} data-testid="step-validation-message"
+              role="status"
+              className="min-w-0 break-words px-1 text-xs text-amber-700 lg:col-span-2 flex gap-2 items-center">
+              <Icon icon='solar:shield-warning-line-duotone' className="text-amber-700" />
+              {validationMessage}
+            </span>
+          )}
+
           {onDiscard && (
             <Button
               type="button"
@@ -389,12 +397,14 @@ export function WizardToolbar({
               <span className="hidden sm:inline">Discard</span>
             </Button>
           )}
+
           {canGoBack && onBack && (
             <Button type="button" variant="outline" data-testid="wizard-back-button" onClick={onBack} className="min-h-11 min-w-11 gap-1.5 px-3 max-sm:whitespace-normal">
               <ArrowLeft aria-hidden="true" className="size-4" />
               <span>{backLabel}</span>
             </Button>
           )}
+
           {onContinue && (
             <Button
               type="button"
@@ -411,7 +421,11 @@ export function WizardToolbar({
               {currentStep !== 4 && <ArrowRight aria-hidden="true" className="size-4" />}
             </Button>
           )}
+
+
         </div>
+
+
       </div>
     </footer>
   );

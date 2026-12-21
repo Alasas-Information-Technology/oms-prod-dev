@@ -495,7 +495,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     );
   }, [answers, catalog, designation, resources, salaryGradeId]);
 
-  const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
+  const currentFunding = budgetInput?.fundingType !== undefined ? budgetInput.fundingType : savedBudget?.fundingType;
   const currentGrades = useMemo(() => {
     const grades =
       budgetInput?.grades ??
@@ -615,6 +615,13 @@ export function Wizard({ initialDraftId }: WizardProps) {
           setReviewFailure('Your changes could not be saved. Retry the review to save and check them.');
           return;
         }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const message = readApiError(error).message ?? 'Could not check the request. Try again.';
+        reviewFailureRef.current = message;
+        setReviewFailure(message);
+      } finally {
+        if (!controller.signal.aborted) setReviewLoading(false);
       }
       const [page, validation] = await Promise.all([
         resumed ?? getRequestPage(id, controller.signal),
@@ -732,6 +739,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     stepRef.current = nextStep;
     setAdviceSession(null);
     setRouteAdvice(null);
+    setVendorReviewRoute(undefined);
     setStep(nextStep);
     if (isReady && nextStep < 3) void enqueueSave(nextStep);
   }
@@ -1002,6 +1010,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
         await enqueueSave(4);
         if (!didSaveSucceed()) throw new Error('Could not save the draft.');
       }
+      if (reviewFailureRef.current) {
+        setAdviceError(reviewFailureRef.current);
+        return;
+      }
+      if (reviewRef.current?.items.length) {
+        setAdviceError(reviewRef.current.items[0].message);
+        return;
+      }
+
+      await enqueueSave(4);
+      if (!saveSucceeded.current) throw new Error('Could not save the draft.');
 
       setPreparingAdvice('analysing');
       const controller = new AbortController();

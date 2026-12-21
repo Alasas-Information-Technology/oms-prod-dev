@@ -2,14 +2,12 @@
 
 import { Icon } from "@iconify/react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { AnimatedThemeToggler } from "../animated-theme-toggler";
 import { GlobalSearch } from "../global-search";
 import Notification from "./notification-dropdown";
 import { useSidebar } from "../sidebar";
 import { Button } from "@/components/ui/button";
-import { getNeedsAttentionSummary } from "@/lib/fixtures/dashboard-attention.fixtures";
 import { AppBreadcrumb } from "./app-breadcrumb";
 import { shellIcons } from "./internal-shell-icons";
 import { usePageBar } from "./page-bar-context";
@@ -17,22 +15,8 @@ import { usePageBar } from "./page-bar-context";
 const themeIcons = { light: shellIcons.sun, dark: shellIcons.moon };
 
 export function InternalHeaderUtilities({ onNavigate }: { onNavigate?: () => void }) {
-  const { totalCount } = getNeedsAttentionSummary();
   return (
     <>
-      {totalCount > 0 && (
-        <Link
-          href="/app/requests?tab=needs-my-action"
-          onNavigate={onNavigate}
-          className="relative flex size-11 items-center justify-center rounded-lg text-amber-700 transition-colors hover:bg-amber-500/10 focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-400"
-          aria-label={`${totalCount} items need your attention`}
-        >
-          <Icon icon={shellIcons.attention} className="size-5" aria-hidden="true" />
-          <span className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber-100 px-1 text-[10px] font-semibold leading-none tabular-nums dark:bg-amber-950" aria-hidden="true">
-            {totalCount > 99 ? "99+" : totalCount}
-          </span>
-        </Link>
-      )}
       <Notification onNavigate={onNavigate} />
       <AnimatedThemeToggler variant="circle" duration={600} icons={themeIcons} className="size-11 rounded-lg text-muted-foreground hover:bg-muted hover:text-card-foreground" />
     </>

@@ -24,6 +24,13 @@ import { FlexisAdviceSection } from './FlexisAdviceSection';
 import { FlagBadge } from '@/components/oms/requests/ui/FlagBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DecisionPanel } from '@/components/approval/DecisionPanel';
+import { RequestVendorNames } from './RequestVendors';
+import { NextActionButton } from '@/components/approval/NextActionButton';
+import type { NextActionDto } from '@/lib/approval/types';
+import { ApprovalPanel } from '@/components/approval/ApprovalPanel';
+import type { RequisitionSummaryResponseDto } from '@/lib/requisition/requests-api';
+import type { RequestSourcingLine } from '@/lib/request-flow/vendors';
+import { RequestSourcing } from './RequestSourcing';
 
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
@@ -41,6 +48,10 @@ interface RequestDetailPageProps {
   initialPage?: RequestPage | null;
   requestedLineId?: string | null;
   verifiedLineLabel?: string;
+  nextAction?: NextActionDto | null;
+  onRefresh?: () => void;
+  canReviewCvs?: boolean;
+  sourcingLines?: RequestSourcingLine[];
 }
 
 function approvalLineId(page: RequestPage, requestedLineId?: string | null, verifiedLineLabel?: string) {
@@ -95,12 +106,30 @@ const eventLabels: Record<string, string> = {
   ESCALATED: 'Review escalated',
 };
 
-export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLineLabel }: RequestDetailPageProps) {
+function RequestSections({ sections }: { sections: { id: string; label: string }[] }) {
+  const targets = sections.map(section => section.id).join(',');
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (targets.split(',').includes(target)) document.getElementById(target)?.scrollIntoView();
+  }, [targets]);
+  return <nav aria-label="Request sections" className="flex flex-wrap gap-4">
+        {sections.map(section => <a key={section.id} href={`#${section.id}`}
+          className="hidden min-h-11 items-center font-medium underline underline-offset-4 sm:inline-flex">{section.label}</a>)}
+        <select aria-label="Request section" defaultValue="" className="min-h-11 w-full rounded-md border bg-card px-3 sm:hidden"
+          onChange={event => { window.location.hash = event.target.value; }}>
+          <option disabled value="">Jump to section</option>
+          {sections.map(section => <option key={section.id} value={section.id}>{section.label}</option>)}
+        </select>
+      </nav>;
+}
+
+export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLineLabel, nextAction, onRefresh, canReviewCvs, sourcingLines = [] }: RequestDetailPageProps) {
   const router = useRouter();
   const { user } = useAuth();
   const { routes, loading: catalogLoading } = useCatalog();
 
   const [page, setPage] = useState<RequestPage | null>(initialPage ?? null);
+  const [summary, setSummary] = useState<RequisitionSummaryResponseDto | null>(null);
   const [subjectApproval, setSubjectApproval] = useState<SubjectApprovalInstance | null>(null);
   const [approvalRead, setApprovalRead] = useState<'loading' | 'ready' | 'error'>(
     initialPage && approvalLineId(initialPage, requestedLineId, verifiedLineLabel) ? 'loading' : 'ready',
@@ -128,9 +157,14 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
     async (signal?: AbortSignal) => {
       const version = ++loadVersion.current;
       try {
-        const pageData = await getRequestPage(id);
+        // Earlier requisitions share this endpoint and return the list summary.
+        const pageData = await getRequestPage(id) as RequestPage | RequisitionSummaryResponseDto;
         if (version !== loadVersion.current || signal?.aborted) return;
         setLoadError(null);
+        if ('requestNo' in pageData) {
+          setSummary(pageData);
+          return;
+        }
         // Drafts open in the wizard
         if (pageData.status === 'DRAFT') {
           router.replace(`/app/requests/${id}/edit`);
@@ -177,6 +211,7 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
   }, [loadData]);
 
   const refresh = () => {
+    onRefresh?.();
     setIsLoading(true);
     void loadData();
   };
@@ -252,6 +287,7 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
       toast.success('Request withdrawn', { id: toastId });
       setIsWithdrawOpen(false);
       setWithdrawReason('');
+      onRefresh?.();
       await loadData();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not withdraw the request', { id: toastId });
@@ -270,6 +306,52 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
         <p className="text-muted-foreground font-medium text-base">Loading request details…</p>
       </div>
     );
+  }
+
+  if (summary && !loadError) {
+    const line = requestedLineId
+      ? summary.lines.find(item => item.id === requestedLineId)
+      : summary.lines.find(item => item.id === summary.routeLineId) ?? summary.lines[0];
+    const showRoute = Boolean(line && summary.route.length);
+    const decisions = summary.route.filter(step => step.decidedAt);
+    const sections = [
+      { id: 'overview', label: 'Overview' },
+      ...(showRoute ? [{ id: 'approvals', label: 'Approvals' }] : []),
+      ...(sourcingLines.length ? [{ id: 'vendors', label: 'Vendors and CVs' }] : []),
+      ...(decisions.length ? [{ id: 'activity', label: 'Activity' }] : []),
+    ];
+    return <div className="min-w-0 space-y-4 p-4 [overflow-wrap:anywhere] [&_section]:scroll-mt-24">
+      <header className="flex flex-wrap items-center gap-3">
+        <bdi dir="ltr">{summary.requestNo}</bdi>
+        <h1 className="text-2xl font-bold">{summary.title}</h1>
+        <FlagBadge text={summary.status.label} variant="info" />
+        <div data-testid="request-next-action">
+          {canReviewCvs && summary.status.tab === 'APPROVED'
+            ? <Button asChild className="min-h-11"><a href="#vendors">Review CVs</a></Button>
+            : <NextActionButton action={summary.nextAction} onClick={showRoute && summary.nextAction?.code !== 'REVISE_AND_RESUBMIT'
+              ? () => { window.location.hash = 'approvals'; } : undefined} />}
+        </div>
+      </header>
+      <RequestSections sections={sections} />
+      <section id="overview" className="space-y-3 rounded-xl border bg-card p-4">
+        <h2 className="font-semibold">Overview</h2>
+        {summary.justification && <p>{summary.justification}</p>}
+        {summary.lines.map(item => <p key={item.id}>{item.designation?.name} · {item.status.label}</p>)}
+        <p>Requested budget <Amount value={summary.budget.requested} /></p>
+        <RequestVendorNames vendors={summary.vendors} />
+      </section>
+      {requestedLineId && !line && <p role="alert">This approval line is unavailable.</p>}
+      {line && showRoute && <section id="approvals">
+        <h2 className="font-semibold">Approvals</h2>
+        <ApprovalPanel key={line.id} subjectType="REQUISITION_LINE" subjectId={line.id}
+          requisitionId={requestedLineId ? undefined : id} onDecisionComplete={refresh} />
+      </section>}
+      {sourcingLines.length > 0 && <RequestSourcing id={id} lines={sourcingLines} />}
+      {decisions.length > 0 && <section id="activity" className="space-y-2 rounded-xl border bg-card p-4">
+        <h2 className="font-semibold">Activity</h2>
+        {decisions.map(step => <p key={step.step}>{step.type} · {step.state} · {step.decidedAt}</p>)}
+      </section>}
+    </div>;
   }
 
   if (loadError || !page) {
@@ -469,12 +551,21 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
       />
     </div>
   ) : null;
+  const approvals = Boolean(route.length || myTask || page.approvalSummary || subjectApproval);
+  const sections = [
+    { id: 'overview', label: 'Overview' },
+    ...(approvals ? [{ id: 'approvals', label: 'Approvals' }] : []),
+    ...(sourcingLines.length ? [{ id: 'vendors', label: 'Vendors and CVs' }] : []),
+    ...(recent.length ? [{ id: 'activity', label: 'Activity' }] : []),
+  ];
+  const actionTarget = approvals ? '#approvals' : recent.length ? '#activity' : '#overview';
   return (
     <div
       className="@container mx-auto w-full min-w-0 space-y-4 px-2 py-4 text-foreground [overflow-wrap:anywhere] sm:px-5 sm:py-6"
       data-testid="request-detail-container"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
+        <bdi dir="ltr" className="font-medium">{page.requisitionNo}</bdi>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             {page.roleName || page.role?.name || 'Requisition request'}
@@ -490,15 +581,18 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
         {!page.lines?.length && page.jobProfile?.changed?.length ? (
           <div className="basis-full"><ProfileChanges profile={page.jobProfile} /></div>
         ) : null}
-        {page.canWithdraw && !isLive && !isRejected && !isWithdrawn && !isAutoClosed && (
-          <Button
-            variant="outline"
-            data-testid="withdraw-request-button"
-            onClick={() => setIsWithdrawOpen(true)}
-          >
-            Withdraw request
-          </Button>
-        )}
+        <div data-testid="request-next-action">
+          {isSentBack && page.canEdit ? (
+            <Button className="min-h-11" data-testid="edit-request-button" disabled={isOpeningRevision} onClick={handleEditRequest}>
+              {isOpeningRevision ? 'Opening…' : 'Edit request'}
+            </Button>
+          ) : canReviewCvs && !myTask && isLive ? (
+            <Button asChild className="min-h-11"><a href="#vendors">Review CVs</a></Button>
+          ) : nextAction ? (
+            <NextActionButton action={nextAction} onClick={['REVISE_AND_RESUBMIT', 'CONTINUE_DRAFT'].includes(nextAction.code) || (nextAction.code === 'REVIEW_AND_APPROVE' && !myTask)
+              ? undefined : () => { window.location.hash = actionTarget; }} />
+          ) : myTask ? <Button asChild className="min-h-11"><a href="#approvals">Review and approve</a></Button> : null}
+        </div>
       </header>
       {requestedLineId && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm">
@@ -510,10 +604,11 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
           <Button variant="outline" size="sm" onClick={() => router.push("/app/approvals")}>Back to approvals</Button>
         </div>
       )}
-      <div className="flex min-w-0 flex-col gap-4 [reading-flow:flex-visual] @min-[54rem]:grid @min-[54rem]:[reading-flow:normal] @min-[54rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,32%)] @min-[54rem]:items-start @min-[54rem]:gap-5">
-        <div className="contents @min-[54rem]:flex @min-[54rem]:min-w-0 @min-[54rem]:flex-col @min-[54rem]:gap-4">
+      <RequestSections sections={sections} />
+      <div className="space-y-4 [&_section]:scroll-mt-24">
+        <div id="overview" className="min-w-0 scroll-mt-24 space-y-4">
           <section className="order-1 min-w-0 rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
-            <h2 className="font-semibold">Request essentials</h2>
+            <h2 className="font-semibold">Overview</h2>
             <EssentialsStrip
               className="mt-3 grid-cols-2 rounded-lg border border-border bg-muted/40 p-3 sm:p-4 md:grid-cols-2 @min-[62rem]:grid-cols-4 [&>div]:min-w-0"
               items={[
@@ -555,6 +650,11 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
           </section>
           {page.adviceMix && (
             <FlexisAdviceSection mix={page.adviceMix} defaultOpen={page.status !== 'DRAFT'} />
+          )}
+          {page.vendors && (page.vendors.names.length > 0 || page.vendors.ignoredText) && (
+            <div className="order-3 rounded-xl border bg-card p-4">
+              <RequestVendorNames vendors={page.vendors} />
+            </div>
           )}
           <section
             data-testid="request-brief-card"
@@ -613,7 +713,6 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
               </dl>
             </details>
           </section>
-          {financeDecision && decisionPanel}
           <div className="order-4 min-w-0 space-y-3 empty:hidden">
             {page.lines?.length ? page.lines.map((line) => line.scoring ? (
               <div key={line.lineId} className="space-y-2">
@@ -959,11 +1058,8 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
             </div>
           </section>
         </div>
-        <aside
-          aria-label="Approval and activity"
-          className="contents @min-[54rem]:flex @min-[54rem]:min-w-0 @min-[54rem]:flex-col @min-[54rem]:gap-4"
-        >
-          {!financeDecision && decisionPanel}
+        {approvals && <div id="approvals" className="scroll-mt-24 space-y-4">
+          {decisionPanel}
           <section
             data-testid="approval-stages-row"
             aria-labelledby={approvalProgressId}
@@ -971,7 +1067,7 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
           >
             <header className="mb-4 flex items-center gap-2.5">
               <ShieldCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <h2 id={approvalProgressId} className="font-semibold tracking-tight">Approval progress</h2>
+              <h2 id={approvalProgressId} className="font-semibold tracking-tight">Approvals</h2>
             </header>
             {!hasOutcome && stages.length > 0 && (
               <div className="mb-5 space-y-2.5 border-b border-border pb-4">
@@ -1091,26 +1187,20 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
                     {page.ownerTeamName && ` · ${page.ownerTeamName}`}
                   </p>
                 )}
-                {isSentBack && page.canEdit && (
-                  <Button
-                    data-testid="edit-request-button"
-                    disabled={isOpeningRevision}
-                    onClick={handleEditRequest}
-                  >
-                    {isOpeningRevision ? 'Opening…' : 'Edit request'}
-                  </Button>
-                )}
+
               </div>
             )}
           </section>
-          <section
+        </div>}
+        {sourcingLines.length > 0 && <RequestSourcing id={id} lines={sourcingLines} />}
+        {recent.length > 0 && <section id="activity"
             data-testid="request-activity-list"
             aria-labelledby={recentActivityId}
             className="order-6 min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5"
           >
             <h2 id={recentActivityId} className="flex items-center gap-2 font-semibold">
               <History className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              Recent activity
+              Activity
             </h2>
             {approvalLoading && (
               <p role="status" className="pt-3 text-sm text-muted-foreground"><Loader variant='spinner' className='mr-2' size={12} /> Loading approval activity…</p>
@@ -1139,8 +1229,16 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
             ) : approvalRead === 'ready' && (
               <p className="pt-3 text-sm text-muted-foreground">No activity recorded yet.</p>
             )}
-          </section>
-        </aside>
+          </section>}
+        {page.canWithdraw && !isLive && !isRejected && !isWithdrawn && !isAutoClosed && (
+          <Button
+            variant="outline"
+            data-testid="withdraw-request-button"
+            onClick={() => setIsWithdrawOpen(true)}
+          >
+            Withdraw request
+          </Button>
+        )}
       </div>
       {/* WITHDRAW CONFIRMATION DIALOG */}
       <AlertDialog

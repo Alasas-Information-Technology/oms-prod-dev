@@ -1,0 +1,963 @@
+{
+  "software": "DIEZ-OMS (Rasikh)",
+  "generatedAt": "2026-12-16",
+  "frontendRoot": "oms-prod-dev/app",
+  "totalPages": 116,
+  "portals": {
+    "public_and_auth": "Public product landing page, user login, account invitation activation, and internal UI component kit.",
+    "internal_oms": "Role-based internal DIEZ operations portal (/app/*) for requisitions, approvals, budget, sourcing, AI selection, interviews, workforce, leave, attendance, vendors, and administration.",
+    "vendor_portal": "External staffing agency portal (/vendor/*) for tender responses, anonymized CV submissions, company compliance documents, vendor users, and candidate onboarding packs.",
+    "candidate_portal": "Tokenized external candidate joining-readiness portal (/c/[token]).",
+    "legacy_redirects": "Deprecated URL routes retained to redirect bookmarks cleanly to current /app/* pages."
+  },
+  "pages": [
+    {
+      "route": "/",
+      "file": "oms-prod-dev/app/page.tsx",
+      "portal": "public_and_auth",
+      "section": "Public & Auth",
+      "kind": "page",
+      "description": "Public marketing and product overview landing page showcasing the DIEZ-OMS / Rasikh platform capabilities, Flexis experience, process journey, security, and environment switcher."
+    },
+    {
+      "route": "/login",
+      "file": "oms-prod-dev/app/login/page.tsx",
+      "portal": "public_and_auth",
+      "section": "Public & Auth",
+      "kind": "page",
+      "description": "Sign-in page for internal DIEZ staff, outsourced workforce employees, and external vendor users."
+    },
+    {
+      "route": "/invitation",
+      "file": "oms-prod-dev/app/invitation/page.tsx",
+      "portal": "public_and_auth",
+      "section": "Public & Auth",
+      "kind": "page",
+      "description": "Account activation page where invited users set their initial password from an email invitation token."
+    },
+    {
+      "route": "/c/[token]",
+      "file": "oms-prod-dev/app/c/[token]/page.tsx",
+      "portal": "candidate_portal",
+      "section": "Candidate Portal",
+      "kind": "page",
+      "description": "Token-authenticated external candidate onboarding portal showing joining readiness status and position details."
+    },
+    {
+      "route": "/resource-requests/kit",
+      "file": "oms-prod-dev/app/resource-requests/kit/page.tsx",
+      "portal": "public_and_auth",
+      "section": "UI Kit",
+      "kind": "dev_kit",
+      "description": "Internal design-system showcase for Resource Request UI primitives (fields, steppers, banners, badges, cards, dialogs, and toasts)."
+    },
+    {
+      "route": "/users",
+      "file": "oms-prod-dev/app/users/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Legacy Redirects",
+      "kind": "redirect",
+      "redirectTo": "/app/administration/users",
+      "description": "Legacy redirect from /users to the internal user directory."
+    },
+    {
+      "route": "/users/new",
+      "file": "oms-prod-dev/app/users/new/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Legacy Redirects",
+      "kind": "redirect",
+      "redirectTo": "/app/employees/new",
+      "description": "Legacy redirect from /users/new to the employee creation form."
+    },
+    {
+      "route": "/users/[id]",
+      "file": "oms-prod-dev/app/users/[id]/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Legacy Redirects",
+      "kind": "redirect",
+      "redirectTo": "/app/administration/users/[id]",
+      "description": "Legacy redirect from /users/[id] to the user administration detail page."
+    },
+    {
+      "route": "/users/vendors",
+      "file": "oms-prod-dev/app/users/vendors/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Legacy Redirects",
+      "kind": "redirect",
+      "redirectTo": "/app/administration/users/vendors",
+      "description": "Legacy redirect from /users/vendors to the vendor accounts administration page."
+    },
+    {
+      "route": "/app",
+      "file": "oms-prod-dev/app/app/page.tsx",
+      "portal": "internal_oms",
+      "section": "Dashboards & Self-Service",
+      "kind": "page",
+      "description": "Internal portal entry route rendering the configurable operations dashboard (/app/dashboard)."
+    },
+    {
+      "route": "/app/dashboard",
+      "file": "oms-prod-dev/app/app/dashboard/page.tsx",
+      "portal": "internal_oms",
+      "section": "Dashboards & Self-Service",
+      "kind": "page",
+      "description": "Main internal executive and operations dashboard with modular KPI widgets and quick requisition launch actions."
+    },
+    {
+      "route": "/app/user-dashboard",
+      "file": "oms-prod-dev/app/app/user-dashboard/page.tsx",
+      "portal": "internal_oms",
+      "section": "Dashboards & Self-Service",
+      "kind": "page",
+      "description": "Self-service hub with DashboardSwitcher switching between 5 active views: Outsource Team (personal work activity, leave/attendance, shortcuts), Requestor (action items, requisition funnel, recent requisitions, assigned sections, leave, activity), Section Head (approval centre, team attendance, work performance, requisition overview/recent requests, activity), Department Head (overview, management attention, sections breakdown, activity), and HR (welcome banner and activity centre); VP appears in the switcher as unavailable."
+    },
+    {
+      "route": "/app/my-docs",
+      "file": "oms-prod-dev/app/app/my-docs/page.tsx",
+      "portal": "internal_oms",
+      "section": "Dashboards & Self-Service",
+      "kind": "page",
+      "description": "Personal document vault for viewing and managing an employee's own uploaded compliance and HR files."
+    },
+    {
+      "route": "/app/my-profile",
+      "file": "oms-prod-dev/app/app/my-profile/page.tsx",
+      "portal": "internal_oms",
+      "section": "Dashboards & Self-Service",
+      "kind": "page",
+      "description": "Logged-in employee's full workforce profile view (personal info, assignments, documents, and activity)."
+    },
+    {
+      "route": "/app/profile",
+      "file": "oms-prod-dev/app/app/profile/page.tsx",
+      "portal": "internal_oms",
+      "section": "Dashboards & Self-Service",
+      "kind": "page",
+      "description": "Account profile settings page for personal info, account details, password changes, and active login session management."
+    },
+    {
+      "route": "/app/work-management",
+      "file": "oms-prod-dev/app/app/work-management/page.tsx",
+      "portal": "internal_oms",
+      "section": "Work Management & Reports",
+      "kind": "page",
+      "description": "Daily work-log workspace where outsourced staff record and review daily tasks and work hours by date."
+    },
+    {
+      "route": "/app/work-management/add",
+      "file": "oms-prod-dev/app/app/work-management/add/page.tsx",
+      "portal": "internal_oms",
+      "section": "Work Management & Reports",
+      "kind": "page",
+      "description": "Form page to log a new work entry for a date or edit an existing work entry via query parameters."
+    },
+    {
+      "route": "/app/work-reports",
+      "file": "oms-prod-dev/app/app/work-reports/page.tsx",
+      "portal": "internal_oms",
+      "section": "Work Management & Reports",
+      "kind": "page",
+      "description": "Manager overview of outsourced team work logs, attendance/activity metrics, and links to individual employee work reports."
+    },
+    {
+      "route": "/app/work-reports/[employeeId]",
+      "file": "oms-prod-dev/app/app/work-reports/[employeeId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Work Management & Reports",
+      "kind": "page",
+      "description": "Detailed manager review page for a specific outsourced employee's daily work logs and approval actions."
+    },
+    {
+      "route": "/app/attendance",
+      "file": "oms-prod-dev/app/app/attendance/page.tsx",
+      "portal": "internal_oms",
+      "section": "Attendance & Leave",
+      "kind": "page",
+      "description": "Employee attendance workspace for daily check-in/check-out records, status history, and regularization requests."
+    },
+    {
+      "route": "/app/attendance/approvals",
+      "file": "oms-prod-dev/app/app/attendance/approvals/page.tsx",
+      "portal": "internal_oms",
+      "section": "Attendance & Leave",
+      "kind": "page",
+      "description": "Manager inbox for reviewing, approving, or rejecting pending employee attendance requests."
+    },
+    {
+      "route": "/app/leave",
+      "file": "oms-prod-dev/app/app/leave/page.tsx",
+      "portal": "internal_oms",
+      "section": "Attendance & Leave",
+      "kind": "page",
+      "description": "Employee leave portal to check leave balances, select leave types/dates, and submit leave requests."
+    },
+    {
+      "route": "/app/leave/approvals",
+      "file": "oms-prod-dev/app/app/leave/approvals/page.tsx",
+      "portal": "internal_oms",
+      "section": "Attendance & Leave",
+      "kind": "page",
+      "description": "Leave request review workspace for approvers to act on team leave requests or employees to track their submissions."
+    },
+    {
+      "route": "/app/leave/setup",
+      "file": "oms-prod-dev/app/app/leave/setup/page.tsx",
+      "portal": "internal_oms",
+      "section": "Attendance & Leave",
+      "kind": "page",
+      "description": "HR/Admin configuration workspace for leave types, accrual rules, plan eligibility, and holiday calendars."
+    },
+    {
+      "route": "/app/requests",
+      "file": "oms-prod-dev/app/app/requests/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Manpower and outsourcing requisitions directory with scope/status filters for all visible requests."
+    },
+    {
+      "route": "/app/requests/mine",
+      "file": "oms-prod-dev/app/app/requests/mine/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Pre-filtered list of manpower requisitions created by the signed-in user."
+    },
+    {
+      "route": "/app/requests/mine/new",
+      "file": "oms-prod-dev/app/app/requests/mine/new/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Launcher route that resolves a draft ID from query params or forwards to creating a new requisition draft."
+    },
+    {
+      "route": "/app/requests/start",
+      "file": "oms-prod-dev/app/app/requests/start/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Guided requisition intake assistant ('Expertise on Demand') that recommends contract routing models before opening a draft."
+    },
+    {
+      "route": "/app/requests/routes",
+      "file": "oms-prod-dev/app/app/requests/routes/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Interactive guide ('The Allocation Model') explaining the seven workforce contracting routes under DIEZ governance."
+    },
+    {
+      "route": "/app/requests/new",
+      "file": "oms-prod-dev/app/app/requests/new/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Multi-step requisition creation wizard (with optional draft resume) for scope, positions, department vendor selection, Flexis weights, budget, and submission."
+    },
+    {
+      "route": "/app/requests/[id]",
+      "file": "oms-prod-dev/app/app/requests/[id]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Full requisition detail view displaying status essentials, chosen vendors, approval workflow progress, positions/lines, financial summary, clarifications, and the Vendors & CVs sourcing tab/section."
+    },
+    {
+      "route": "/app/requests/[id]/edit",
+      "file": "oms-prod-dev/app/app/requests/[id]/edit/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Dashboard-style requisition wizard resumed against an existing draft or returned requisition ID for editing step 1 needs/vendors, advice, budget, and review."
+    },
+    {
+      "route": "/app/requests/[id]/candidates/[candidateId]",
+      "file": "oms-prod-dev/app/app/requests/[id]/candidates/[candidateId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Selection & KSCR AI",
+      "kind": "page",
+      "description": "Request-scoped AI scoring evidence view showing a candidate's anonymized CV profile, pillar breakdown, HR pillar calibration, quotes, and risk flags."
+    },
+    {
+      "route": "/app/requests/[id]/advice",
+      "file": "oms-prod-dev/app/app/requests/[id]/advice/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Requisitions",
+      "kind": "redirect",
+      "redirectTo": "/app/requests/[id]/edit",
+      "description": "Redirect forwarding legacy requisition route-advice URLs directly to the requisition edit wizard."
+    },
+    {
+      "route": "/app/requests/[id]/documents",
+      "file": "oms-prod-dev/app/app/requests/[id]/documents/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Post-HR Document Pack workspace showing generated requisition PDFs/artifacts and Oracle Purchase Requisition (PR) readiness."
+    },
+    {
+      "route": "/app/requests/[id]/amendments/[amendmentId]",
+      "file": "oms-prod-dev/app/app/requests/[id]/amendments/[amendmentId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Budget amendment review and approval workspace for adjusting funds linked to a requisition and candidate."
+    },
+    {
+      "route": "/app/requests/[id]/clarifications/[clarificationId]",
+      "file": "oms-prod-dev/app/app/requests/[id]/clarifications/[clarificationId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Requisitions",
+      "kind": "page",
+      "description": "Interactive clarification response workspace for answering reviewer asks, editing requested fields inline, inspecting diffs, and previewing re-approval routes."
+    },
+    {
+      "route": "/app/approvals",
+      "file": "oms-prod-dev/app/app/approvals/page.tsx",
+      "portal": "internal_oms",
+      "section": "Approvals",
+      "kind": "page",
+      "description": "Unified approval inbox where managers, HR, Finance, and Procurement review pending requests, approve, reject, or send back for clarification."
+    },
+    {
+      "route": "/app/approvals/[id]",
+      "file": "oms-prod-dev/app/app/approvals/[id]/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Approvals",
+      "kind": "redirect",
+      "redirectTo": "/app/approvals",
+      "description": "Redirect forwarding individual approval link paths to the unified approvals inbox."
+    },
+    {
+      "route": "/app/hr-review",
+      "file": "oms-prod-dev/app/app/hr-review/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Approvals",
+      "kind": "redirect",
+      "redirectTo": "/app/approvals?tab=mine",
+      "description": "Legacy redirect forwarding HR review queue URLs to the 'mine' tab of the approvals inbox."
+    },
+    {
+      "route": "/app/hr-review/[requestId]/send-back",
+      "file": "oms-prod-dev/app/app/hr-review/[requestId]/send-back/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Approvals",
+      "kind": "redirect",
+      "redirectTo": "/app/approvals?tab=mine",
+      "description": "Legacy redirect forwarding standalone HR send-back URLs to the unified approvals inbox."
+    },
+    {
+      "route": "/app/budget",
+      "file": "oms-prod-dev/app/app/budget/page.tsx",
+      "portal": "internal_oms",
+      "section": "Budget",
+      "kind": "page",
+      "description": "Budget Control Center combining fiscal overview, department budget health, transactions, and governance tabs."
+    },
+    {
+      "route": "/app/budget/dashboard",
+      "file": "oms-prod-dev/app/app/budget/dashboard/page.tsx",
+      "portal": "internal_oms",
+      "section": "Budget",
+      "kind": "page",
+      "description": "Financial dashboard displaying total, allocated, committed, and available budget KPIs, distribution charts, and monthly trends."
+    },
+    {
+      "route": "/app/budget/dept-budget",
+      "file": "oms-prod-dev/app/app/budget/dept-budget/page.tsx",
+      "portal": "internal_oms",
+      "section": "Budget",
+      "kind": "page",
+      "description": "Department budget breakdown comparing annual, allocated, committed, and remaining balances across departments."
+    },
+    {
+      "route": "/app/budget/transactions",
+      "file": "oms-prod-dev/app/app/budget/transactions/page.tsx",
+      "portal": "internal_oms",
+      "section": "Budget",
+      "kind": "page",
+      "description": "Budget ledger listing reservations, commitments, releases, and adjustments filterable by organization, department, and section."
+    },
+    {
+      "route": "/app/budget/master",
+      "file": "oms-prod-dev/app/app/budget/master/page.tsx",
+      "portal": "internal_oms",
+      "section": "Budget",
+      "kind": "page",
+      "description": "Super Admin configuration console for fiscal years, cost centers, budget pools, and department allocations."
+    },
+    {
+      "route": "/app/procurement",
+      "file": "oms-prod-dev/app/app/procurement/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Sourcing",
+      "kind": "redirect",
+      "redirectTo": "/app/sourcing/overview",
+      "description": "Redirect forwarding legacy procurement portal URLs to the Sourcing Overview workspace."
+    },
+    {
+      "route": "/app/sourcing/overview",
+      "file": "oms-prod-dev/app/app/sourcing/overview/page.tsx",
+      "portal": "internal_oms",
+      "section": "Sourcing",
+      "kind": "page",
+      "description": "Organization-wide sourcing oversight dashboard with KPI counts, pipeline status breakdown, case owner reassignment, and links to request Vendors & CVs sections."
+    },
+    {
+      "route": "/app/sourcing/[caseId]",
+      "file": "oms-prod-dev/app/app/sourcing/[caseId]/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Sourcing",
+      "kind": "redirect",
+      "redirectTo": "/app/requests/[requestId]?line=[lineNo]#vendors",
+      "description": "Legacy redirect forwarding sourcing case URLs to the corresponding request's Vendors and CVs tab/section."
+    },
+    {
+      "route": "/app/sourcing/[caseId]/candidates/[candidateId]",
+      "file": "oms-prod-dev/app/app/sourcing/[caseId]/candidates/[candidateId]/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Selection & KSCR AI",
+      "kind": "redirect",
+      "redirectTo": "/app/requests/[requestId]/candidates/[candidateId]",
+      "description": "Legacy redirect forwarding case-scoped candidate evidence URLs to the request-scoped candidate evidence page."
+    },
+    {
+      "route": "/app/sourcing/[caseId]/candidates/[candidateId]/evidence",
+      "file": "oms-prod-dev/app/app/sourcing/[caseId]/candidates/[candidateId]/evidence/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Selection & KSCR AI",
+      "kind": "redirect",
+      "redirectTo": "/app/requests/[requestId]/candidates/[candidateId]",
+      "description": "Legacy redirect forwarding case-scoped candidate evidence URLs to the request-scoped candidate evidence page."
+    },
+    {
+      "route": "/app/selection/candidates/[candidateId]/evidence",
+      "file": "oms-prod-dev/app/app/selection/candidates/[candidateId]/evidence/page.tsx",
+      "portal": "internal_oms",
+      "section": "Selection & KSCR AI",
+      "kind": "page",
+      "description": "Standalone AI scoring evidence and HR pillar calibration view for a candidate opened outside a specific case route."
+    },
+    {
+      "route": "/app/selection/search",
+      "file": "oms-prod-dev/app/app/selection/search/page.tsx",
+      "portal": "internal_oms",
+      "section": "Selection & KSCR AI",
+      "kind": "page",
+      "description": "Semantic CV search workspace allowing authorized selection users to search across anonymized candidate CVs by meaning and open evidence."
+    },
+    {
+      "route": "/app/selection/fairness",
+      "file": "oms-prod-dev/app/app/selection/fairness/page.tsx",
+      "portal": "internal_oms",
+      "section": "Selection & KSCR AI",
+      "kind": "page",
+      "description": "KSCR adverse-impact and fairness report analyzing selection pass rates and four-fifths ratios by nationality, gender, and age band."
+    },
+    {
+      "route": "/app/candidates",
+      "file": "oms-prod-dev/app/app/candidates/page.tsx",
+      "portal": "internal_oms",
+      "section": "Candidates & Interviews",
+      "kind": "page",
+      "description": "Department/HR candidate pipeline workspace tracking shortlisted candidates per requisition through interview scheduling and selection decisions."
+    },
+    {
+      "route": "/app/candidates/interviews/plan/[requestId]",
+      "file": "oms-prod-dev/app/app/candidates/interviews/plan/[requestId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Candidates & Interviews",
+      "kind": "page",
+      "description": "Interview planning workspace for a requisition where hiring managers select panelists, prepare questions, and propose interview slots."
+    },
+    {
+      "route": "/app/candidates/interviews/evaluate/[requestId]/[candidateRef]",
+      "file": "oms-prod-dev/app/app/candidates/interviews/evaluate/[requestId]/[candidateRef]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Candidates & Interviews",
+      "kind": "page",
+      "description": "Candidate interview evaluation workspace for recording interviewer feedback, ratings, and hiring recommendations."
+    },
+    {
+      "route": "/app/employees",
+      "file": "oms-prod-dev/app/app/employees/page.tsx",
+      "portal": "internal_oms",
+      "section": "Workforce & Employees",
+      "kind": "page",
+      "description": "Outsourced workforce directory listing active, on-leave, and inactive deployed employees with reporting and filter controls."
+    },
+    {
+      "route": "/app/employees/new",
+      "file": "oms-prod-dev/app/app/employees/new/page.tsx",
+      "portal": "internal_oms",
+      "section": "Workforce & Employees",
+      "kind": "page",
+      "description": "Onboarding form to create a new employee record with duplicate-person detection and optional portal invitation."
+    },
+    {
+      "route": "/app/employees/[employeeId]",
+      "file": "oms-prod-dev/app/app/employees/[employeeId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Workforce & Employees",
+      "kind": "page",
+      "description": "Employee 360 profile shell showing employment details, personal documents, assignments, activity history, and edit controls."
+    },
+    {
+      "route": "/app/employees/[employeeId]/edit",
+      "file": "oms-prod-dev/app/app/employees/[employeeId]/edit/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Workforce & Employees",
+      "kind": "redirect",
+      "redirectTo": "/app/employees/[employeeId]?...",
+      "description": "Redirect forwarding employee edit URLs cleanly to the unified employee detail shell."
+    },
+    {
+      "route": "/app/workforce",
+      "file": "oms-prod-dev/app/app/workforce/page.tsx",
+      "portal": "internal_oms",
+      "section": "Workforce & Employees",
+      "kind": "page",
+      "description": "Workforce operations and deployment console tracking active outsourced placements and assignments."
+    },
+    {
+      "route": "/app/workforce/onboarding",
+      "file": "oms-prod-dev/app/app/workforce/onboarding/page.tsx",
+      "portal": "internal_oms",
+      "section": "Workforce & Employees",
+      "kind": "page",
+      "description": "Workforce onboarding tracker monitoring pre-joining compliance and vendor/candidate document completion."
+    },
+    {
+      "route": "/app/onboarding",
+      "file": "oms-prod-dev/app/app/onboarding/page.tsx",
+      "portal": "internal_oms",
+      "section": "Workforce & Employees",
+      "kind": "page",
+      "description": "Shortcut route rendering the Workforce Onboarding Tracker workspace (/app/workforce/onboarding)."
+    },
+    {
+      "route": "/app/vendors",
+      "file": "oms-prod-dev/app/app/vendors/page.tsx",
+      "portal": "internal_oms",
+      "section": "Vendors & Compliance",
+      "kind": "page",
+      "description": "Registered staffing agencies and vendors directory with compliance status, contract details, and search."
+    },
+    {
+      "route": "/app/vendors/new",
+      "file": "oms-prod-dev/app/app/vendors/new/page.tsx",
+      "portal": "internal_oms",
+      "section": "Vendors & Compliance",
+      "kind": "page",
+      "description": "Registration workflow to onboard a new external vendor/agency organization into DIEZ-OMS."
+    },
+    {
+      "route": "/app/vendors/[vendorId]",
+      "file": "oms-prod-dev/app/app/vendors/[vendorId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Vendors & Compliance",
+      "kind": "page",
+      "description": "Vendor detail profile showing agency metadata, primary contacts, linked portal accounts, and submitted documents."
+    },
+    {
+      "route": "/app/vendor-documents",
+      "file": "oms-prod-dev/app/app/vendor-documents/page.tsx",
+      "portal": "internal_oms",
+      "section": "Vendors & Compliance",
+      "kind": "page",
+      "description": "Compliance review queue listing uploaded vendor accreditation documents awaiting verification or renewal checks."
+    },
+    {
+      "route": "/app/vendor-documents/[documentId]",
+      "file": "oms-prod-dev/app/app/vendor-documents/[documentId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Vendors & Compliance",
+      "kind": "page",
+      "description": "Document verification detail page where compliance officers inspect, approve, or reject a specific vendor document."
+    },
+    {
+      "route": "/app/reports",
+      "file": "oms-prod-dev/app/app/reports/page.tsx",
+      "portal": "internal_oms",
+      "section": "Reports",
+      "kind": "placeholder",
+      "description": "Module placeholder page for Executive Reporting & Analytics (regulatory exports, Emiratisation analytics, and spend forecasting)."
+    },
+    {
+      "route": "/app/settings",
+      "file": "oms-prod-dev/app/app/settings/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Settings",
+      "kind": "redirect",
+      "redirectTo": "/app/settings/approvals",
+      "description": "Default settings entry route redirecting to Approval Process Configuration."
+    },
+    {
+      "route": "/app/settings/approvals",
+      "file": "oms-prod-dev/app/app/settings/approvals/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Approval workflow designer index listing configurable approval processes and auto-routing to active processes."
+    },
+    {
+      "route": "/app/settings/approvals/[processId]",
+      "file": "oms-prod-dev/app/app/settings/approvals/[processId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Approval process step editor for configuring approver stages, conditions, and SLA rules of a specific workflow."
+    },
+    {
+      "route": "/app/settings/approvals/[processId]/canvas",
+      "file": "oms-prod-dev/app/app/settings/approvals/[processId]/canvas/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Visual node-based approval workflow canvas editor for designing branching approval chains."
+    },
+    {
+      "route": "/app/settings/requisitions",
+      "file": "oms-prod-dev/app/app/settings/requisitions/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Requisition governance settings page for configuring Flexis rules, pillar definitions, and contracting route policies."
+    },
+    {
+      "route": "/app/settings/sourcing",
+      "file": "oms-prod-dev/app/app/settings/sourcing/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Sourcing governance settings for CV submission limits, invitation SLA windows, and notification email templates."
+    },
+    {
+      "route": "/app/settings/department-vendors",
+      "file": "oms-prod-dev/app/app/settings/department-vendors/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Department vendor group management page for Procurement/admins and department heads to add or remove approved vendors per department with reasons and change history."
+    },
+    {
+      "route": "/app/settings/document-types",
+      "file": "oms-prod-dev/app/app/settings/document-types/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Catalog settings managing required employee document types across identity, immigration, employment, and education categories."
+    },
+    {
+      "route": "/app/settings/vendor-documents",
+      "file": "oms-prod-dev/app/app/settings/vendor-documents/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Master settings configuring mandatory vendor accreditation document requirements and validity rules."
+    },
+    {
+      "route": "/app/settings/job-families",
+      "file": "oms-prod-dev/app/app/settings/job-families/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "KSCR Job Families governance workspace managing job family details, JDs, Flexis pillar weights, pass marks, and AI scoring criteria."
+    },
+    {
+      "route": "/app/settings/job-profiles",
+      "file": "oms-prod-dev/app/app/settings/job-profiles/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "KSCR Job Profiles settings mapping salary grades to job families and configuring mandatory/preferred certifications and target years."
+    },
+    {
+      "route": "/app/settings/functional-areas",
+      "file": "oms-prod-dev/app/app/settings/functional-areas/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Settings",
+      "kind": "redirect",
+      "redirectTo": "/app/settings/job-families",
+      "description": "Retired route permanently redirecting legacy Functional Areas settings to Job Families."
+    },
+    {
+      "route": "/app/settings/job-descriptions",
+      "file": "oms-prod-dev/app/app/settings/job-descriptions/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Settings",
+      "kind": "redirect",
+      "redirectTo": "/app/settings/job-families",
+      "description": "Retired route permanently redirecting standalone Job Descriptions settings to Job Families."
+    },
+    {
+      "route": "/app/administration/master-data/organization",
+      "file": "oms-prod-dev/app/app/administration/master-data/organization/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Organization master data workspace managing hierarchical business units, departments, and sections."
+    },
+    {
+      "route": "/app/administration/master-data/organization/[id]",
+      "file": "oms-prod-dev/app/app/administration/master-data/organization/[id]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Organization unit detail page inspecting child units, assigned head/managers, and linked employees for a specific unit."
+    },
+    {
+      "route": "/app/administration/master-data/business-units",
+      "file": "oms-prod-dev/app/app/administration/master-data/business-units/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Administration & Master Data",
+      "kind": "redirect",
+      "redirectTo": "/app/administration/master-data/organization?view=grouped&type=2",
+      "description": "Shortcut redirect opening the organization hierarchy filtered to Business Units."
+    },
+    {
+      "route": "/app/administration/master-data/departments",
+      "file": "oms-prod-dev/app/app/administration/master-data/departments/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Administration & Master Data",
+      "kind": "redirect",
+      "redirectTo": "/app/administration/master-data/organization?view=grouped&type=3",
+      "description": "Shortcut redirect opening the organization hierarchy filtered to Departments."
+    },
+    {
+      "route": "/app/administration/master-data/sections",
+      "file": "oms-prod-dev/app/app/administration/master-data/sections/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Administration & Master Data",
+      "kind": "redirect",
+      "redirectTo": "/app/administration/master-data/organization?view=grouped&type=4",
+      "description": "Shortcut redirect opening the organization hierarchy filtered to Sections."
+    },
+    {
+      "route": "/app/administration/master-data/salary-grade",
+      "file": "oms-prod-dev/app/app/administration/master-data/salary-grade/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Salary & Grade directory workspace managing grade bands, salary ranges, and benefit/allowance packages."
+    },
+    {
+      "route": "/app/administration/master-data/salary-grade/create",
+      "file": "oms-prod-dev/app/app/administration/master-data/salary-grade/create/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Wizard page for creating a new salary grade definition and allowance structure."
+    },
+    {
+      "route": "/app/administration/master-data/sg-masters",
+      "file": "oms-prod-dev/app/app/administration/master-data/sg-masters/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Salary & Grade reference masters console (benefit components, grade categories, and job titles)."
+    },
+    {
+      "route": "/app/administration/users",
+      "file": "oms-prod-dev/app/app/administration/users/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "User administration directory for searching accounts, assigning roles/org scopes, resetting access, and managing internal users."
+    },
+    {
+      "route": "/app/administration/users/new",
+      "file": "oms-prod-dev/app/app/administration/users/new/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Administration & Master Data",
+      "kind": "redirect",
+      "redirectTo": "/app/employees/new",
+      "description": "Redirect forwarding new user creation to the unified employee & user onboarding page."
+    },
+    {
+      "route": "/app/administration/users/[id]",
+      "file": "oms-prod-dev/app/app/administration/users/[id]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "User account detail console showing account security state, linked employee record, roles, org scopes, and recent login activity."
+    },
+    {
+      "route": "/app/administration/users/import",
+      "file": "oms-prod-dev/app/app/administration/users/import/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Bulk user import page providing guided migration links to the directory and bulk portal provisioning."
+    },
+    {
+      "route": "/app/administration/users/vendors",
+      "file": "oms-prod-dev/app/app/administration/users/vendors/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Administration page to view, create, or deactivate external vendor portal user accounts grouped by vendor."
+    },
+    {
+      "route": "/app/administration/portal-access",
+      "file": "oms-prod-dev/app/app/administration/portal-access/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Bulk portal access provisioning page for activating and sending invitations to employees without portal logins."
+    },
+    {
+      "route": "/app/administration/identity-health",
+      "file": "oms-prod-dev/app/app/administration/identity-health/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Identity health monitor inspecting sync discrepancies between user accounts and employee directory records."
+    },
+    {
+      "route": "/app/administration/security-dashboard",
+      "file": "oms-prod-dev/app/app/administration/security-dashboard/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Security monitoring dashboard displaying active sessions, failed login attempts, locked accounts, and security audit logs."
+    },
+    {
+      "route": "/app/administration/security/settings",
+      "file": "oms-prod-dev/app/app/administration/security/settings/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "page",
+      "description": "Security settings dashboard managing password policies, session timeouts, lockout thresholds, and auth controls."
+    },
+    {
+      "route": "/app/administration/roles",
+      "file": "oms-prod-dev/app/app/administration/roles/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "placeholder",
+      "description": "Module placeholder page for the Roles & Permission Matrix configuration console."
+    },
+    {
+      "route": "/app/administration/settings",
+      "file": "oms-prod-dev/app/app/administration/settings/page.tsx",
+      "portal": "internal_oms",
+      "section": "Administration & Master Data",
+      "kind": "placeholder",
+      "description": "Module placeholder page for global System & Environment Configuration (notifications, fiscal controls, retention)."
+    },
+    {
+      "route": "/vendor",
+      "file": "oms-prod-dev/app/vendor/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Home & Alerts",
+      "kind": "page",
+      "description": "Vendor Portal home dashboard showing agency greeting, 'Needs You' action cards, active tenders summary, and CV slot indicators."
+    },
+    {
+      "route": "/vendor/needs-you",
+      "file": "oms-prod-dev/app/vendor/needs-you/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Home & Alerts",
+      "kind": "page",
+      "description": "Action list highlighting urgent vendor tasks such as expiring tenders, expiring company documents, and requested CV replacements."
+    },
+    {
+      "route": "/vendor/notifications",
+      "file": "oms-prod-dev/app/vendor/notifications/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Home & Alerts",
+      "kind": "page",
+      "description": "Vendor notification center displaying unread alerts for invitations, document reviews, and onboarding updates."
+    },
+    {
+      "route": "/vendor/tenders",
+      "file": "oms-prod-dev/app/vendor/tenders/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Tenders & CVs",
+      "kind": "page",
+      "description": "Tenders list displaying all sourcing invitations received by the agency, deadlines, CV slot capacity, and invitation status."
+    },
+    {
+      "route": "/vendor/tenders/[invitationId]",
+      "file": "oms-prod-dev/app/vendor/tenders/[invitationId]/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Tenders & CVs",
+      "kind": "page",
+      "description": "Tender detail page where a vendor reviews role requirements, accepts or declines the invitation, and tracks submitted CVs."
+    },
+    {
+      "route": "/vendor/tenders/[invitationId]/cv",
+      "file": "oms-prod-dev/app/vendor/tenders/[invitationId]/cv/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Tenders & CVs",
+      "kind": "page",
+      "description": "Candidate CV submission and replacement form for an accepted tender invitation (PDF CV upload and commercial/experience fields)."
+    },
+    {
+      "route": "/vendor/tenders/cvs",
+      "file": "oms-prod-dev/app/vendor/tenders/cvs/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Tenders & CVs",
+      "kind": "page",
+      "description": "Consolidated view of all CVs submitted by the vendor agency across all tender invitations."
+    },
+    {
+      "route": "/vendor/onboarding/[onboardingId]/documents",
+      "file": "oms-prod-dev/app/vendor/onboarding/[onboardingId]/documents/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Onboarding",
+      "kind": "page",
+      "description": "Vendor onboarding checklist workspace to upload required joining documents for a selected candidate placement."
+    },
+    {
+      "route": "/vendor/account/company",
+      "file": "oms-prod-dev/app/vendor/account/company/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Account",
+      "kind": "page",
+      "description": "Vendor company profile showing agency registration details, trade info, and DIEZ procurement contact points."
+    },
+    {
+      "route": "/vendor/account/documents",
+      "file": "oms-prod-dev/app/vendor/account/documents/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Account",
+      "kind": "page",
+      "description": "Vendor company compliance vault listing mandatory accreditation documents, expiry dates, and verification statuses."
+    },
+    {
+      "route": "/vendor/account/documents/[requirementId]",
+      "file": "oms-prod-dev/app/vendor/account/documents/[requirementId]/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Account",
+      "kind": "page",
+      "description": "Upload and renewal page for a specific vendor company compliance document requirement."
+    },
+    {
+      "route": "/vendor/account/users",
+      "file": "oms-prod-dev/app/vendor/account/users/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Account",
+      "kind": "page",
+      "description": "Vendor user management page to invite, manage, or deactivate team member logins for the agency."
+    },
+    {
+      "route": "/vendor/account/preferences",
+      "file": "oms-prod-dev/app/vendor/account/preferences/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Account",
+      "kind": "page",
+      "description": "Vendor user preferences page for notification toggles and portal language settings (English / Arabic)."
+    },
+    {
+      "route": "/vendor/help",
+      "file": "oms-prod-dev/app/vendor/help/page.tsx",
+      "portal": "vendor_portal",
+      "section": "Vendor Account",
+      "kind": "page",
+      "description": "Vendor portal help and FAQ page with submission guidance and procurement support contacts."
+    }
+  ]
+}

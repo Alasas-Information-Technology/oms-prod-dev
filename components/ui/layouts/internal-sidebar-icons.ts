@@ -20,11 +20,17 @@ export const internalSidebarIcons: Record<string, string> = {
   "nav-candidates": "solar:user-plus-rounded-linear",
   "nav-employees": "solar:users-group-rounded-linear",
   "nav-vendors": "solar:shop-linear",
+  "nav-selection-fairness": "solar:chart-square-linear",
+  "nav-selection-talent-search": "solar:magnifer-linear",
   "nav-sourcing": "solar:compass-linear",
   "nav-reports": "solar:chart-square-linear",
 
   // Administration
   "nav-admin-group": "solar:shield-check-linear",
+  "sub-org": "solar:buildings-linear",
+  "sub-users": "solar:users-group-rounded-linear",
+  "sub-salary-grade": "solar:wallet-linear",
+  "sub-security-dashboard": "solar:shield-check-linear",
 
   // Settings
   "nav-settings-group": "solar:settings-linear",

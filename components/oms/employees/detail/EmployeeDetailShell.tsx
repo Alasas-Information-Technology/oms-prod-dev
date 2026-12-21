@@ -52,7 +52,6 @@ import {
   useSearchParams,
 } from 'next/navigation';
 
-import Link from 'next/link';
 
 import * as React from 'react';
 
@@ -428,7 +427,7 @@ export function EmployeeDetailShell({
         totalCount: 18,
         percentage: 0,
         remainingCount: 18,
-        tabs: {} as any,
+        tabs: {} as ReturnType<typeof calculateProfileCompleteness>["tabs"],
         missingItems: [],
       };
     }
@@ -689,7 +688,7 @@ export function EmployeeDetailShell({
         )}
       </div>
 
-      <PageBarBreadcrumbs crumbs={crumbs} />
+      {!selfProfile && <PageBarBreadcrumbs crumbs={crumbs} />}
 
       <div
         ref={alertsRef}
@@ -848,6 +847,7 @@ export function EmployeeDetailShell({
 
               <div className={styles.sidebar}>
                 <EmployeeDetailRail
+                  hideDocuments={selfProfile}
                   activeTab={activeTab}
                   onTabChange={(tab) => {
                     if (
@@ -965,16 +965,7 @@ export function EmployeeDetailShell({
                       Documents
                     </h2>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                    >
-                      <Link href="/app/my-docs">
-                        My Docs
-                        <ArrowRight className="size-4" />
-                      </Link>
-                    </Button>
+
                   </div>
 
                   <section className="rounded-2xl border border-border/70 bg-card p-5">
@@ -1068,20 +1059,8 @@ export function EmployeeDetailShell({
                         }
                         data-testid="overview-zone-container"
                       >
-                        <div
-                          className={
-                            styles.overviewStack
-                          }
-                        >
-                          <LeaveBalanceCard
-                            envelope={overview?.leave}
-                            employeeId={canonicalId}
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onRetry={reloadOverview}
-                          />
-
+                        {/* The task comes first: one full-width list of missing details. */}
+                        <div className={styles.overviewTodo}>
                           <ToDoCard
                             completeness={
                               completeness
@@ -1099,6 +1078,21 @@ export function EmployeeDetailShell({
                             onOpenDocumentAdd={
                               handleOpenDocumentAdd
                             }
+                          />
+                        </div>
+
+                        <div
+                          className={
+                            styles.overviewStack
+                          }
+                        >
+                          <LeaveBalanceCard
+                            envelope={overview?.leave}
+                            employeeId={canonicalId}
+                            isAsOf={
+                              Boolean(asOfVersion)
+                            }
+                            onRetry={reloadOverview}
                           />
 
                           <EfficiencyCard

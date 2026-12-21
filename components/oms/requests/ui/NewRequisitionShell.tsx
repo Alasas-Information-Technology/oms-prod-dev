@@ -162,7 +162,7 @@ export function NewRequisitionShell({
           data-testid="version-conflict-banner"
           className="bg-amber-500/10 border-b border-amber-500/30 px-4 sm:px-6 lg:px-8 py-2.5"
         >
-          <div className="w-full max-w-[1680px] mx-auto flex items-center justify-between text-xs text-foreground">
+          <div className="w-full  mx-auto flex items-center justify-between text-xs text-foreground">
             <div className="flex items-center gap-2">
               <AlertTriangle className="size-4 text-amber-500 shrink-0" />
               <span className="font-medium">
@@ -347,7 +347,7 @@ export function NewRequisitionShell({
           data-testid="validation-issues-banner"
           className="w-full px-4 sm:px-6 lg:px-8 pt-6"
         >
-          <div className="w-full max-w-[1680px] mx-auto">
+          <div className="w-full  mx-auto">
             <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 flex flex-col gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
                 <AlertCircle className="size-4 shrink-0" />
@@ -375,7 +375,7 @@ export function NewRequisitionShell({
 
       {/* 3. Main Step Content Area (Full Page Breathing Room) */}
       <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 pb-36">
-        <div className="w-full max-w-[1680px] mx-auto">
+        <div className="w-full  mx-auto">
           {children}
         </div>
       </main>
@@ -383,7 +383,7 @@ export function NewRequisitionShell({
       {/* 4. Floating Footer Toolbar Dock */}
       <footer className="sticky bottom-4 sm:bottom-6 z-30 w-full px-4 sm:px-6 lg:px-8 pointer-events-none">
 
-        <div className="max-w-[1680px] mx-auto pointer-events-auto relative rounded-[8px] bg-[#121422] text-white border border-white/15 shadow-2xl backdrop-blur-xl overflow-hidden px-3 sm:px-3.5 py-3 sm:py-3.5">
+        <div className=" mx-auto pointer-events-auto relative rounded-[8px] bg-[#121422] text-white border border-white/15 shadow-2xl backdrop-blur-xl overflow-hidden px-3 sm:px-3.5 py-3 sm:py-3.5">
 
           <div className="flex flex-wrap items-center justify-between gap-3.5">
 
@@ -756,8 +756,8 @@ export function NewRequisitionShell({
                   currentStep === 3 && !continueDisabled
                     ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
                     : !continueDisabled
-                    ? "bg-primary text-white hover:bg-primary-light"
-                    : ""
+                      ? "bg-primary text-white hover:bg-primary-light"
+                      : ""
                 )}
               >
                 <span>{continueLabel || (currentStep === 3 ? "Send for approval" : "Continue")}</span>

@@ -9,11 +9,30 @@ const JWT_ISSUER = process.env.JWT_ISSUER || 'OMS';
 const JWT_AUDIENCE = process.env.JWT_AUDIENCE || 'OMS_USERS';
 
 // Portal protection route patterns
-const INTERNAL_ROUTES = ['/api/internal', '/api/security', '/app', '/api/organization'];
+const INTERNAL_ROUTES = ['/api/vendors', '/api/vendor-compliance', '/api/vendor-groups', '/api/internal', '/api/security', '/app', '/api/organization'];
 const VENDOR_ROUTES = ['/api/vendor', '/vendor'];
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
+
+    const employee = pathname.match(/^\/app\/employees\/([^/]+)\/edit$/);
+    const query = request.nextUrl.searchParams;
+    const processId = query.get('processId')?.trim();
+    if (employee) {
+        const url = new URL('/app/employees/' + employee[1], request.url);
+        url.searchParams.set('edit', query.get('edit') || query.get('tab') || 'personal');
+        if (query.has('field')) url.searchParams.set('field', query.get('field')!);
+        return NextResponse.redirect(url, 308);
+    }
+    if (pathname === '/app/settings/approvals' && processId && !['.', '..'].includes(processId)) {
+        const url = new URL('/app/settings/approvals/' + encodeURIComponent(processId), request.url);
+        const tab = query.get('tab');
+        if (tab && ['versions', 'history', 'rules', 'used-for'].includes(tab)) {
+            url.searchParams.set('tab', tab === 'versions' ? 'history' : tab);
+        }
+        if (query.has('step')) url.searchParams.set('step', query.get('step')!);
+        return NextResponse.redirect(url, 308);
+    }
 
     // V14: /api/internal/* is reachable ONLY with internal key; browser sessions get 403
     if (pathname.startsWith('/api/internal')) {
@@ -35,13 +54,11 @@ export async function proxy(request: NextRequest) {
         pathname.startsWith('/favicon.ico') ||
         pathname.startsWith('/public') ||
         pathname.startsWith('/c/') ||
-        pathname.startsWith('/api/v1/candidate-portal/') ||
         pathname === '/api/authorization/invitations/accept' ||
         pathname === '/api/authorization/invitations/validate' ||
         pathname === '/api/auth/login' ||
         pathname === '/api/auth/refresh' ||
-        pathname === '/api/auth/logout' ||
-        pathname === '/login'
+        pathname === '/api/auth/logout'
     ) {
         return NextResponse.next();
     }
@@ -88,6 +105,13 @@ export async function proxy(request: NextRequest) {
             throw new Error('Invalid JWT payload: missing userId');
         }
 
+        if ((payload.must_change_password || payload.mustChangePassword) &&
+            !["/choose-password", "/api/auth/change-password", "/api/auth/password-policy"].includes(pathname)) {
+            return isApiRoute
+                ? NextResponse.json({code: "PASSWORD_CHANGE_REQUIRED"}, {status: 403})
+                : NextResponse.redirect(new URL("/choose-password", request.url));
+        }
+
         // If logged in and accessing login page, redirect to main application portal
         if (pathname === '/login') {
             return NextResponse.redirect(new URL(userType === 'VENDOR' ? '/vendor' : '/app', request.url));
@@ -104,7 +128,7 @@ export async function proxy(request: NextRequest) {
         }
 
         // Vendor Portal Protection
-        if (VENDOR_ROUTES.some((route) => pathname.startsWith(route))) {
+        if (VENDOR_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"))) {
             if (userType !== 'VENDOR' && !isSuperAdmin) {
                 if (isApiRoute) {
                     return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
@@ -178,5 +202,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/api/:path*', '/app/:path*', '/vendor/:path*', '/login'],
+    matcher: ['/api/:path*', '/app/:path*', '/vendor/:path*', '/choose-password', '/login'],
 };

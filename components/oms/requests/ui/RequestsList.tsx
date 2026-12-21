@@ -1,5 +1,7 @@
 "use client";
 
+import { usePermission } from "@/hooks/usePermission";
+import { RoutesPanel } from "@/components/request-flow/RouteExplorer";
 import { NextActionButton } from "@/components/approval/NextActionButton";
 import { Amount } from "@/components/budget/Amount";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
@@ -24,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Content as DialogPanel } from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
+import { useOrgUnitTypes } from "@/hooks/useOrganization";
 import {
   AlertCircle,
   ChevronDown,
@@ -49,7 +52,6 @@ import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
 export interface RequestsListProps {
   personaRole?: string;
   personaId?: string;
-  initialFilter?: "all" | "mine";
 }
 
 const TABS = [
@@ -101,9 +103,9 @@ function getStatusStyle({ status, isDraft }: RequisitionListItemDto) {
 
 export function RequestsList({
   personaRole = "REQUESTOR",
-  personaId = "usr-omar",
-  initialFilter = "all",
+  personaId,
 }: RequestsListProps) {
+  const { can } = usePermission();
   const router = useRouter();
   const searchParams = useSearchParams();
   const scopeHeadingId = useId();
@@ -120,11 +122,20 @@ export function RequestsList({
   const initialRoute = searchParams.get("route") || "all";
   const initialLens = (searchParams.get("lens") as LensType | null) || null;
   const initialSelectedId = searchParams.get("selected") || null;
-  const queryScope = searchParams.get("scope");
-  const activeScope: "all" | "mine" =
-    queryScope === "mine" ? "mine" : queryScope === "all" ? "all" : initialFilter;
+  const view = searchParams.get("view") ?? searchParams.get("scope");
+  const activeScope = view === "mine" ? "mine" : "all";
+  const tab = view === "needs-my-action" ? "requireAction" : resolvedInitialTab;
+  const activeView = tab === "requireAction" && activeScope === "all" ? "needs-my-action" : activeScope;
 
-  const [tab, setTab] = useState<TabType>(resolvedInitialTab);
+  function switchView(scope: string, status: TabType) {
+    const params = new URLSearchParams(searchParams);
+    params.delete("scope");
+    params.set("view", scope);
+    params.set("tab", status);
+    params.delete("selected");
+    setSelectedId(null);
+    window.history.pushState(null, "", `?${params}`);
+  }
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [orgId, setOrgId] = useState<string>(initialOrg);
@@ -144,8 +155,7 @@ export function RequestsList({
   }, [search]);
 
   const isScopeFilterEnabled =
-    ["Admin", "ADMIN", "Global HR Manager", "GLOBAL_HR_MANAGER"].includes(personaRole) ||
-    ["usr-deepak", "usr-admin"].includes(personaId);
+    can("REQUISITION_VIEW_ALL") || can("REQUISITION.VIEW_ALL");
 
   const listQuery = useQuery({
     queryKey: [
@@ -187,6 +197,16 @@ export function RequestsList({
     staleTime: 30000,
   });
 
+  const { data: orgUnitTypes } = useOrgUnitTypes();
+  const orgTypesByCode = useMemo(
+    () => new Map((orgUnitTypes ?? []).map((t) => [t.code.toUpperCase(), t])),
+    [orgUnitTypes],
+  );
+  const deptTypeCode =
+    orgUnitTypes?.find((t) => t.code.toUpperCase() === "DEPARTMENT")?.code ?? "DEPARTMENT";
+  const sectionTypeCode =
+    orgUnitTypes?.find((t) => t.code.toUpperCase() === "SECTION")?.code ?? "SECTION";
+
   const orgsQuery = useQuery({
     queryKey: ["requisition-org-units-api", "ORGANIZATION"],
     queryFn: () => requestsApi.orgUnits("ORGANIZATION"),
@@ -194,10 +214,10 @@ export function RequestsList({
   });
 
   const deptsQuery = useQuery({
-    queryKey: ["requisition-org-units-api", "DEPARTMENT", orgId],
+    queryKey: ["requisition-org-units-api", deptTypeCode, orgId],
     queryFn: () =>
       requestsApi.orgUnits(
-        "DEPARTMENT",
+        deptTypeCode,
         orgId !== "all" && orgId !== "your-scope" ? orgId : undefined
       ),
     enabled: Boolean(orgId && orgId !== "all" && orgId !== "your-scope"),
@@ -205,10 +225,10 @@ export function RequestsList({
   });
 
   const sectionsQuery = useQuery({
-    queryKey: ["requisition-org-units-api", "SECTION", deptId],
+    queryKey: ["requisition-org-units-api", sectionTypeCode, deptId],
     queryFn: () =>
       requestsApi.orgUnits(
-        "SECTION",
+        sectionTypeCode,
         deptId !== "all" && deptId !== "your-scope" ? deptId : undefined
       ),
     enabled: Boolean(deptId && deptId !== "all" && deptId !== "your-scope"),
@@ -216,6 +236,13 @@ export function RequestsList({
   });
 
   const scopeMetadata = listQuery.data?.scope;
+  const hasServerEditableScope = Boolean(
+    scopeMetadata &&
+    (!scopeMetadata.organizationFixed ||
+      !scopeMetadata.departmentFixed ||
+      !scopeMetadata.sectionFixed),
+  );
+  const scopeFilterActive = isScopeFilterEnabled || hasServerEditableScope;
   const scopeFields = [
     {
       label: "Organization",
@@ -229,7 +256,7 @@ export function RequestsList({
       },
     },
     {
-      label: "Department",
+      label: orgTypesByCode.get(deptTypeCode.toUpperCase())?.name ?? "Department",
       value: deptId,
       fixed: scopeMetadata?.departmentFixed,
       options: deptsQuery.data ?? [],
@@ -239,7 +266,7 @@ export function RequestsList({
       },
     },
     {
-      label: "Section",
+      label: orgTypesByCode.get(sectionTypeCode.toUpperCase())?.name ?? "Section",
       value: sectionId,
       fixed: scopeMetadata?.sectionFixed,
       options: sectionsQuery.data ?? [],
@@ -248,7 +275,7 @@ export function RequestsList({
   ];
 
   const editableScopeFields = scopeFields.filter(
-    ({ fixed }) => isScopeFilterEnabled && !fixed
+    ({ fixed }) => scopeFilterActive && !fixed
   );
   const selectedScope = editableScopeFields
     .map(({ options, value }) => options.find(({ id }) => id === value)?.name)
@@ -260,8 +287,7 @@ export function RequestsList({
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (queryScope) params.set("scope", queryScope);
-    else if (activeScope) params.set("scope", activeScope);
+    params.set("view", activeView);
     if (tab !== "inProcess") params.set("tab", tab);
     if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
     if (orgId !== "all") params.set("org", orgId);
@@ -274,7 +300,7 @@ export function RequestsList({
     const query = params.toString();
     const newUrl = query ? `?${query}` : window.location.pathname;
     window.history.replaceState(null, "", newUrl);
-  }, [queryScope, activeScope, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId]);
+  }, [activeView, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId]);
 
   const handleRowSelect = useCallback(
     (row: RequisitionListItemDto) => {
@@ -488,7 +514,7 @@ export function RequestsList({
   }, []);
 
   const scopeControls = scopeFields.map(({ label, value, fixed, options, onChange }) => {
-    const disabled = !isScopeFilterEnabled || fixed;
+    const disabled = !scopeFilterActive || fixed;
     const fieldId = `${scopeHeadingId}-${label}`;
     return (
       <div key={label} className="grid gap-1.5">
@@ -693,7 +719,7 @@ export function RequestsList({
             onValueChange={(value) => {
               const nextTab = TABS.find((item) => item.value === value);
               if (!nextTab) return;
-              setTab(nextTab.value);
+              switchView(activeScope, nextTab.value);
               setSearch("");
               setDebouncedSearch("");
             }}

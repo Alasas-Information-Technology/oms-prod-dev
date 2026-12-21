@@ -36,3 +36,13 @@
 - **Contract gaps**: `oms-backend/src/modules/requisition/request-flow/budget/budget.controller.ts` currently only exposes `GET /requisition/requests/:id/budget-options`. Spec Section 8 endpoints `GET /requisition/requests/:id/budget` and `POST /requisition/requests/:id/budget/auto` (from `RQ2`) are not yet implemented on the backend.
 - **Differences**: `playwright.config.ts` updated so `request-flow-budget-auto.spec.ts` skips the legacy `global-setup.ts`.
 - **Open questions**: Run `RQ2` on `oms-backend`, restart the test API on port `4000`, and re-run `e2e/request-flow-budget-auto.spec.ts` to capture `budget-auto-covered.png` and `budget-auto-unbudgeted.png`.
+
+## Revision 10 · Vendors in step 1
+
+The Need step shows the department’s eligible and unavailable vendors. Selection saves through the existing draft queue using the separate vendors endpoint. Review shows the selection or the ignored-route sentence and focuses the row on vendor submit errors. Details and the decision card show the server's read-only summary. Reused the wizard, Review header, input and button primitives. No files removed.
+
+| ID | Result | Reason |
+| --- | --- | --- |
+| F10-2, F10-3 | DEFERRED | API login returned 409 before the authenticated route probes. Live fixtures and 390 px captures remain pending. |
+
+The screen follows section 6. Contract parity has not been verified. Verification follows development across the series. The prior RU2 report is retained above.

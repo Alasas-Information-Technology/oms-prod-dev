@@ -297,7 +297,7 @@ export function FullOrgChartDialog({
               {isSelf && (
                 <Badge
                   variant="default"
-                  className="px-1.5 py-0 text-[10px] font-semibold tracking-wide"
+                  className="px-1.5 py-0 text-[11px] font-semibold tracking-wide"
                 >
                   This employee
                 </Badge>
@@ -305,7 +305,7 @@ export function FullOrgChartDialog({
               {item.node.isOutsourced && (
                 <Badge
                   variant="secondary"
-                  className="px-1.5 py-0 text-[10px] text-muted-foreground"
+                  className="px-1.5 py-0 text-[11px] text-muted-foreground"
                 >
                   {item.node.vendorName || 'Outsourced'}
                 </Badge>

@@ -4,7 +4,10 @@
  * Spec: docs/APPROVAL-ENGINE-DESIGN.md (§8, §13)
  */
 
+import type { RequestVendorSummary } from '@/lib/request-flow/vendors';
+
 export interface ApprovalSummary {
+  vendors?: RequestVendorSummary;
   title: string;
   subtitle?: string | null;
   amountMinor?: number | null;

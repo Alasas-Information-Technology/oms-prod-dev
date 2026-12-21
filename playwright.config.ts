@@ -1,16 +1,29 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
+import { tmpdir } from 'node:os';
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
+const orgLiveTypesRun = process.argv.some((arg) => /org-live-unit-types\.spec\.ts$/.test(arg));
 const kscrFixtureRun = process.argv.some((arg) => /(?:ju2-job-profiles|mu1-advice-mix|mu2-advice-submit)\.spec\.ts$/.test(arg));
+const kscrUiRun = process.argv.some((arg) => /kscr-kf[1-5]\.spec\.ts$/.test(arg));
+const revisionTenRun = process.argv.some((arg) => /revision10-[^/]+\.spec\.ts$/.test(arg));
+const redirectsRun = process.argv.some(arg => arg.endsWith('/redirects.spec.ts'));
+const homeRun = process.argv.some(arg => arg.endsWith('/home-space.spec.ts'));
+const hubRun = process.argv.some(arg => arg.endsWith('/request-hub.spec.ts'));
+const inboxRun = process.argv.some(arg => arg.endsWith('/unified-inbox.spec.ts'));
+const moduleRun = process.argv.some(arg => arg.endsWith('/module-tabs.spec.ts'));
+const settingsRun = process.argv.some(arg => arg.endsWith('/settings-moves.spec.ts'));
+const masterRun = process.argv.some(arg => /\/vendor-master-.*\.spec\.ts$/.test(arg));
+const proofRun = process.argv.some(arg => arg.endsWith('/ia-proof.spec.ts'));
+const authenticatedRun = masterRun || proofRun || settingsRun || moduleRun || inboxRun || hubRun || kscrUiRun || revisionTenRun || redirectsRun || homeRun;
 const requisitionRevisionRun = process.argv.some((arg) => /revision[789]-[^/]+\.spec\.ts$/.test(arg));
 const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
 const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
-if ((approvalConfigurationRun || vendorPortalRun || requestFlowJdRun || requisitionRevisionRun) && existsSync(envFile)) loadEnvFile(envFile);
+if ((approvalConfigurationRun || orgLiveTypesRun || vendorPortalRun || requestFlowJdRun || requisitionRevisionRun || authenticatedRun) && existsSync(envFile)) loadEnvFile(envFile);
 if (kscrFixtureRun && !process.env.E2E_BACKEND_DIR?.trim()) {
   throw new Error('Set E2E_BACKEND_DIR to the oms-backend checkout before running the KSCR fixture tests.');
 }
@@ -25,21 +38,21 @@ const captureDir = process.env.E2E_CAPTURE_DIR
 process.env.E2E_CAPTURE_DIR = captureDir;
 
 const localApiOrigin = `http://127.0.0.1:${apiPort}`;
-const apiOrigin = approvalConfigurationRun || vendorAccountRun || requisitionRevisionRun
+const apiOrigin = approvalConfigurationRun || orgLiveTypesRun || vendorAccountRun || requisitionRevisionRun || authenticatedRun
   ? (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? localApiOrigin).replace(/\/+$/, '').replace(/\/api\/v1$/, '')
   : localApiOrigin;
 const webOrigin = `http://127.0.0.1:${webPort}`;
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: vendorAccountRun ? 60000 : 90000,
+  timeout: orgLiveTypesRun || vendorAccountRun || authenticatedRun ? 60000 : 90000,
   expect: {
     timeout: 15000,
   },
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: kscrFixtureRun
+  globalSetup: masterRun ? "./e2e/vendor-master.setup.ts" : proofRun ? './e2e/ia-proof.setup.ts' : settingsRun ? './e2e/settings-moves.setup.ts' : moduleRun ? './e2e/module-tabs.setup.ts' : inboxRun ? './e2e/inbox.setup.ts' : hubRun ? './e2e/request-hub.setup.ts' : homeRun ? './e2e/home-space.setup.ts' : redirectsRun ? undefined : orgLiveTypesRun ? './e2e/org-live-unit-types.setup.ts' : authenticatedRun ? './e2e/kscr-ui.setup.ts' : kscrFixtureRun
     ? './e2e/kscr-fixture.setup.ts'
     : requestFlowJdRun || requisitionRevisionRun
     ? undefined
@@ -50,9 +63,10 @@ export default defineConfig({
         : vendorPortalRun
           ? './e2e/vendor-portal.setup.ts'
           : './e2e/global-setup.ts',
-  globalTeardown: requestFlowJdRun || requisitionRevisionRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
+  globalTeardown: orgLiveTypesRun || authenticatedRun || requestFlowJdRun || requisitionRevisionRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
+    ...(authenticatedRun && !masterRun && !proofRun && !settingsRun && !moduleRun && !inboxRun && !hubRun && !homeRun && !redirectsRun ? { storageState: path.join(tmpdir(), `oms-authenticated-ui-${process.pid}.json`) } : {}),
     trace: 'off',
     video: 'off',
     screenshot: 'off',
@@ -67,7 +81,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    ...(!approvalConfigurationRun && !vendorAccountRun && !requestFlowJdRun && !requisitionRevisionRun ? [{
+    ...(!approvalConfigurationRun && !orgLiveTypesRun && !vendorAccountRun && !requestFlowJdRun && !requisitionRevisionRun && !authenticatedRun ? [{
       command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
       url: `${apiOrigin}/api/v1/health`,
       reuseExistingServer: true,

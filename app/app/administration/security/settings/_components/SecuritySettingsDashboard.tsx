@@ -52,7 +52,7 @@ export function SecuritySettingsDashboard() {
   React.useEffect(() => {
     setCustomCrumbs([
       { label: "Administration", href: "/app/administration" },
-      { label: "Security", href: "/app/administration/security-dashboard" },
+      { label: "Security", href: "/app/administration/security" },
       { label: "Security Settings", isCurrent: true },
     ]);
     return () => setCustomCrumbs(null);
@@ -103,13 +103,13 @@ export function SecuritySettingsDashboard() {
     }
   }, [settings, form]);
 
-  const onSubmit = async (values: any) => {
+  const onSubmit: Parameters<typeof form.handleSubmit>[0] = async values => {
     try {
       await updateSettings(values as UpdateSecuritySettingsInput);
       toast.success("Security administration policies successfully updated.");
       form.reset(values);
       void client.invalidateQueries({ queryKey: ["security-policy-audit"] });
-    } catch (error) {
+    } catch {
       toast.error("Failed to update security administration policies.");
     }
   };

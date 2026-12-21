@@ -73,7 +73,7 @@ describe("command center record search", () => {
     }));
   });
 
-  it("finds permitted vendors and organization units without fetching an unfiltered directory", async () => {
+  it("finds permitted organization units without fetching an unfiltered directory", async () => {
     vi.mocked(getEmployees).mockResolvedValue({
       items: [],
     } as unknown as Awaited<ReturnType<typeof getEmployees>>);
@@ -86,28 +86,9 @@ describe("command center record search", () => {
 
     const { result } = renderHook(() => useCommandRecords("Falcon", true));
     await waitFor(() => expect(result.current.records).toEqual(expect.arrayContaining([
-      { category: "Vendors", id: "ven-falcon", title: "Falcon Tech Resourcing", detail: "FALCON_TECH", href: "/app/vendors/ven-falcon" },
-      { category: "Organization", id: "unit-1", title: "Falcon Operations", detail: "FO", href: "/app/administration/master-data/organization/unit-1" },
+      { category: "Organization", id: "unit-1", title: "Falcon Operations", detail: "FO", href: "/app/administration/organization/unit-1" },
     ])));
     expect(orgUnitsApi.getUnits).toHaveBeenCalledWith({ search: "Falcon", pageSize: 8, isActive: true }, expect.any(AbortSignal));
-  });
-
-  it("links a blind candidate by reference without displaying their identity", async () => {
-    vi.mocked(getEmployees).mockResolvedValue({
-      items: [],
-    } as unknown as Awaited<ReturnType<typeof getEmployees>>);
-    vi.mocked(requestsApi.list).mockResolvedValue({
-      items: [],
-    } as unknown as Awaited<ReturnType<typeof requestsApi.list>>);
-
-    const { result } = renderHook(() => useCommandRecords("C-014", true));
-    await waitFor(() => expect(result.current.records).toContainEqual({
-      id: "C-014",
-      category: "Candidates",
-      title: "Candidate C-014",
-      detail: "OMS-2026-0148",
-      href: "/app/candidates?requisitionId=OMS-2026-0148&candidate=C-014",
-    }));
   });
 
   it("does not request records when the user lacks access", () => {

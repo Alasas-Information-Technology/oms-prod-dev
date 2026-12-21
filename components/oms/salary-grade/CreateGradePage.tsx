@@ -95,7 +95,7 @@ const STEPS = [
 ] as const;
 
 const SALARY_GRADE_PATH =
-  "/app/administration/master-data/salary-grade";
+  "/app/administration/grades";
 
 /* =========================================================
    ERROR

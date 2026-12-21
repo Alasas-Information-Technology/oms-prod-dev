@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getVendorCompanyDocuments,
-  uploadVendorCompanyDocument,
+  companyUpload, uploadVendorCompanyDocument,
 } from "@/lib/vendor-portal/api";
 import { useVendorPortal } from "@/lib/vendor-portal/i18n";
 import type { VendorCompanyDocumentItem } from "@/lib/vendor-portal/types";
@@ -140,20 +140,7 @@ export default function VendorDocumentUploadPage() {
     setSubmitting(true);
     setErrors([]);
     try {
-      const formData = new FormData();
-      formData.append("file", file!);
-      const payload: Record<string, string> = {};
-      if (item.rules.documentNumber !== "NONE" && documentNumber.trim()) {
-        payload.documentNumber = documentNumber.trim();
-      }
-      if (item.rules.issueDate !== "NONE" && issueDate) {
-        payload.issueDate = issueDate;
-      }
-      if (item.rules.expiryRule !== "NONE" && expiryDate) {
-        payload.expiryDate = expiryDate;
-      }
-      formData.append("data", JSON.stringify(payload));
-
+      const formData=companyUpload(file!,item,documentNumber,issueDate,expiryDate);
       await uploadVendorCompanyDocument(requirementId, formData, lang);
       router.push(`/vendor/account/documents?uploaded=${encodeURIComponent(requirementId)}`);
     } catch (err: unknown) {

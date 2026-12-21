@@ -44,10 +44,12 @@ import {
   useUserScopes,
   useUserSessions,
 } from "@/hooks/useAuthorization";
+import { useOrgUnitTypes } from "@/hooks/useOrganization";
 import { usePermission } from "@/hooks/usePermission";
 import {
+  buildScopeLevelDefinitions,
   getPlainErrorMessage,
-  SCOPE_LEVEL_DEFINITIONS
+  normalizeScopeLevelCode,
 } from "@/lib/constants/user-admin.constants";
 import {
   IDelegationDto,
@@ -128,6 +130,11 @@ function UserDetailPageContent() {
       : EMPTY_ROLES;
 
   const { data: serverScopesData, refetch: refetchScopes } = useUserScopes(userId);
+  const { data: orgUnitTypes } = useOrgUnitTypes();
+  const scopeLevelDefinitions = React.useMemo(
+    () => buildScopeLevelDefinitions(orgUnitTypes),
+    [orgUnitTypes],
+  );
   const serverScopes: IUserScopeAssignmentDto[] = Array.isArray(serverScopesData)
     ? serverScopesData
     : Array.isArray((serverScopesData as any)?.data)
@@ -216,14 +223,8 @@ function UserDetailPageContent() {
 
     const activeScope = scopesList.find((s) => s.isActive !== false);
     if (activeScope) {
-      const code = (activeScope.scopeCode || "").toUpperCase();
-      let levelCode: StagedScopeState["levelCode"] = "SELF_ONLY";
-      if (code === "GLOBAL" || code === "ORGANIZATION") levelCode = "GLOBAL";
-      else if (code === "BUSINESS_UNIT") levelCode = "BUSINESS_UNIT";
-      else if (code === "DEPARTMENT") levelCode = "DEPARTMENT";
-      else if (code === "SECTION") levelCode = "SECTION";
-
-      const def = SCOPE_LEVEL_DEFINITIONS.find((l) => l.code === levelCode);
+      const levelCode = normalizeScopeLevelCode(activeScope.scopeCode);
+      const def = scopeLevelDefinitions.find((l) => l.code === levelCode);
 
       setStagedScope({
         levelCode,
@@ -244,7 +245,7 @@ function UserDetailPageContent() {
         orgUnitName: null,
       });
     }
-  }, [serverScopesData]);
+  }, [serverScopesData, scopeLevelDefinitions]);
 
   // Dirty State Computations (§Part 5)
   const isRolesDirty = React.useMemo(() => {
@@ -269,14 +270,9 @@ function UserDetailPageContent() {
     if (activeServerScope && stagedScope.levelCode === "SELF_ONLY") return true;
 
     if (activeServerScope) {
-      const serverCode = activeServerScope.scopeCode.toUpperCase();
-      let serverLevel: StagedScopeState["levelCode"] = "SELF_ONLY";
-      if (serverCode === "GLOBAL" || serverCode === "ORGANIZATION") serverLevel = "GLOBAL";
-      else if (serverCode === "BUSINESS_UNIT") serverLevel = "BUSINESS_UNIT";
-      else if (serverCode === "DEPARTMENT") serverLevel = "DEPARTMENT";
-      else if (serverCode === "SECTION") serverLevel = "SECTION";
+      const serverLevel = normalizeScopeLevelCode(activeServerScope.scopeCode);
 
-      if (serverLevel !== stagedScope.levelCode) return true;
+      if (serverLevel !== normalizeScopeLevelCode(stagedScope.levelCode)) return true;
       const serverOrgUnitId =
         activeServerScope.orgUnitId ||
         activeServerScope.departmentId ||
@@ -350,14 +346,8 @@ function UserDetailPageContent() {
     } else if (activeTab === "access") {
       const activeScope = serverScopes.find((s) => s.isActive !== false);
       if (activeScope) {
-        const code = activeScope.scopeCode.toUpperCase();
-        let levelCode: StagedScopeState["levelCode"] = "SELF_ONLY";
-        if (code === "GLOBAL" || code === "ORGANIZATION") levelCode = "GLOBAL";
-        else if (code === "BUSINESS_UNIT") levelCode = "BUSINESS_UNIT";
-        else if (code === "DEPARTMENT") levelCode = "DEPARTMENT";
-        else if (code === "SECTION") levelCode = "SECTION";
-
-        const def = SCOPE_LEVEL_DEFINITIONS.find((l) => l.code === levelCode);
+        const levelCode = normalizeScopeLevelCode(activeScope.scopeCode);
+        const def = scopeLevelDefinitions.find((l) => l.code === levelCode);
 
         setStagedScope({
           levelCode,
@@ -487,7 +477,10 @@ function UserDetailPageContent() {
               scopeDefinitionId: stagedScope.scopeDefinitionId,
               orgUnitId: stagedScope.orgUnitId || undefined,
               departmentId: stagedScope.levelCode === "DEPARTMENT" ? stagedScope.orgUnitId || undefined : undefined,
-              businessUnitId: stagedScope.levelCode === "BUSINESS_UNIT" ? stagedScope.orgUnitId || undefined : undefined,
+              businessUnitId:
+                stagedScope.levelCode === "BU_SECTOR" || stagedScope.levelCode === "BUSINESS_UNIT"
+                  ? stagedScope.orgUnitId || undefined
+                  : undefined,
               sectionId: stagedScope.levelCode === "SECTION" ? stagedScope.orgUnitId || undefined : undefined,
             },
           });

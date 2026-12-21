@@ -1,6 +1,8 @@
 "use client";
 
 import { ProfileChanges } from "@/components/request-flow/ProfilePreset";
+import { RequestVendorNames } from "@/components/request-flow/RequestVendors";
+import type { RequestVendorSummary } from "@/lib/request-flow/vendors";
 import { FlexisAdviceSection } from "@/components/request-flow/FlexisAdviceSection";
 import { ScoringWeights } from "@/components/request-flow/ScoringWeights";
 import React, { useState, useEffect } from "react";
@@ -42,6 +44,7 @@ type ApprovalBudgetLine = FinanceRequesterLine & {
 };
 
 interface DecisionAttributes {
+  vendors?: RequestVendorSummary;
   requisitionId?: string;
   roleText?: string;
   scoring?: LineScoring;
@@ -400,6 +403,8 @@ export function DecisionPanel({
             Task Version {myTask.version}
           </span>}
         </div>
+
+        <RequestVendorNames vendors={summary?.vendors ?? attrs?.vendors} />
 
         {/* Multi-line selection when multiple lines require decision */}
         {isMultiLine && (

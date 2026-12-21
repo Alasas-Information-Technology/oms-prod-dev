@@ -49,7 +49,6 @@ export function ToDoCard({
     percentage,
     completedCount,
     totalCount,
-    remainingCount,
     missingItems,
   } = completeness;
 
@@ -112,18 +111,9 @@ export function ToDoCard({
         </div>
       ) : (
         <>
-          <div className="mt-4">
-            <p className="text-sm font-semibold text-foreground">
-              <span className="tabular-nums">{remainingCount}</span> sections to complete
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-              Review the missing details below to keep this record up to date.
-            </p>
-          </div>
-
           {/* Next 5 Gaps List */}
           <div className="mt-4 border-t border-border/40 pt-3">
-            <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">
+            <p className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">
               Next to complete
             </p>
 
@@ -228,7 +218,7 @@ export function ToDoCard({
                   <h4 className="text-xs font-bold text-foreground uppercase tracking-wide">
                     {sectionTitle}
                   </h4>
-                  <Badge variant="outline" className="text-[10px] font-mono tabular-nums">
+                  <Badge variant="outline" className="text-[11px] font-mono tabular-nums">
                     {group.items.length} item{group.items.length === 1 ? '' : 's'}
                   </Badge>
                 </div>

@@ -1,10 +1,8 @@
 'use client';
 
 import styles from './employee-detail.module.css';
-import * as React from 'react';
 import Link from 'next/link';
 import {
-  ChevronDown,
   Archive,
   History,
   MoreHorizontal,
@@ -19,7 +17,6 @@ import type { EmployeeProfile } from '@/lib/api/employees';
 import type { EmployeeOverviewResponse } from './types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,8 +66,6 @@ export function EmployeeDetailHeader({
   onReinstate,
   onNavigateTab,
 }: EmployeeDetailHeaderProps) {
-  const [actionsOpen, setActionsOpen] = React.useState(false);
-  const actionsTriggerRef = React.useRef<HTMLButtonElement>(null);
   const root = profile.employee || {};
   const fields = profile.extras?.fields || {};
 
@@ -78,13 +73,7 @@ export function EmployeeDetailHeader({
   const { data: documentRequirements = [] } = useRequirements(id || undefined);
 
   // Mandatory document requirement warnings for header chip
-  const reqList: any[] = Array.isArray(documentRequirements)
-    ? documentRequirements
-    : Array.isArray((documentRequirements as any)?.requirements)
-      ? (documentRequirements as any).requirements
-      : [];
-
-  const urgentDocReq = reqList.find(
+  const urgentDocReq = documentRequirements.find(
     (r) =>
       r.requirementLevel === 'MANDATORY' &&
       (r.state === 'EXPIRED' || r.state === 'EXPIRING')
@@ -164,7 +153,7 @@ export function EmployeeDetailHeader({
           <AvatarUploader
             employeeId={id}
             fullName={fullName}
-            currentPhotoVersion={root.photoVersion || (root as any).photoFileId || fields.photoVersion}
+            currentPhotoVersion={String(root.photoVersion || root.photoFileId || fields.photoVersion || "") || null}
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
@@ -173,7 +162,7 @@ export function EmployeeDetailHeader({
           />
 
           <div className={styles.profileSummary}>
-            <h1 className={styles.profileName}>{fullName}</h1>
+            {routeId === 'me' ? <h2 className={styles.profileName}>{fullName}</h2> : <h1 className={styles.profileName}>{fullName}</h1>}
             {(designation || department) && (
               <div className={styles.profileRole}>
                 {designation && <span className="font-medium text-foreground">{designation}</span>}
@@ -278,115 +267,85 @@ export function EmployeeDetailHeader({
           )}
         </div>
         {(hasVersions || (canEdit && !isArchived) || hasMoreItems) && (
-        <div className={styles.actionsDisclosure}>
-          <Collapsible open={actionsOpen} onOpenChange={setActionsOpen}
-            onKeyDown={(event) => {
-              if (event.key !== 'Escape' || event.defaultPrevented) return;
-              setActionsOpen(false);
-              actionsTriggerRef.current?.focus();
-            }}
-          >
-            <CollapsibleTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                ref={actionsTriggerRef}
-                className={styles.actionsTrigger}
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== 'mouse') return;
-                  setActionsOpen(true);
-                }}
-              >
-                <MoreHorizontal className="size-4" aria-hidden="true" />
-                Employee actions
-                <ChevronDown className="ms-auto size-4" aria-hidden="true" />
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent
-              aria-label="Employee actions"
-              className={cn(styles.profileActions, styles.actionsInline)}
-            >
-          {/* Right: Actions */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Version Button (only if versioning exists) */}
-            {hasVersions && (
-              <div className="min-w-0 [&>button]:min-h-11">
-                <VersionButtonMenu
-                  compact
-                  employeeId={id}
-                  currentVersionNo={currentVersionNo}
-                  viewingVersionNo={versionData?.viewing}
-                  isCurrentVersion={isCurrentVersion}
-                  canViewHistory={canViewHistory}
-                  onSelectVersion={onSelectVersion || ((_v) => { })}
-                  onOpenAllVersions={onOpenVersions}
-                />
-              </div>
-            )}
+          <div className={styles.profileActions}>
+            <div className="flex w-full flex-wrap items-center gap-2">
+              {/* Edit employee: the primary action stays visible */}
+              {canEdit && !isArchived && (
+                <Button asChild size="sm" className={cn(styles.editButton, "min-h-11 shrink-0")}>
+                  <Link href={`/app/employees/${encodeURIComponent(routeId || id)}?edit=personal`} scroll={false} aria-label="Edit employee" title="Edit employee">
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                    <span>Edit employee</span>
+                  </Link>
+                </Button>
+              )}
 
-            {/* Edit employee (absent when not permitted) */}
-            {canEdit && !isArchived && (
-              <Button asChild size="sm" className={cn(styles.editButton, "min-h-11 shrink-0")}>
-                <Link href={`/app/employees/${encodeURIComponent(routeId || id)}?edit=personal`} scroll={false} aria-label="Edit employee" title="Edit employee">
-                  <Pencil className="size-3.5" aria-hidden="true" />
-                  <span>Edit employee</span>
-                </Link>
-              </Button>
-            )}
+              {/* Version menu (only if versioning exists) */}
+              {hasVersions && (
+                <div className="min-w-0">
+                  <VersionButtonMenu
+                    employeeId={id}
+                    currentVersionNo={currentVersionNo}
+                    viewingVersionNo={versionData?.viewing}
+                    isCurrentVersion={isCurrentVersion}
+                    canViewHistory={canViewHistory}
+                    onSelectVersion={onSelectVersion || ((_v) => { })}
+                    onOpenAllVersions={onOpenVersions}
+                    className="min-h-11"
+                  />
+                </div>
+              )}
 
-            {/* More Menu */}
-            {hasMoreItems && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-11 shadow-2xs"
-                    aria-label="More employee actions"
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  {canViewHistory && (
-                    <DropdownMenuItem
-                      onClick={() => {
-                        if (onNavigateTab) onNavigateTab('history');
-                        else if (onOpenVersions) onOpenVersions();
-                      }}
+              {/* More menu: archive, reinstate, history */}
+              {hasMoreItems && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="size-11 shadow-2xs"
+                      aria-label="More employee actions"
                     >
-                      <History className="size-4 me-2 text-muted-foreground" />
-                      <span>View full history</span>
-                    </DropdownMenuItem>
-                  )}
-
-                  {canRollback && isArchived && onReinstate && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={onReinstate} className="text-emerald-600 dark:text-emerald-400">
-                        <RotateCcw className="size-4 me-2" />
-                        <span>Reinstate employee</span>
+                      <MoreHorizontal className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    {canViewHistory && (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          if (onNavigateTab) onNavigateTab('history');
+                          else if (onOpenVersions) onOpenVersions();
+                        }}
+                      >
+                        <History className="size-4 me-2 text-muted-foreground" />
+                        <span>View full history</span>
                       </DropdownMenuItem>
-                    </>
-                  )}
+                    )}
 
-                  {canArchive && !isArchived && onArchive && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={onArchive} className="text-destructive focus:text-destructive">
-                        <Archive className="size-4 me-2" />
-                        <span>Archive employee</span>
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+                    {canRollback && isArchived && onReinstate && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={onReinstate} className="text-emerald-600 dark:text-emerald-400">
+                          <RotateCcw className="size-4 me-2" />
+                          <span>Reinstate employee</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+
+                    {canArchive && !isArchived && onArchive && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={onArchive} className="text-destructive focus:text-destructive">
+                          <Archive className="size-4 me-2" />
+                          <span>Archive employee</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
           </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </div>
         )}
       </header>
     </>

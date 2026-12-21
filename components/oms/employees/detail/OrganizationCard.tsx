@@ -206,10 +206,10 @@ export function OrganizationCard({
     return (
       <div
         className={cn(
-          'group relative flex items-center justify-between gap-3 rounded-xl border p-2.5 text-xs transition-all',
+          'group relative flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-xs transition-colors',
           isSelf
-            ? 'border-primary bg-primary/5 ring-1 ring-primary/40 shadow-2xs'
-            : 'border-border/70 bg-card hover:border-border hover:bg-muted/20'
+            ? 'bg-primary/10'
+            : 'hover:bg-muted/50'
         )}
         aria-current={isSelf ? 'true' : undefined}
       >
@@ -261,7 +261,7 @@ export function OrganizationCard({
           {badgeText && (
             <Badge
               variant={isSelf ? 'default' : 'secondary'}
-              className="px-1.5 py-0 text-[10px] font-semibold tracking-wide"
+              className="px-1.5 py-0 text-[11px] font-semibold tracking-wide"
             >
               {badgeText}
             </Badge>
@@ -269,7 +269,7 @@ export function OrganizationCard({
           {person.isOutsourced && (
             <Badge
               variant="outline"
-              className="px-1.5 py-0 text-[10px] text-muted-foreground"
+              className="px-1.5 py-0 text-[11px] text-muted-foreground"
             >
               {person.vendorName || 'Outsourced'}
             </Badge>
@@ -337,9 +337,13 @@ export function OrganizationCard({
 
         {/* TASK 2: Find a Person Combobox */}
         <div ref={searchContainerRef} className="relative pt-1">
+          <label htmlFor="org-directory-search" className="sr-only">
+            Find a person in directory
+          </label>
           <div className="relative">
-            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" aria-hidden="true" />
             <input
+              id="org-directory-search"
               type="text"
               role="combobox"
               aria-autocomplete="list"
@@ -386,7 +390,7 @@ export function OrganizationCard({
                       )}
                     </div>
                     {item.department && (
-                      <span className="text-[10px] text-muted-foreground shrink-0 ms-2">
+                      <span className="text-[11px] text-muted-foreground shrink-0 ms-2">
                         {item.department}
                       </span>
                     )}
@@ -406,7 +410,7 @@ export function OrganizationCard({
         {/* LEVEL 1: Manager Node */}
         {manager ? (
           <li className="relative">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1 block">
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-1 block">
               Reporting Manager
             </span>
             {renderPersonNode(manager)}
@@ -476,7 +480,7 @@ export function OrganizationCard({
 
         {/* LEVEL 3: Direct Reports */}
         <li className="relative">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">
+          <div className="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">
             <span>Direct Reports ({directReports.total})</span>
             {directReports.total > 4 && (
               <button
@@ -490,12 +494,12 @@ export function OrganizationCard({
           </div>
 
           {directReports.total === 0 || directReports.items.length === 0 ? (
-            <div
-              className="rounded-xl border border-dashed border-border/80 p-3 text-center text-xs text-muted-foreground"
+            <p
+              className="px-2 py-2 text-xs text-muted-foreground"
               data-testid="no-direct-reports"
             >
               No direct reports
-            </div>
+            </p>
           ) : (
             <div className="space-y-1.5">
               {directReports.items.slice(0, 4).map((report) => (

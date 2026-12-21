@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronUp, Clock, MessageCircle, Search, Sparkles } from 'lucide-react';
-import { searchDesignations, readApiError } from '@/lib/request-flow/api';
+import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
+import { SuggestionChips } from '@/components/oms/requests/ui/SuggestionChips';
+import { readApiError, searchDesignations } from '@/lib/request-flow/api';
 import type {
   ContractRoute,
   DesignationSummary,
@@ -12,19 +12,19 @@ import type {
   RequestLimits,
   WizardJobDescription,
 } from '@/lib/request-flow/types';
+import { cn } from '@/lib/utils';
+import { AlertCircle, ChevronDown, ChevronUp, Clock, MessageCircle, Search, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Card, CardHeader } from '../ui/card';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Textarea } from '../ui/textarea';
+import { CardRadioGroup } from './CardRadioGroup';
 import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
 import styles from './RequestEditor.module.css';
-import { CardRadioGroup } from './CardRadioGroup';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Textarea } from '../ui/textarea';
-import { Label } from '../ui/label';
-import { Badge } from '../ui/badge';
-import { Card, CardHeader } from '../ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { SuggestionChips } from '@/components/oms/requests/ui/SuggestionChips';
-import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
-import { cn } from '@/lib/utils';
 
 interface StepNeedProps extends ProfilePresetProps {
   catalog: RequestCatalog;
@@ -299,234 +299,212 @@ export function StepNeed({
         </div>
       </CardHeader>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.55fr)] xl:items-start">
-      <div className="min-w-0 space-y-6" data-testid="step-need-container">
-        {step1Error && (
-          <p role="alert" data-testid="step1-validation-error" className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{step1Error}</span>
-          </p>
-        )}
-        {/* ── 1. Job Family Section (P1 to P6) ─────────────────────── */}
-        <div className="space-y-2" data-testid="job-family-section">
-          <Label
-            htmlFor="job-family-select"
-            className="text-sm font-semibold text-foreground flex items-center gap-1"
-          >
-            <span>Job family</span>
-            <span className="text-destructive">*</span>
-          </Label>
-          {jobFamiliesLoading ? (
-            <p className="text-xs text-muted-foreground" role="status">Loading job families…</p>
-          ) : jobFamilies.length === 0 && jobFamiliesNoneText ? (
-            <p
-              role="status"
-              data-testid="job-family-none"
-              className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
-            >
-              {jobFamiliesNoneText}
+        <div className="min-w-0 space-y-6" data-testid="step-need-container">
+          {step1Error && (
+            <p role="alert" data-testid="step1-validation-error" className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{step1Error}</span>
             </p>
-          ) : (
-            <>
-              <Select value={jobFamilyId ?? ''} onValueChange={onJobFamilyChange}>
-                <SelectTrigger
-                  id="job-family-select"
-                  data-testid="job-family-select"
-                  className="min-h-[44px] w-full bg-card"
-                >
-                  <SelectValue placeholder="Choose the job family for this role." />
-                </SelectTrigger>
-                <SelectContent>
-                  {jobFamilies.map((fam) => (
-                    <SelectItem key={fam.jobFamilyId} value={fam.jobFamilyId} className="min-h-[44px]">
-                      <span>{fam.familyName}</span>
-                      {fam.ownerUnitName ? (
-                        <span className="ml-2 text-xs text-muted-foreground">· {fam.ownerUnitName}</span>
-                      ) : null}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground" data-testid="job-family-hint">
-                {functionalAreaSource === 'AUTO'
-                  ? 'Filled in from your section. You can change it.'
-                  : !jobFamilyId
-                    ? 'Choose the job family for this role.'
-                    : 'Selected for this request.'}
-              </p>
-            </>
           )}
-        </div>
-
-        {familyWeightNotice && <p role="status" className="text-sm text-muted-foreground">{familyWeightNotice}</p>}
-
-        {/* ── 2. Job Profile Section (Q1 to Q6, O1) ────────────────── */}
-        {jobFamilyId && (
-          <div className="space-y-3" data-testid="job-profile-section">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
-                <span>Job profile</span>
-                <span className="text-destructive">*</span>
-              </Label>
-              {salaryGradeId && jobProfileSource === 'AUTO' && (
-                <Badge variant="default" data-testid="job-profile-auto-badge">
-                  Selected automatically
-                </Badge>
-              )}
-            </div>
-            {oldDraftProfilePrompt && !salaryGradeId && (
-              <p role="status" data-testid="old-draft-profile-prompt" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
-                {oldDraftProfilePrompt}
-              </p>
-            )}
-            {jobProfilesLoading ? (
-              <p className="text-xs text-muted-foreground" role="status">Loading job profiles…</p>
-            ) : jobProfiles.length === 0 && jobProfilesNoneText ? (
+          {/* ── 1. Job Family Section (P1 to P6) ─────────────────────── */}
+          <div className="space-y-2" data-testid="job-family-section">
+            <Label
+              htmlFor="job-family-select"
+              className="text-sm font-semibold text-foreground flex items-center gap-1"
+            >
+              <span>Job family</span>
+              <span className="text-destructive">*</span>
+            </Label>
+            {jobFamiliesLoading ? (
+              <p className="text-xs text-muted-foreground" role="status">Loading job families…</p>
+            ) : jobFamilies.length === 0 && jobFamiliesNoneText ? (
               <p
                 role="status"
-                data-testid="job-profile-none"
+                data-testid="job-family-none"
                 className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
               >
-                {jobProfilesNoneText}
+                {jobFamiliesNoneText}
               </p>
             ) : (
               <>
-                {jobProfiles.length > 8 && (
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    <Input
-                      type="text"
-                      value={profileSearch}
-                      onChange={(e) => setProfileSearch(e.target.value)}
-                      placeholder="Search by profile name, code, job level or grade"
-                      data-testid="job-profile-search"
-                      className="min-h-[44px] pl-9 bg-card"
-                    />
-                  </div>
-                )}
-                <div
-                  role="radiogroup"
-                  aria-label="Job profile"
-                  data-testid="job-profile-list"
-                  className="grid grid-cols-1 md:grid-cols-2 gap-3"
-                >
-                  {jobProfiles
-                    .filter((p) => {
-                      const q = profileSearch.trim().toLowerCase();
-                      if (!q) return true;
-                      return (
-                        (p.profileName ?? '').toLowerCase().includes(q) ||
-                        (p.profileCode ?? '').toLowerCase().includes(q) ||
-                        p.jobLevel.name.toLowerCase().includes(q) ||
-                        p.grade.gradeCode.toLowerCase().includes(q)
-                      );
-                    })
-                    .map((prof) => {
-                      const selected =
-                        salaryGradeId?.toLowerCase() === prof.salaryGradeId.toLowerCase();
-                      return (
-                        <button
-                          key={prof.salaryGradeId}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          data-testid={`job-profile-card-${prof.profileCode || prof.salaryGradeId}`}
-                          onClick={(event) => onPickJobProfile?.(prof, event.currentTarget)}
-                          className={cn(
-                            'text-left rounded-xl border p-4 transition-colors min-h-[44px] cursor-pointer space-y-1.5',
-                            selected
-                              ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                              : 'border-border bg-card hover:bg-muted/40',
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-semibold text-sm text-foreground">
-                              {prof.profileName || prof.jobLevel.name}
-                            </span>
-                            {prof.profileCode && (
-                              <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground">
-                                {prof.profileCode}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            Job level: <span className="text-foreground font-medium">{prof.jobLevel.name}</span>
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Grade <span className="text-foreground font-medium">{prof.grade.gradeCode}</span> · {prof.salaryText}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {prof.category.code} · {prof.deployment.name}
-                          </p>
-                        </button>
-                      );
-                    })}
-                </div>
+                <Select value={jobFamilyId ?? ''} onValueChange={onJobFamilyChange}>
+                  <SelectTrigger
+                    id="job-family-select"
+                    data-testid="job-family-select"
+                    className="min-h-[44px] w-full bg-card"
+                  >
+                    <SelectValue placeholder="Choose the job family for this role." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {jobFamilies.map((fam) => (
+                      <SelectItem key={fam.jobFamilyId} value={fam.jobFamilyId} className="min-h-[44px]">
+                        <span>{fam.familyName}</span>
+                        {fam.ownerUnitName ? (
+                          <span className="ml-2 text-xs text-muted-foreground">· {fam.ownerUnitName}</span>
+                        ) : null}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground" data-testid="job-family-hint">
+                  {functionalAreaSource === 'AUTO'
+                    ? 'Filled in from your section. You can change it.'
+                    : !jobFamilyId
+                      ? 'Choose the job family for this role.'
+                      : 'Selected for this request.'}
+                </p>
               </>
             )}
           </div>
-        )}
 
-        {salaryGradeId && (
-          <div className="space-y-2">
-            <Label htmlFor="job-level-search">Job level</Label>
-            <Input
-              id="job-level-search"
-              data-testid="role-search-input"
-              ref={inputRef}
-              role="combobox"
-              aria-expanded={open && query.trim().length > 0}
-              aria-controls="job-level-options"
-              aria-activedescendant={open && activeIndex >= 0 && results[activeIndex] ? `job-level-${results[activeIndex].id}` : undefined}
-              autoComplete="off"
-              value={query || (!open ? designation?.name ?? '' : '')}
-              placeholder={designation?.name || 'Search job levels'}
-              onFocus={() => setOpen(true)}
-              onBlur={(event) => {
-                if (event.relatedTarget?.getAttribute('role') === 'option') return;
-                setOpen(false);
-                setQuery('');
-              }}
-              onChange={(event) => { setQuery(event.target.value); setResults([]); setActiveIndex(-1); setSearched(false); setOpen(true); }}
-              onKeyDown={handleSearchKeyDown}
-            />
-            <div id="job-level-options" role="listbox" aria-label="Job levels" hidden={!open || !query.trim()} className="max-h-60 overflow-y-auto rounded-lg border bg-card">
-              {results.map((item, index) => (
-                <button
-                  key={item.id}
-                  id={`job-level-${item.id}`}
-                  type="button"
-                  role="option"
-                  aria-selected={activeIndex === index}
-                  data-testid="role-option"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => pick(item)}
-                  className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-muted aria-selected:bg-muted"
-                >
-                  {item.name}
-                </button>
-              ))}
-            </div>
-            {open && loading && <p role="status" className="text-sm">Searching…</p>}
-            {open && searchError && <p role="alert" className="text-sm text-destructive">{searchError}</p>}
-            {open && searched && !loading && results.length === 0 && <p role="status" className="text-sm">No matching job levels.</p>}
-            <ProfilePreset profile={profile} onReset={onReset} resetting={resetting} field="JOB_LEVEL" />
-          </div>
-        )}
+          {familyWeightNotice && <p role="status" className="text-sm text-muted-foreground">{familyWeightNotice}</p>}
 
-        {/* ── 3. Job Description Section (Spec 4) ─────────────────── */}
-        <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="job-description-block">
-          <div className="space-y-2">
-            <h2 className="text-sm font-semibold text-foreground">Job description</h2>
-            {jdLoading ? (
-              <p className="text-xs text-muted-foreground" role="status">Loading standard job description…</p>
-            ) : jdError ? (
-              <div role="alert" data-testid="jd-block-error" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3.5 py-2.5 text-xs">
-                <span className="text-destructive">{jdError}</span>
-                {onRetryJd && (
-                  <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onRetryJd}>
-                    Try again
-                  </Button>
+          {/* ── 2. Job Profile Section (Q1 to Q6, O1) ────────────────── */}
+          {jobFamilyId && (
+            <div className="space-y-3" data-testid="job-profile-section">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
+                  <span>Job profile</span>
+                  <span className="text-destructive">*</span>
+                </Label>
+                {salaryGradeId && jobProfileSource === 'AUTO' && (
+                  <Badge variant="default" data-testid="job-profile-auto-badge">
+                    Selected automatically
+                  </Badge>
                 )}
+              </div>
+              {oldDraftProfilePrompt && !salaryGradeId && (
+                <p role="status" data-testid="old-draft-profile-prompt" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+                  {oldDraftProfilePrompt}
+                </p>
+              )}
+              {jobProfilesLoading ? (
+                <p className="text-xs text-muted-foreground" role="status">Loading job profiles…</p>
+              ) : jobProfiles.length === 0 && jobProfilesNoneText ? (
+                <p
+                  role="status"
+                  data-testid="job-profile-none"
+                  className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+                >
+                  {jobProfilesNoneText}
+                </p>
+              ) : (
+                <>
+                  {jobProfiles.length > 8 && (
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      <Input
+                        type="text"
+                        value={profileSearch}
+                        onChange={(e) => setProfileSearch(e.target.value)}
+                        placeholder="Search by profile name, code, job level or grade"
+                        data-testid="job-profile-search"
+                        className="min-h-[44px] pl-9 bg-card"
+                      />
+                    </div>
+                  )}
+                  <div
+                    role="radiogroup"
+                    aria-label="Job profile"
+                    data-testid="job-profile-list"
+                    className="grid grid-cols-1 md:grid-cols-2 gap-3"
+                  >
+                    {jobProfiles
+                      .filter((p) => {
+                        const q = profileSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (p.profileName ?? '').toLowerCase().includes(q) ||
+                          (p.profileCode ?? '').toLowerCase().includes(q) ||
+                          p.jobLevel.name.toLowerCase().includes(q) ||
+                          p.grade.gradeCode.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((prof) => {
+                        const selected =
+                          salaryGradeId?.toLowerCase() === prof.salaryGradeId.toLowerCase();
+                        return (
+                          <button
+                            key={prof.salaryGradeId}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            data-testid={`job-profile-card-${prof.profileCode || prof.salaryGradeId}`}
+                            onClick={(event) => onPickJobProfile?.(prof, event.currentTarget)}
+                            className={cn(
+                              'text-left rounded-xl border p-4 transition-colors min-h-[44px] cursor-pointer space-y-1.5',
+                              selected
+                                ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                : 'border-border bg-card hover:bg-muted/40',
+                            )}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-semibold text-sm text-foreground">
+                                {prof.profileName || prof.jobLevel.name}
+                              </span>
+                              {prof.profileCode && (
+                                <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground">
+                                  {prof.profileCode}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Job level: <span className="text-foreground font-medium">{prof.jobLevel.name}</span>
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Grade <span className="text-foreground font-medium">{prof.grade.gradeCode}</span> · {prof.salaryText}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {prof.category.code} · {prof.deployment.name}
+                            </p>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {salaryGradeId && (
+            <div className="space-y-2">
+              <Label htmlFor="job-level-search">Job level</Label>
+              <Input
+                id="job-level-search"
+                data-testid="role-search-input"
+                ref={inputRef}
+                role="combobox"
+                aria-expanded={open && query.trim().length > 0}
+                aria-controls="job-level-options"
+                aria-activedescendant={open && activeIndex >= 0 && results[activeIndex] ? `job-level-${results[activeIndex].id}` : undefined}
+                autoComplete="off"
+                value={query || (!open ? designation?.name ?? '' : '')}
+                placeholder={designation?.name || 'Search job levels'}
+                onFocus={() => setOpen(true)}
+                onBlur={(event) => {
+                  if (event.relatedTarget?.getAttribute('role') === 'option') return;
+                  setOpen(false);
+                  setQuery('');
+                }}
+                onChange={(event) => { setQuery(event.target.value); setResults([]); setActiveIndex(-1); setSearched(false); setOpen(true); }}
+                onKeyDown={handleSearchKeyDown}
+              />
+              <div id="job-level-options" role="listbox" aria-label="Job levels" hidden={!open || !query.trim()} className="max-h-60 overflow-y-auto rounded-lg border bg-card">
+                {results.map((item, index) => (
+                  <button
+                    key={item.id}
+                    id={`job-level-${item.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={activeIndex === index}
+                    data-testid="role-option"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => pick(item)}
+                    className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-muted aria-selected:bg-muted"
+                  >
+                    {item.name}
+                  </button>
+                ))}
               </div>
             ) : jd?.standard ? (
               <StandardJdCard standard={jd.standard} />
@@ -545,75 +523,35 @@ export function StepNeed({
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="jd-additional-input" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-              <span>Describe the need and anything to add to the job description</span>
-              {jd && !jd.standard && jd.additionalMinChars > 0 ? (
+          {/* ── Resource Count Section ────────────────────────────────── */}
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label
+                htmlFor="exact-resources-input"
+                className="text-sm font-semibold text-foreground flex items-center gap-1"
+              >
+                <span>How many people?</span>
                 <span className="text-destructive">*</span>
-              ) : (
-                <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
-              )}
-            </Label>
-            {jdNote && (
-              <p role="status" className="text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="jd-role-changed-note">
-                {jdNote}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Specify the number of headcount positions needed for this requisition.
               </p>
-            )}
-            <Textarea
-              id="jd-additional-input"
-              data-testid="jd-additional-input"
-              value={jdAdditionalText}
-              maxLength={4000}
-              rows={4}
-              required={Boolean(jd && !jd.standard && jd.additionalMinChars > 0)}
-              minLength={jd && !jd.standard ? jd.additionalMinChars : undefined}
-              aria-describedby="jd-additional-hint jd-additional-counter"
-              onChange={(e) => onJdAdditionalChange(e.target.value)}
-              className="resize-y bg-card text-sm"
-            />
-            <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
-              <span id="jd-additional-hint">
-                What is this role needed for, and what is specific to this request: project, tools, shift, site. Don&apos;t type personal data.
-                {jd && !jd.standard && jd.additionalMinChars > 0
-                  ? ` Minimum ${jd.additionalMinChars} characters required.`
-                  : ''}
-              </span>
-              <span id="jd-additional-counter" className="shrink-0 tabular-nums" data-testid="jd-additional-counter">
-                {jdAdditionalText.length} / 4000
-              </span>
             </div>
-          </div>
-        </div>
 
-        {/* ── Resource Count Section ────────────────────────────────── */}
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <Label
-              htmlFor="exact-resources-input"
-              className="text-sm font-semibold text-foreground flex items-center gap-1"
-            >
-              <span>How many people?</span>
-              <span className="text-destructive">*</span>
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              Specify the number of headcount positions needed for this requisition.
-            </p>
-          </div>
-
-          <div className="
+            <div className="
           flex flex-col sm:flex-row 
           sm:items-center w-full"
-          >
-            <NumberFlowInput
-              id="exact-resources-input"
-              testId="exact-resources-input"
-              value={resources}
-              min={1}
-              max={limits.maxResources}
-              onChange={onResourcesChange}
-              ariaLabel="resources"
-              error={isOutOfLimits}
-            />
+            >
+              <NumberFlowInput
+                id="exact-resources-input"
+                testId="exact-resources-input"
+                value={resources}
+                min={1}
+                max={limits.maxResources}
+                onChange={onResourcesChange}
+                ariaLabel="resources"
+                error={isOutOfLimits}
+              />
 
             {/* Quick Headcount Preset Chips */}
             {presetChips.length > 0 && (
@@ -632,6 +570,18 @@ export function StepNeed({
                   );
                 })}
               </div>
+            ) : null}
+
+            {/* Validation & helper feedback */}
+            {validationMessage ? (
+              <p className="text-xs font-medium text-destructive flex items-center gap-1.5 pt-0.5" role="alert">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{validationMessage}</span>
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground pt-0.5">
+                Allowed range: 1 to {limits.maxResources} {limits.maxResources === 1 ? 'person' : 'people'}
+              </p>
             )}
           </div>
 
@@ -710,78 +660,77 @@ export function StepNeed({
             </div>
           )}
         </div>
-      </div>
 
-      <aside aria-label="Request summary" className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/30 p-4 xl:sticky xl:top-5">
-        <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-          <h2 className="text-sm font-semibold text-foreground">Request brief</h2>
-          <span className="rounded-md bg-background px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground border border-border">
-            {resources} {resources === 1 ? 'person' : 'people'}
-          </span>
-        </div>
+        <aside aria-label="Request summary" className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/30 p-4 xl:sticky xl:top-5">
+          <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+            <h2 className="text-sm font-semibold text-foreground">Request brief</h2>
+            <span className="rounded-md bg-background px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground border border-border">
+              {resources} {resources === 1 ? 'person' : 'people'}
+            </span>
+          </div>
 
-        <dl className="space-y-2.5 text-xs">
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-muted-foreground shrink-0">Job family</dt>
-            <dd className="min-w-0 truncate font-medium text-foreground text-right">{selectedFamily?.familyName ?? 'Not selected'}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-muted-foreground shrink-0">Job profile</dt>
-            <dd className="min-w-0 truncate font-medium text-foreground text-right">
-              {selectedProfile ? (selectedProfile.profileName || selectedProfile.jobLevel.name) : 'Not selected'}
-            </dd>
-          </div>
-          {selectedProfile && (
+          <dl className="space-y-2.5 text-xs">
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-muted-foreground shrink-0">Grade & salary</dt>
-              <dd className="min-w-0 truncate font-medium tabular-nums text-foreground text-right">
-                {selectedProfile.grade.gradeCode} · {selectedProfile.salaryText}
+              <dt className="text-muted-foreground shrink-0">Job family</dt>
+              <dd className="min-w-0 truncate font-medium text-foreground text-right">{selectedFamily?.familyName ?? 'Not selected'}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground shrink-0">Job profile</dt>
+              <dd className="min-w-0 truncate font-medium text-foreground text-right">
+                {selectedProfile ? (selectedProfile.profileName || selectedProfile.jobLevel.name) : 'Not selected'}
               </dd>
             </div>
+            {selectedProfile && (
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-muted-foreground shrink-0">Grade & salary</dt>
+                <dd className="min-w-0 truncate font-medium tabular-nums text-foreground text-right">
+                  {selectedProfile.grade.gradeCode} · {selectedProfile.salaryText}
+                </dd>
+              </div>
+            )}
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground shrink-0">Route in mind</dt>
+              <dd className="min-w-0 truncate font-medium text-foreground text-right">
+                {selectedRoute?.routeName ?? (preferredRouteCode === 'NOT_SURE' ? 'Not sure' : 'Not selected')}
+              </dd>
+            </div>
+          </dl>
+
+          {selectedRoute && (
+            <div className="space-y-2 border-t border-border pt-3 text-xs">
+              <p className="font-semibold text-foreground">{selectedRoute.routeName} profile</p>
+              <dl className="grid grid-cols-2 gap-2">
+                <div className="rounded-lg bg-background p-2 border border-border/70">
+                  <dt className="text-[11px] text-muted-foreground">Time to start</dt>
+                  <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.startText || '—'}</dd>
+                </div>
+                <div className="rounded-lg bg-background p-2 border border-border/70">
+                  <dt className="text-[11px] text-muted-foreground">Cost model</dt>
+                  <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.costModel || '—'}</dd>
+                </div>
+                <div className="rounded-lg bg-background p-2 border border-border/70">
+                  <dt className="text-[11px] text-muted-foreground">Commitment</dt>
+                  <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.commitmentText || '—'}</dd>
+                </div>
+                <div className="rounded-lg bg-background p-2 border border-border/70">
+                  <dt className="text-[11px] text-muted-foreground">Class</dt>
+                  <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.fundingClass}</dd>
+                </div>
+              </dl>
+            </div>
           )}
-          <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-muted-foreground shrink-0">Route in mind</dt>
-            <dd className="min-w-0 truncate font-medium text-foreground text-right">
-              {selectedRoute?.routeName ?? (preferredRouteCode === 'NOT_SURE' ? 'Not sure' : 'Not selected')}
-            </dd>
-          </div>
-        </dl>
 
-        {selectedRoute && (
-          <div className="space-y-2 border-t border-border pt-3 text-xs">
-            <p className="font-semibold text-foreground">{selectedRoute.routeName} profile</p>
-            <dl className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-background p-2 border border-border/70">
-                <dt className="text-[11px] text-muted-foreground">Time to start</dt>
-                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.startText || '—'}</dd>
-              </div>
-              <div className="rounded-lg bg-background p-2 border border-border/70">
-                <dt className="text-[11px] text-muted-foreground">Cost model</dt>
-                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.costModel || '—'}</dd>
-              </div>
-              <div className="rounded-lg bg-background p-2 border border-border/70">
-                <dt className="text-[11px] text-muted-foreground">Commitment</dt>
-                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.commitmentText || '—'}</dd>
-              </div>
-              <div className="rounded-lg bg-background p-2 border border-border/70">
-                <dt className="text-[11px] text-muted-foreground">Class</dt>
-                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.fundingClass}</dd>
-              </div>
-            </dl>
-          </div>
-        )}
-
-        <ul className="space-y-1.5 border-t border-border pt-3 text-xs">
-          {step1Checks.map((check) => (
-            <li key={check.label} className="flex items-center justify-between gap-2">
-              <span className={check.done ? 'text-foreground font-medium' : 'text-muted-foreground'}>{check.label}</span>
-              <span className={check.done ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'}>
-                {check.done ? 'Ready' : 'Pending'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </aside>
+          <ul className="space-y-1.5 border-t border-border pt-3 text-xs">
+            {step1Checks.map((check) => (
+              <li key={check.label} className="flex items-center justify-between gap-2">
+                <span className={check.done ? 'text-foreground font-medium' : 'text-muted-foreground'}>{check.label}</span>
+                <span className={check.done ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'}>
+                  {check.done ? 'Ready' : 'Pending'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
     </Card >
   );

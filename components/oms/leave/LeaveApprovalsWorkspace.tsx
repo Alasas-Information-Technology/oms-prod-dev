@@ -151,7 +151,7 @@ function CompactStageTracker({
   );
 }
 
-export function LeaveApprovalsWorkspace() {
+export function LeaveApprovalsWorkspace({ mine = false }: { mine?: boolean }) {
   const [view, setView] = React.useState<View>("pending");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("ALL");
@@ -174,14 +174,13 @@ export function LeaveApprovalsWorkspace() {
 
   React.useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setError("");
+
 
     const loadData = async () => {
       try {
         const [ctxRes, reqList] = await Promise.all([
           getLeaveFormContext().catch(() => null),
-          getLeaveRequests(),
+          getLeaveRequests(mine ? { scope: "mine" } : undefined),
         ]);
 
         if (!alive) return;
@@ -193,7 +192,7 @@ export function LeaveApprovalsWorkspace() {
           viewerFromCtx?.isApprover ?? firstReq?.viewerIsApprover ?? false;
         const resolvedRoleLabel =
           viewerFromCtx?.roleLabel ?? firstReq?.viewerRoleLabel ?? "Employee";
-        setIsApprover(Boolean(resolvedIsApprover));
+        setIsApprover(!mine && Boolean(resolvedIsApprover));
         setViewerRoleLabel(resolvedRoleLabel);
         setAllRequests(reqList);
       } catch (cause) {
@@ -214,7 +213,7 @@ export function LeaveApprovalsWorkspace() {
     return () => {
       alive = false;
     };
-  }, [revision]);
+  }, [revision, mine]);
 
   const roleFilteredRequests = React.useMemo(() => {
     if (!isApprover) {
@@ -322,6 +321,8 @@ export function LeaveApprovalsWorkspace() {
       }
 
       setSelectedRequest(null);
+      setLoading(true);
+      setError("");
       setRevision((n) => n + 1);
     } catch (err) {
       toast.error(
@@ -341,6 +342,8 @@ export function LeaveApprovalsWorkspace() {
       );
       toast.success(res.message);
       setSelectedRequest(null);
+      setLoading(true);
+      setError("");
       setRevision((n) => n + 1);
     } catch (err) {
       toast.error(
@@ -358,35 +361,35 @@ export function LeaveApprovalsWorkspace() {
 
   return (
     <div className="min-h-full bg-[#fafafa] pb-12">
-      <PageBarBreadcrumbs
+      {!mine && <PageBarBreadcrumbs
         crumbs={[
-          { label: "Leave", href: "/app/leave" },
+          { label: "Leave", href: "/app/me/leave" },
           {
             label: isApprover ? "Leave Approval" : "My Requested Leaves",
             isCurrent: true,
           },
         ]}
-      />
+      />}
 
       <div className="w-full space-y-6 px-4 py-6 sm:px-6">
         <header className="space-y-2">
-          <Link
-            href="/app/leave"
+          {!mine && <Link
+            href="/app/me/leave"
             className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-500 transition-colors hover:text-slate-900"
           >
             <ArrowLeft className="size-4" />
             Back to Apply for Leave
-          </Link>
+          </Link>}
 
           <div
             className={`flex flex-wrap items-center justify-between gap-4 ${
               isApprover ? "border-b border-[#e2e5ea]" : ""
             }`}
           >
-            <h1 className="flex items-center gap-3 pb-2 text-2xl font-bold text-[#252d55]">
+            {mine ? <h2 className="text-xl font-semibold">My requests</h2> : <h1 className="flex items-center gap-3 pb-2 text-2xl font-bold text-[#252d55]">
               <ClipboardCheck className="size-7" />
               {isApprover ? "Leave Approval" : "My Leave Requests"}
-            </h1>
+            </h1>}
 
             {isApprover && (
               <Tabs
@@ -530,7 +533,7 @@ export function LeaveApprovalsWorkspace() {
               </TableHeader>
               <TableBody>
                 {visibleRequests.map((req) => {
-                  const canDecide = Boolean(req.canCurrentUserDecide);
+                  const canDecide = !mine && Boolean(req.canCurrentUserDecide);
                   const isPendingStatus = [
                     "WITH_APPROVER",
                     "PENDING_APPROVAL",

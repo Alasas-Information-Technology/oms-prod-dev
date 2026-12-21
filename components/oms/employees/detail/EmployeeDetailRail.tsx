@@ -19,6 +19,7 @@ export interface EmployeeDetailRailProps {
   hasVersions?: boolean;
   versionNo?: number | null;
   canViewHistory?: boolean;
+  hideDocuments?: boolean;
   className?: string;
 
 
@@ -53,12 +54,14 @@ export function EmployeeDetailRail({
   hasVersions = false,
   versionNo,
   canViewHistory = true,
+  hideDocuments = false,
   className,
 }: EmployeeDetailRailProps) {
   const { completedCount, totalCount, percentage, remainingCount, tabs } = completeness;
 
   // Filter out History if no permission or versioning not supported
   const visibleItems = NAV_ITEMS.filter((item) => {
+    if (hideDocuments && item.key === 'documents') return false;
     if (item.key === 'history') {
       return canViewHistory && hasVersions;
     }
@@ -96,7 +99,6 @@ export function EmployeeDetailRail({
                 size="sm"
                 className="h-11 shrink-0 gap-2 border-border/80 bg-background px-3 text-xs font-medium shadow-2xs"
                 data-testid="completeness-popover-trigger"
-                aria-label={`Record completeness: ${percentage}% (${completedCount} of ${totalCount} sections complete)`}
               >
                 <div className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
@@ -360,7 +362,7 @@ export function EmployeeDetailRail({
                     </div>
 
                     {isHistory && versionNo !== null && versionNo !== undefined && (
-                      <Badge variant="outline" className="bg-muted text-muted-foreground font-mono text-[10px] tabular-nums px-1.5 py-0">
+                      <Badge variant="outline" className="bg-muted text-muted-foreground font-mono text-[11px] tabular-nums px-1.5 py-0">
                         v{versionNo}
                       </Badge>
                     )}

@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { OrgTypeIcon } from "@/components/organization/OrgTypeIcon";
 import { useOrganizationDirectory } from "./useOrganizationDirectory";
+import { useOrgUnitTypes } from "@/hooks/useOrganization";
 import { usePermission } from "@/hooks/usePermission";
 import { ORG_PERMISSIONS, type OrgUnitSummaryDto } from "@/lib/types/organization.types";
 import { cn } from "@/lib/utils";
@@ -23,12 +24,6 @@ interface OrgGroupedViewProps {
   onDeleteUnit: (unit: OrgUnitSummaryDto) => void;
   initialTypeFilter?: string | null;
 }
-
-const legacyTypeCodes: Record<string, string[]> = {
-  "2": ["BUSINESS_UNIT", "BU"],
-  "3": ["DEPARTMENT", "DEP", "DEPT"],
-  "4": ["SECTION", "SEC"],
-};
 
 const rowsPerGroup = 25;
 
@@ -54,17 +49,23 @@ export function OrgGroupedView({
   const [groupLimits, setGroupLimits] = React.useState<Record<string, number>>({});
   const [closedGroups, setClosedGroups] = React.useState<Set<string>>(new Set());
   const query = useOrganizationDirectory();
+  const { data: apiTypes } = useOrgUnitTypes();
   const unitTypes = new Map(
-    (query.data ?? []).flatMap((unit) => {
-      const unitType = unit.type ?? unit.orgUnitType;
-      return unitType ? [[String(unitType.orgUnitTypeId), unitType] as const] : [];
-    })
+    (apiTypes && apiTypes.length > 0
+      ? apiTypes
+      : (query.data ?? []).flatMap((unit) => {
+          const unitType = unit.type ?? unit.orgUnitType;
+          return unitType ? [unitType] : [];
+        })
+    ).map((unitType) => [String(unitType.orgUnitTypeId), unitType] as const),
   );
-  const availableTypes = [...unitTypes.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const availableTypes = [...unitTypes.values()].sort(
+    (a, b) => (a.canonicalLevel ?? 99) - (b.canonicalLevel ?? 99) || a.name.localeCompare(b.name),
+  );
 
   React.useEffect(() => setType(initialTypeFilter ?? "all"), [initialTypeFilter]);
-  const legacyType = availableTypes.find((item) => legacyTypeCodes[type]?.includes(item.code.toUpperCase()));
-  const selectedType = unitTypes.has(type) || !legacyType ? type : String(legacyType.orgUnitTypeId);
+  const matchedByCode = availableTypes.find((item) => item.code.toUpperCase() === type.toUpperCase());
+  const selectedType = unitTypes.has(type) || !matchedByCode ? type : String(matchedByCode.orgUnitTypeId);
 
   const needle = search.trim().toLocaleLowerCase();
   const year = new Date().getFullYear();

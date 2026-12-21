@@ -9,10 +9,10 @@ let isRefreshing = false;
 
 let failedQueue: Array<{
     resolve: (value?: unknown) => void;
-    reject: (reason?: any) => void;
+    reject: (reason?: unknown) => void;
 }> = [];
 
-const processQueue = (error: any) => {
+const processQueue = (error: unknown) => {
 
     failedQueue.forEach(
         promise => {
@@ -65,7 +65,10 @@ api.interceptors.response.use(
         /**
          * Not an auth error
          */
-        if (status !== 401) {
+        if (status === 403 && code === "PASSWORD_CHANGE_REQUIRED" && typeof window !== "undefined" && window.location.pathname !== "/choose-password") {
+            window.location.replace("/choose-password");
+        }
+        if (status !== 401 || originalRequest.url === "/auth/login") {
             return Promise.reject(error);
         }
 

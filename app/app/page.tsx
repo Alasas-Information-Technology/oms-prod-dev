@@ -1,5 +1,1 @@
-import DashboardPage from "@/app/app/dashboard/page";
-
-export default function Page() {
-  return <DashboardPage />;
-}
+export { default } from "@/components/oms/dashboard/UserDashboardPage";

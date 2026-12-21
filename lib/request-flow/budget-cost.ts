@@ -1,3 +1,5 @@
+import type { BudgetAutosaveGradeInput, BudgetAutosaveInput, BudgetOptionsResult, SavedBudgetDetail } from './types';
+
 /**
  * Pure cost calculation function for Revision 2 / Spec Section 15.2 Rule B2.
  *
@@ -109,6 +111,37 @@ export function formatFilsToAed(fils: number | null | undefined): string {
   const dirhams = Math.floor(absFils / 100);
   const remFils = absFils % 100;
   return `${sign}AED ${dirhams.toLocaleString('en-US')}.${remFils.toString().padStart(2, '0')}`;
+}
+
+export function budgetStepAmounts(
+  grades: readonly BudgetAutosaveGradeInput[],
+  options: BudgetOptionsResult | null,
+  saved: SavedBudgetDetail | null,
+  draft: BudgetAutosaveInput | null,
+) {
+  const cost = draft?.grades === undefined && saved?.cost
+    ? saved.cost
+    : budgetCost(grades.map(grade => {
+      const offered = options?.grades.find(item => item.gradeId === grade.gradeId);
+      const previous = saved?.grades?.find(item => item.gradeId === grade.gradeId);
+      return {
+        ...grade,
+        minSalaryMinor: offered?.minSalaryMinor ?? previous?.salaryMinMinor ?? 0,
+        maxSalaryMinor: offered?.maxSalaryMinor ?? previous?.salaryMaxMinor ?? 0,
+      };
+    }), options?.months ?? saved?.cost.fullCostMonths ?? 3, options?.reserveMonths ?? saved?.cost.reserveMonths ?? 0);
+
+  const selectedId = draft?.selectedBudgetLineId;
+  const available = options?.lines.find(line => line.budgetLineId === selectedId)?.availableMinor ?? 0;
+  const coveredMinor = draft?.fundingType === 'UNBUDGETED' ? 0
+    : draft?.lines !== undefined ? draft.lines.reduce((sum, line) => sum + line.amountMinor, 0)
+    : selectedId === undefined ? (saved?.lines ?? []).reduce((sum, line) => sum + line.allocatedMinor, 0)
+    : Math.min(cost.requestedAmountMinor, Math.max(0, available));
+  const hasLines = draft?.lines !== undefined ? draft.lines.length > 0
+    : selectedId !== undefined ? Boolean(selectedId)
+    : Boolean(saved?.lines.length);
+
+  return { cost, coveredMinor, hasLines };
 }
 
 export function parseAedToFils(val: string): number {

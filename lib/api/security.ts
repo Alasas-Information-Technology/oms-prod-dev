@@ -30,7 +30,7 @@ export const securityApi = {
         const response = await api.get(`/internal/security/events`, {
             params: { page, pageSize }
         });
-        return response.data;
+        return response.data.items ?? response.data;
     },
 
     /**
@@ -40,7 +40,7 @@ export const securityApi = {
         const response = await api.get(`/internal/security/failed-logins`, {
             params: { page, pageSize }
         });
-        return response.data;
+        return response.data.items ?? response.data;
     },
 
     /**

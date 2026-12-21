@@ -41,9 +41,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import {
-  TabsButton,
-} from "@/components/shared/TabsButton";
+
 
 import {
   FindGradeDialog,
@@ -71,7 +69,7 @@ import {
 import styles from "./SalaryGrade.module.css";
 
 const CREATE_GRADE_PATH =
-  "/app/administration/master-data/salary-grade/create";
+  "/app/administration/grades/new";
 
 const PANEL_WIDTH =
   390;
@@ -543,10 +541,9 @@ export function SalaryGradeWorkspace() {
     );
 
   useEffect(() => {
-    void loadRecords();
-  }, [
-    loadRecords,
-  ]);
+    const start = window.setTimeout(() => void loadRecords(), 0);
+    return () => window.clearTimeout(start);
+  }, [loadRecords]);
 
   /* =========================================================
      REFRESH ON WINDOW FOCUS
@@ -684,7 +681,7 @@ export function SalaryGradeWorkspace() {
   return (
     <div className="min-h-full w-full min-w-0 bg-card dark:bg-background p-4 md:p-6">
 
-      <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5">
+      <div className="mx-auto flex w-full  flex-col gap-5">
 
         {/* =====================================================
             PAGE TITLE
@@ -881,31 +878,19 @@ export function SalaryGradeWorkspace() {
                         "auto",
                     }}
                   >
-                    <TabsButton
-                      value={
-                        deploymentId
-                      }
-                      onValueChange={(
-                        value,
-                      ) => {
-                        setDeploymentId(
-                          value,
-                        );
-
-                        setStatus(
-                          "all",
-                        );
-
-                        if (
-                          panelOpen
-                        ) {
-                          closeDetailPanel();
-                        }
-                      }}
-                      tabs={
-                        deploymentTabs
-                      }
-                    />
+                    <div role="group" aria-label="Deployment model" className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+                      {deploymentTabs.map(({ value, label }) => (
+                        <button key={value} type="button" aria-pressed={deploymentId === value}
+                          className="min-h-11 rounded-md px-3 text-sm text-foreground aria-pressed:bg-card aria-pressed:font-semibold"
+                          onClick={() => {
+                            setDeploymentId(value);
+                            setStatus("all");
+                            if (panelOpen) closeDetailPanel();
+                          }}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

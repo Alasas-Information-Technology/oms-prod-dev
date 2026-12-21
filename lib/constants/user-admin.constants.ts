@@ -3,6 +3,8 @@
  * Matches specifications in DOMAIN-3-USER-ADMIN-UI.md (Part 2 Vocabulary & Part 3.7)
  */
 
+import type { OrgUnitTypeDto, OrgUnitTypeId } from '../types/organization.types';
+
 // =============================================================================
 // Role Explanations (§Part 2 & 3.5)
 // =============================================================================
@@ -155,20 +157,21 @@ export function getRoleDisplayName(roleCode: string): string {
 // =============================================================================
 
 export interface ScopeLevelDefinition {
-  code: 'GLOBAL' | 'ORGANIZATION' | 'BUSINESS_UNIT' | 'DEPARTMENT' | 'SECTION' | 'SELF_ONLY';
+  code: string;
   scopeDefinitionId: string;
   label: string;
   explanation: string;
-  unitTypeId?: number; // 1: Org, 2: BU, 3: Dept, 4: Section
-  hierarchyRank: number; // 1 (broadest) to 5 (narrowest)
+  unitTypeId?: OrgUnitTypeId;
+  hierarchyRank: number; // 1 (broadest) to 99 (narrowest)
 }
 
 export const SCOPE_DEFINITION_IDS = {
   GLOBAL: 'F004F0CF-0BA4-4E14-B34F-87E8D0F8A597',
   ORGANIZATION: '0CA1433E-F36B-1410-85EE-009A959FB122',
   BUSINESS_UNIT: 'FD4D587F-8771-4014-8184-7F886C421465',
-  DEPARTMENT: '71135412-8E6B-403B-8669-E037C5BC98A1',
-  SECTION: '9833A8F2-46CF-4AB8-8C9F-DD66F162BD48',
+  BU_SECTOR: '679A53B9-9B66-5600-AAC7-403C512EC480',
+  DEPARTMENT: 'A3E08E1C-8CD6-5010-B540-73CE06A726C1',
+  SECTION: '9FAC1779-8A0B-5CD5-BE18-E4F982C1FD1C',
 } as const;
 
 export const SCOPE_LEVEL_DEFINITIONS: ScopeLevelDefinition[] = [
@@ -180,27 +183,27 @@ export const SCOPE_LEVEL_DEFINITIONS: ScopeLevelDefinition[] = [
     hierarchyRank: 1,
   },
   {
-    code: 'BUSINESS_UNIT',
-    scopeDefinitionId: SCOPE_DEFINITION_IDS.BUSINESS_UNIT,
-    label: 'One business unit',
-    explanation: 'That business unit and everything inside it',
-    unitTypeId: 2,
+    code: 'BU_SECTOR',
+    scopeDefinitionId: SCOPE_DEFINITION_IDS.BU_SECTOR,
+    label: 'BU / Sector',
+    explanation: 'That BU / Sector and everything inside it',
+    unitTypeId: SCOPE_DEFINITION_IDS.BU_SECTOR,
     hierarchyRank: 2,
   },
   {
     code: 'DEPARTMENT',
     scopeDefinitionId: SCOPE_DEFINITION_IDS.DEPARTMENT,
-    label: 'One department',
-    explanation: 'That department and its sections',
-    unitTypeId: 3,
+    label: 'Department',
+    explanation: 'That department and its sub-units',
+    unitTypeId: SCOPE_DEFINITION_IDS.DEPARTMENT,
     hierarchyRank: 3,
   },
   {
     code: 'SECTION',
     scopeDefinitionId: SCOPE_DEFINITION_IDS.SECTION,
-    label: 'One section',
+    label: 'Section',
     explanation: 'Just that section',
-    unitTypeId: 4,
+    unitTypeId: SCOPE_DEFINITION_IDS.SECTION,
     hierarchyRank: 4,
   },
   {
@@ -208,22 +211,79 @@ export const SCOPE_LEVEL_DEFINITIONS: ScopeLevelDefinition[] = [
     scopeDefinitionId: '',
     label: 'Only themselves',
     explanation: 'Only their own requests',
-    hierarchyRank: 5,
+    hierarchyRank: 99,
   },
 ];
 
 /**
- * Maps raw backend scope codes to plain display names.
+ * Normalizes legacy and current org unit scope codes (keeps stored ORGANIZATION and BUSINESS_UNIT working).
  */
-export function getScopeLevelDisplayName(scopeCode?: string | null): string {
-  if (!scopeCode) return 'Only themselves';
-  const normalized = scopeCode.toUpperCase();
-  if (normalized === 'GLOBAL' || normalized === 'ORGANIZATION') return 'Everything';
-  if (normalized === 'BUSINESS_UNIT') return 'One business unit';
-  if (normalized === 'DEPARTMENT') return 'One department';
-  if (normalized === 'SECTION') return 'One section';
-  if (normalized === 'SELF' || normalized === 'SELF_ONLY') return 'Only themselves';
-  return scopeCode;
+export function normalizeScopeLevelCode(scopeCode?: string | null): string {
+  const normalized = (scopeCode || '').toUpperCase().trim();
+  if (!normalized || normalized === 'SELF' || normalized === 'SELF_ONLY') return 'SELF_ONLY';
+  if (normalized === 'GLOBAL' || normalized === 'ORGANIZATION' || normalized === 'CHAIR') return 'GLOBAL';
+  if (normalized === 'BUSINESS_UNIT') return 'BU_SECTOR';
+  return normalized;
+}
+
+/**
+ * Builds selectable scope level definitions directly from API unit types while preserving stored codes.
+ */
+export function buildScopeLevelDefinitions(orgTypes?: OrgUnitTypeDto[]): ScopeLevelDefinition[] {
+  if (!orgTypes || orgTypes.length === 0) {
+    return SCOPE_LEVEL_DEFINITIONS;
+  }
+
+  const nonRootTypes = orgTypes
+    .filter((t) => !t.isRootType)
+    .sort((a, b) => (a.canonicalLevel ?? 99) - (b.canonicalLevel ?? 99));
+
+  const apiLevels: ScopeLevelDefinition[] = nonRootTypes.map((t, index) => {
+    const isLeaf = (t.allowedChildTypeIds?.length ?? 0) === 0;
+    return {
+      code: t.code.toUpperCase(),
+      scopeDefinitionId: String(t.orgUnitTypeId),
+      label: t.name,
+      explanation: isLeaf
+        ? `Just that ${t.name.toLowerCase()}`
+        : `That ${t.name.toLowerCase()} and everything inside it`,
+      unitTypeId: t.orgUnitTypeId,
+      hierarchyRank: index + 2,
+    };
+  });
+
+  return [
+    SCOPE_LEVEL_DEFINITIONS[0],
+    ...apiLevels,
+    {
+      ...SCOPE_LEVEL_DEFINITIONS[SCOPE_LEVEL_DEFINITIONS.length - 1],
+      hierarchyRank: apiLevels.length + 2,
+    },
+  ];
+}
+
+/**
+ * Maps raw backend scope codes to display names from API unit types (supporting legacy stored codes).
+ */
+export function getScopeLevelDisplayName(
+  scopeCode?: string | null,
+  orgTypes?: OrgUnitTypeDto[],
+): string {
+  const normalized = normalizeScopeLevelCode(scopeCode);
+  if (normalized === 'SELF_ONLY') return 'Only themselves';
+  if (normalized === 'GLOBAL') return 'Everything';
+
+  const matched = orgTypes?.find((t) => t.code.toUpperCase() === normalized);
+  if (matched) return matched.name;
+
+  const fallbackLabels: Record<string, string> = {
+    EXEC_CHAIR: 'Executive Chairman',
+    BU_SECTOR: 'BU / Sector',
+    VP: 'VP Office',
+    DEPARTMENT: 'Department',
+    SECTION: 'Section',
+  };
+  return fallbackLabels[normalized] ?? scopeCode ?? 'Only themselves';
 }
 
 // =============================================================================

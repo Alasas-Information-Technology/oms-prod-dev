@@ -1,16 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertCircle, CalendarDays, ChevronRight, Info, Palmtree, RefreshCw } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import * as React from 'react';
+import { AlertCircle, CalendarDays, ChevronDown, ChevronRight, Info, Palmtree, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/components/ui/utils';
 import type {
   SectionEnvelope,
   LeaveSummaryData,
-  LeaveBalancePlan,
-  UpcomingLeaveBooking,
 } from './types';
 import { formatDate } from '@/lib/datetime';
 import { TodayTag } from './TodayTag';
@@ -25,11 +23,11 @@ export interface LeaveBalanceCardProps {
 
 export function LeaveBalanceCard({
   envelope,
-  employeeId,
   isAsOf = false,
   onRetry,
   className,
 }: LeaveBalanceCardProps) {
+  const [showAll, setShowAll] = React.useState(false);
   // TASK 6: FORBIDDEN section renders nothing (card absent)
   if (!envelope || envelope.status === 'FORBIDDEN') {
     return null;
@@ -122,6 +120,9 @@ export function LeaveBalanceCard({
   const balances = data?.balances || [];
   const upcoming = data?.upcoming || [];
   const nextBooking = upcoming[0];
+  const COLLAPSED_COUNT = 3;
+  const visibleBalances = showAll ? balances : balances.slice(0, COLLAPSED_COUNT);
+  const hiddenCount = balances.length - visibleBalances.length;
 
   return (
     <section
@@ -146,7 +147,7 @@ export function LeaveBalanceCard({
         </div>
 
         <Link
-          href="/app/leave"
+          href="/app/me/leave"
           className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1"
           aria-label="Open leave workspace"
         >
@@ -155,21 +156,21 @@ export function LeaveBalanceCard({
         </Link>
       </div>
 
-      {/* Plan Balances */}
-      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3">
+      {/* Plan Balances: compact strip, first three by default */}
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-3">
         {balances.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">
             No active leave plans assigned.
           </p>
         ) : (
-          balances.map((plan) => {
+          visibleBalances.map((plan) => {
             const pct =
               plan.entitled > 0
                 ? Math.min(Math.max((plan.available / plan.entitled) * 100, 0), 100)
                 : 0;
 
             return (
-              <div key={plan.planName} className="grid min-w-0 content-between justify-items-center gap-3 rounded-xl bg-muted/35 px-2 py-3 text-center">
+              <div key={plan.planName} className="grid min-w-0 content-between justify-items-center gap-2 rounded-xl bg-muted/35 px-2 py-3 text-center">
                 <span className="wrap-anywhere text-xs font-semibold text-foreground">{plan.planName}</span>
                 <div
                   role="progressbar"
@@ -182,9 +183,9 @@ export function LeaveBalanceCard({
                   <div className="grid size-full min-w-0 content-center rounded-full bg-card px-0.5 leading-none text-foreground">
                     <div className="tabular-nums">
                       <span className="text-base font-semibold">{plan.available}</span>
-                      <span className="text-[10px] text-muted-foreground"> / <span>{plan.entitled}</span></span>
+                      <span className="text-[11px] text-muted-foreground"> / <span>{plan.entitled}</span></span>
                     </div>
-                    <span className="mt-1 text-[10px] text-muted-foreground">{plan.unit} left</span>
+                    <span className="mt-1 text-[11px] text-muted-foreground">{plan.unit} left</span>
                   </div>
                 </div>
               </div>
@@ -193,9 +194,32 @@ export function LeaveBalanceCard({
         )}
       </div>
 
+      {balances.length > COLLAPSED_COUNT && (
+        <div className="mt-2 flex justify-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowAll((value) => !value)}
+            aria-expanded={showAll}
+            className="min-h-11 gap-1.5 px-2 text-xs font-semibold text-primary hover:text-primary/90"
+          >
+            <span>
+              {showAll
+                ? 'Show fewer balances'
+                : `Show all ${balances.length} balances`}
+            </span>
+            <ChevronDown
+              className={cn('size-3.5 transition-transform', showAll && 'rotate-180')}
+              aria-hidden="true"
+            />
+          </Button>
+        </div>
+      )}
+
       {/* Upcoming Booking (next 30 days) */}
       <div className="mt-4 border-t border-border/40 pt-3 text-xs">
-        <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">
+        <p className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">
           Upcoming leave (next 30 days)
         </p>
 
@@ -211,7 +235,7 @@ export function LeaveBalanceCard({
               </span>
             </div>
 
-            <Badge variant="outline" className="text-[10px] font-semibold">
+            <Badge variant="outline" className="text-[11px] font-semibold">
               {nextBooking.statusLabel}
             </Badge>
           </div>
