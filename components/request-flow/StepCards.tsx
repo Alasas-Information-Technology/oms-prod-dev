@@ -12,7 +12,7 @@ import {
   type BrainQuestionActions,
   type BrainQuestionData,
 } from './steps/BrainQuestions';
-import { BrainSection } from './steps/BrainSection';
+import { StepSection } from './steps/StepSection';
 
 export interface StepCardsData extends BrainQuestionData {
   scoringPanel?: React.ReactNode;
@@ -58,8 +58,9 @@ export function StepCards({ catalog, data, actions }: StepCardsProps) {
         <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-5" data-testid="step-cards-2">
           <BrainQuestions catalog={catalog} data={questionData} actions={actions} answered={answered} />
           {hasScoringPanel && (
-            <BrainSection
+            <StepSection
               step={SCORING_SECTION_STEP}
+              idPrefix="brain-section"
               title="Scoring weights (KSCR)"
               headerVariant="dark"
               completed={isScoringBalanced}
@@ -72,7 +73,7 @@ export function StepCards({ catalog, data, actions }: StepCardsProps) {
               bodyClassName="gap-4 divide-y-0 p-3.5 sm:p-4 lg:p-5"
             >
               {scoringPanel}
-            </BrainSection>
+            </StepSection>
           )}
 
           {validationIssues.length > 0 && (

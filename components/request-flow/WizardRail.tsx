@@ -134,7 +134,7 @@ export function WizardRail({
   return (
     <aside
       className={cn(
-        "w-full overflow-hidden rounded-2xl border dark:border-border dark:bg-card ",
+        "w-full overflow-hidden rounded-2xl border dark:border-border dark:bg-card print:hidden",
         isReviewDashboard
           ? "lg:p-2 bg-surface border-border"
           : "lg:sticky lg:top-5 lg:w-72 lg:shrink-0  border-primary/40 bg-primary/10 lg:max-w-65.5",
@@ -142,18 +142,29 @@ export function WizardRail({
     >
       <nav
         aria-label="Wizard Steps"
-        className="min-w-0 select-none w-full"
+        className={cn("min-w-0 select-none w-full",
+          isReviewDashboard
+          ? "flex w-full justify-center xl:justify-start gap-x-4 items-center"
+          : ""
+  )}
       >
-        {!isReviewDashboard && (
-          <div className="w-full flex flex-row items-center justify-between gap-2 bg-secondary rounded-t-2xl py-2.5 px-4 lg:flex-col lg:items-start lg:py-4 lg:px-5 lg:gap-1">
-            <h2 className="font-semibold uppercase tracking-wider text-white/90 text-sm lg:text-lg">
+        
+          <div className={cn(" hidden xl:flex flex-row items-center justify-between gap-2 bg-secondary lg:items-start lg:gap-1",
+            isReviewDashboard
+            ? " w-max h-min rounded-xl px-4 py-2 items-center"
+            : "w-full rounded-t-2xl lg:flex-col py-2.5 px-4 lg:px-5 lg:py-4"
+          )}>
+            <h2 className={cn("font-semibold uppercase tracking-wider text-white/90 ",
+              isReviewDashboard 
+              ? "text-xs"
+              : " text-sm lg:text-lg"
+            )}>
               Requisition
             </h2>
             <span className="bg-primary shrink-0 rounded-full px-2.5 py-0.5 text-secondary text-xs font-medium">
               Step {currentStep} of 4
             </span>
           </div>
-        )}
         <ol
           className={cn(
             "grid grid-cols-4 gap-1 p-1.5",

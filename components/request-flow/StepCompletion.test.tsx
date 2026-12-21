@@ -141,8 +141,9 @@ describe('Wizard step completion indicators', () => {
     expect(screen.getByTestId('grades-table').tagName).toBe('DIV');
     expect(screen.getByTestId('grade-row-OS&R5')).toBeInTheDocument();
     expect(screen.getByTestId('grade-checkbox-OS&R5')).toBeChecked();
-    expect(screen.getByTestId('grade-count-input-OS&R5')).toHaveValue(2);
     const gradeCard = screen.getByTestId('grade-row-OS&R5');
+    expect(within(gradeCard).getByText('Positions:')).toBeInTheDocument();
+    expect(within(gradeCard).getByText('2')).toBeInTheDocument();
     expect(within(gradeCard).getByText('Job profile grade')).toBeInTheDocument();
     expect(within(gradeCard).getByText('Monthly Salary Range')).toBeInTheDocument();
     expect(within(gradeCard).getByText('Min Budget (6 mos)')).toBeInTheDocument();

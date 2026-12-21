@@ -2,14 +2,13 @@
 
 import type { AnswerKey, ChosenAnswer, JobProfileSummary, PresetField, RequestCatalog } from '@/lib/request-flow/types';
 import { DurationQuestion, type DurationQuestionProps } from './BrainDurationQuestion';
-import { BrainSection } from './BrainSection';
+import { StepSection } from './StepSection';
 import { HoursQuestion } from './HoursQuestion';
 import { LevelQuestion } from './LevelQuestion';
 import { LocationQuestion } from './LocationQuestion';
 import { SituationQuestion } from './SituationQuestion';
 import { SpeedQuestion } from './SpeedQuestion';
 import { WorkTypeQuestion } from './WorkTypeQuestion';
-import { cn } from '@/lib/utils';
 
 export const SCORING_SECTION_STEP = 4;
 
@@ -47,8 +46,9 @@ export function BrainQuestions({ catalog, data, actions, answered }: {
 
   return (
     <>
-      <BrainSection
+      <StepSection
         step={1}
+        idPrefix="brain-section"
         title="Work Scope & Profile Defaults"
         bgHighliteClass='border-primary/75 bg-primary/10'
         borderHighliteClass = ' border-primary/75'
@@ -71,9 +71,10 @@ export function BrainQuestions({ catalog, data, actions, answered }: {
         resetting={resetting}
         onReset={onReset}
       />
-    </BrainSection >
-      <BrainSection
+    </StepSection >
+      <StepSection
         step={2}
+        idPrefix="brain-section"
         title="Timing & Schedule"
          bgHighliteClass='border-secondary/30 bg-secondary/10'
         borderHighliteClass = ' border-secondary/30'
@@ -81,9 +82,10 @@ export function BrainQuestions({ catalog, data, actions, answered }: {
       >
         <SpeedQuestion catalog={catalog} chosen={answers.speed} onSelect={onSelect} />
         <HoursQuestion catalog={catalog} chosen={answers.hours} onSelect={onSelect} />
-      </BrainSection>
-      <BrainSection
+      </StepSection>
+      <StepSection
         step={3}
+        idPrefix="brain-section"
         title="Context & Engagement Period"
          bgHighliteClass='border-accent/30 bg-accent/10'
         borderHighliteClass = ' border-secondary/30'
@@ -91,7 +93,7 @@ export function BrainQuestions({ catalog, data, actions, answered }: {
       >
         <SituationQuestion catalog={catalog} chosen={answers.situation} onSelect={onSelect} />
         <DurationQuestion catalog={catalog} {...duration} onDurationChange={onDurationChange} />
-      </BrainSection>
+      </StepSection>
     </>
   );
 }

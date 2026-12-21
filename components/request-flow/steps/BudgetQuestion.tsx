@@ -8,7 +8,7 @@ import type {
   PresetField,
   SavedBudgetDetail,
 } from '@/lib/request-flow/types';
-import { BrainSection } from './BrainSection';
+import { StepSection } from './StepSection';
 import { BudgetFundingQuestion } from './BudgetFundingQuestion';
 import { BudgetGradesQuestion } from './BudgetGradesQuestion';
 
@@ -116,7 +116,7 @@ export function BudgetQuestions({
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-5">
-      <BrainSection
+      <StepSection
         step={1}
         idPrefix="budget-section"
         title="Grades & Cost Range"
@@ -145,9 +145,9 @@ export function BudgetQuestions({
           onGradeToggle={onGradeToggle}
           onGradeCountChange={onGradeCountChange}
         />
-      </BrainSection>
+      </StepSection>
 
-      <BrainSection
+      <StepSection
         step={2}
         idPrefix="budget-section"
         title="Funding & Budget Allocation"
@@ -179,7 +179,7 @@ export function BudgetQuestions({
           onLineChange={onLineChange}
           onReasonChange={onReasonChange}
         />
-      </BrainSection>
+      </StepSection>
     </div>
   );
 }

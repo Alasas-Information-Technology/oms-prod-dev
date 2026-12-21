@@ -3,7 +3,7 @@
 import type React from 'react';
 import { cn } from '@/lib/utils';
 
-interface BrainSectionProps {
+interface StepSectionProps {
   step: number;
   title: string;
   statusLabel: string;
@@ -17,12 +17,12 @@ interface BrainSectionProps {
   children: React.ReactNode;
 }
 
-/** Always-visible numbered section card used across Brain and Budget steps. */
-export function BrainSection({
+/** Common numbered section card shared across request-flow wizard steps. */
+export function StepSection({
   step,
   title,
   statusLabel,
-  idPrefix = 'brain-section',
+  idPrefix = 'step-section',
   bgHighliteClass,
   completed = false,
   borderHighliteClass,
@@ -30,7 +30,7 @@ export function BrainSection({
   headerVariant = 'default',
   statusBadgeClassName,
   children,
-}: BrainSectionProps) {
+}: StepSectionProps) {
   const isDarkHeader = headerVariant === 'dark';
   const headingId = `${idPrefix}-${step}`;
 

@@ -19,6 +19,11 @@ import type {
 import { ANSWER_LABELS, BRAIN_QUESTIONS, optionsFor } from '@/lib/request-flow/answers';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 import { WIZARD_STEPS } from './WizardRail';
+import { StepCards } from './StepCards';
+import { div } from 'three/src/nodes/math/OperatorNode.js';
+import StepCard from './steps/Card';
+import { Icon } from '@iconify/react';
+import { cn } from '../ui/utils';
 
 export interface StepReviewData {
   answers: Record<AnswerKey, ChosenAnswer | null>;
@@ -131,10 +136,16 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
   const fundingCapacity = singleLine && Number.isFinite(singleLine.availableMinor)
     ? singleLine.availableMinor + (singleLine.reservedMinor ?? 0)
     : null;
-  const coverage = fundingCapacity !== null && Number.isFinite(fundingCapacity)
-    && Number.isFinite(requestedAmountMinor) && requestedAmountMinor > 0
-    ? Math.max(0, Math.min(100, fundingCapacity / requestedAmountMinor * 100))
-    : null;
+  // const coverage = fundingCapacity !== null && Number.isFinite(fundingCapacity)
+  //   && Number.isFinite(requestedAmountMinor) && requestedAmountMinor > 0
+  //   ? Math.max(0, fundingCapacity / requestedAmountMinor * 100)
+  //   : null;
+  const coverage =
+    fundingCapacity !== null &&
+      fundingCapacity > 0 &&
+      requestedAmountMinor >= 0
+      ? (requestedAmountMinor / fundingCapacity) * 100
+      : null;
 
   const shortfallMinor = budget?.shortfallMinor
     ?? (fundingCapacity === null ? 0 : Math.max(0, requestedAmountMinor - fundingCapacity));
@@ -177,7 +188,8 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
     answers.area?.label ??
     'Not specified';
   const durationDisplay = formattedDuration ?? answerValue(catalog, 'duration', answers.duration);
-  const coveragePctDisplay = coverage !== null ? `${Math.floor(coverage)}% covered` : budget?.fundingType === 'UNBUDGETED' ? 'Unbudgeted' : 'Not linked';
+  const coveragePctDisplay = coverage !== null ? `${Math.floor(coverage)}% of request covered` : budget?.fundingType === 'UNBUDGETED' ? 'Unbudgeted' : 'Not linked';
+  const coveragePct = Number.parseFloat(coveragePctDisplay);
 
   function comparison(rows: ComparisonRow[], showAdvice = false) {
     return (
@@ -203,6 +215,8 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
       </div>
     );
   }
+
+
 
   const fundingPanel = (
     <section aria-labelledby="review-funding" data-funding={fundingState} className={`min-w-0 space-y-3 rounded-lg bg-muted/50 px-4 py-3 text-sm ${styles.funding}`}>
@@ -423,90 +437,164 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
   );
 
   return (
-    <div className={styles.review} data-testid="step-review-container">
-      <div className="grid min-w-0 gap-4">
-        <header data-testid="brief-card" className={styles.reviewHeader}>
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <div className="min-w-0">
-              <p className="font-mono text-xs font-medium text-muted-foreground">{requisitionNo}</p>
-              <h1 id="requisition-review-summary" data-wizard-step-heading tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{displayRoleName}</h1>
+    <StepCard
+      header={
+        <div className='w-full flex flex-col md:flex-row justify-between'>
+          <div className='flex min-w-0 items-start gap-3 sm:gap-4'>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-4 ring-primary/30">
+              <Icon icon="solar:sparkles-bold" className='size-5' />
             </div>
-            <Button variant="ghost" data-testid="edit-brief-link" className="min-h-11" onClick={() => onEditStep(1)}>
+            <div className="min-w-0">
+              <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
+                <h1 data-wizard-step-heading tabIndex={-1} className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-foreground">
+                  {displayRoleName}
+                </h1>
+                <span
+                  className="inline-flex max-w-full flex-wrap items-center rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-foreground"
+                >
+                  {requisitionNo}
+                </span>
+              </div>
+              <p className="text-xs lg:text-[13px] text-muted-foreground">
+                Review FLEXIS route analysis, compare parameter advice against your answers, and finalize before submission.
+              </p>
+            </div>
+          </div>
+          <div className='flex gap-2'>
+            <Button variant="outline" size='sm' data-testid="edit-brief-link" className="min-h-8 rounded-xl print:hidden" onClick={() => onEditStep(1)}>
               <Edit2 aria-hidden="true" />Edit need
             </Button>
+            <Button size='sm' data-testid="edit-brief-link" className="min-h-8 rounded-xl print:hidden" onClick={() => window.print()}>
+              <Icon icon="solar:printer-minimalistic-linear" /> Print Full Review
+            </Button>
           </div>
-          <dl className={styles.kpiStrip}>
-            <div className={styles.kpiTile}>
-              <dt className="text-xs text-muted-foreground">Positions & period</dt>
-              <dd className="mt-0.5 text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
-                {resources} {resources === 1 ? 'person' : 'people'} · {durationDisplay}
-              </dd>
+        </div>
+      }
+      content={
+       <>
+          {/* new */}
+          <dl className="w-full flex flex-col lg:flex-row gap-2 lg:gap-4">
+            <div className='flex-2 flex flex-col gap-4 border border-primary p-3 lg:p-5 rounded-2xl'>
+              {linesList.map((line) =>
+                <div key={line.budgetLineId} className="flex flex-col justify-between gap-x-4 gap-y-1 border-primary">
+                  <span className='text-xs w-max bg-primary px-2 py-1 rounded-lg text-surface'>
+                    {line.code}
+                  </span>
+                  <span className="min-w-0 text-md font-semibold">{line.name}</span>
+                </div>)}
+              <div className='grid grid-cols-2 gap-4'>
+                <div className="relative flex-col bg-surface dark:bg-card p-4 lg:p-5 gap-.5 rounded-2xl border border-border">
+                  <dt className="text-xs lg:text-[13px]! text-muted-foreground">Positions & period</dt>
+                  <dd className="pt-4 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
+                    {resources} {resources === 1 ? 'Person' : 'People'} · {durationDisplay}
+                  </dd>
+                  <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
+                    Specialist engagement
+                  </dt>
+                  <Button variant="outline" size='sm' data-testid="edit-brief-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
+                    <Edit2 aria-hidden="true" size="4" /> Edit
+                  </Button>
+                </div>
+                <div className="relative flex-1 flex-col bg-surface dark:bg-card lg:p-5 rounded-2xl border border-border">
+                  <dt className="text-xs lg:text-[13px]! text-muted-foreground">{advicePanel ? 'Requested route' : 'Selected route'}</dt>
+                  <dd className="pt-4 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
+                    {selectedRouteName}
+                  </dd>
+                  <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
+                    Matches FLEXIS #1 pick
+                  </dt>
+                  <Button variant="outline" size='sm' data-testid="edit-brief-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
+                    <Edit2 aria-hidden="true" size="4" /> Edit
+                  </Button>
+                </div>
+              </div>
             </div>
-            <div className={styles.kpiTile}>
-              <dt className="text-xs text-muted-foreground">{advicePanel ? 'Requested route' : 'Selected route'}</dt>
-              <dd className="mt-0.5 text-sm font-semibold [overflow-wrap:anywhere]">{selectedRouteName}</dd>
-            </div>
-            <div className={styles.kpiTile}>
-              <dt className="text-xs text-muted-foreground">Estimated cost</dt>
-              <dd className="mt-0.5 text-sm font-semibold tabular-nums">
-                {budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'}
-              </dd>
-            </div>
-            <div className={styles.kpiTile}>
-              <dt className="text-xs text-muted-foreground">Budget coverage</dt>
-              <dd className="mt-0.5 text-sm font-semibold tabular-nums">{coveragePctDisplay}</dd>
+            <div className='relative w-full flex-2 flex flex-col lg:flex-row bg-secondary p-4 rounded-2xl'>
+              <div className='flex-5 flex flex-col gap-4'>
+                <div className='w-full'>
+                  <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Estimated cost</dt>
+                  <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-primary">
+                    {budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'}
+                  </dd>
+                  <dt className='w-full whitespace-nowrap text-xs lg:text-[13px]! text-surface/75 '>
+                    {durationDisplay} -month total estimate
+                  </dt>
+                </div>
+                <div className='w-full flex-1/5 flex-col'>
+                  <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Available Amount</dt>
+                  <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-surface ">
+                    {budget?.cost ? formatFilsToAed(fundingCapacity) : 'Not calculated'}
+                  </dd>
+                </div>
+
+                <Button variant="outline" size='sm' data-testid="edit-brief-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(3)}>
+                  <Edit2 aria-hidden="true" size="4" /> Edit
+                </Button>
+              </div>
+              <div className="relative w-full flex-4">
+                <div className="relative flex flex-col  gap-2 overflow-hidden rounded-2xl bg-surface to-accent p-5 text-white shadow-lg">
+
+                  <Icon
+                    icon="solar:wallet-money-bold-duotone"
+                    className="size-8 text-primary"
+                  />
+
+                  {/* Title */}
+                  <span className="mt-1 text-lg font-normal tracking-wide text-secondary">
+                    Budget
+                  </span>
+
+                  {/* Progress */}
+                  <div className=" flex flex-col gap-1">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary/30">
+                      <div
+                        className={cn("h-full rounded-full  transition-all duration-500",
+                          coveragePct < 80
+                            ? "bg-success"
+                            : coveragePct <= 100
+                              ? "bg-primary"
+                              : "bg-red-500"
+                        )}
+                        style={{
+                          width: `${Math.min(100, Math.max(0, coveragePct))}%`,
+                        }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold tabular-nums text-secondary">
+                        {coveragePctDisplay}
+                      </span>
+
+                      <span className="text-xs font-medium text-secondary/80">
+                        100%
+                      </span>
+                    </div>
+                  </div>
+
+                </div>
+                <div className="absolute top-0 right-0 flex h-28 w-28 items-start justify-end overflow-hidden
+  rounded-bl-[100%] bg-primary/20">
+
+                  <span className="relative z-10 pr-5 pt-6 text-2xl font-bold tabular-nums text-primary">
+                    {coveragePct.toFixed(1)}%
+                  </span>
+
+                </div>
+              </div>
             </div>
           </dl>
-        </header>
+          <div className="grid min-w-0 gap-4">
 
-        {advicePanel && referenceDisclosures}
+                        {/* code here */}
+            {advicePanel}
 
-        {!advicePanel && <div className={styles.reviewOverview}>
-          {fundingPanel}
-          <section aria-labelledby="review-readiness" data-testid="ready-for-advice-checklist" className="min-w-0 space-y-2 px-1 py-2 text-sm xl:px-3">
-            <h2 id="review-readiness" className="font-semibold">Review readiness</h2>
-            <p className="text-muted-foreground">Review your FLEXIS results before submitting the request for approval.</p>
-            {loading ? <p role="status" className="text-muted-foreground">Checking the request…</p> : reviewFailure ? (
-              <div className="space-y-1">
-                <p role="alert" className="text-destructive [overflow-wrap:anywhere]">{reviewFailure}</p>
-                <Button type="button" variant="outline" className="min-h-11" onClick={onRetryReview}>Retry review</Button>
-              </div>
-            ) : (
-              <>
-                {items.length === 0 && !hasUnavailable && <p data-testid="ready-for-advice-valid" className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 font-medium ${styles.ready}`}>
-                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                  Ready for FLEXIS advice
-                </p>}
-                {items.length > 0 && <div data-testid="missing-items-box">
-                  <p className="flex items-center gap-2 font-medium text-destructive">
-                    <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                    Resolve before getting advice
-                  </p>
-                  <ul className="divide-y divide-border">
-                    {items.map((item, index) => (
-                      <li key={`${item.question}-${index}`} data-testid={`missing-item-${item.step}`} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
-                        <span className="min-w-0 break-words">{item.message}</span>
-                        <Button variant="link" type="button" data-testid={`jump-to-step-${item.step}`} onClick={() => onEditStep(item.step)} className={`min-h-11 px-0 ${styles.accentLink}`}>
-                          Edit {WIZARD_STEPS[item.step - 1]?.label.toLowerCase() ?? `step ${item.step}`}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>}
-                {hasUnavailable && <div className="flex flex-wrap items-center gap-x-3">
-                  <p className="text-destructive">An answer is no longer available.</p>
-                  <Button variant="link" type="button" data-testid="jump-to-unavailable" className={`min-h-11 px-0 ${styles.accentLink}`} onClick={() => onEditStep(2)}>Edit Brain answers</Button>
-                </div>}
-              </>
-            )}
-          </section>
-        </div>}
+            {!advicePanel && scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
+            {!advicePanel && referenceDisclosures}
+          </div>
+        </>
 
-        {advicePanel}
-
-        {!advicePanel && scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
-        {!advicePanel && referenceDisclosures}
-      </div>
-    </div>
+      }
+    />
   );
 }
