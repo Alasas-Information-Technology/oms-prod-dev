@@ -31,6 +31,7 @@ interface UseDraftAutosaveOptions {
   onSaveResult: (result: AutosaveDraftResult, sentPayload: AutosaveDraftInput) => void;
   onConflictReload: () => Promise<void>;
   onBeforeSave?: () => void;
+  onAfterSave?: (id: string) => Promise<boolean | void>;
 }
 
 /**
@@ -47,6 +48,7 @@ export function useDraftAutosave({
   onSaveResult,
   onConflictReload,
   onBeforeSave,
+  onAfterSave,
 }: UseDraftAutosaveOptions) {
   const [saveState, setSaveState] = useState<SaveState>('IDLE');
   const [savedAt, setSavedAt] = useState('');
@@ -69,6 +71,7 @@ export function useDraftAutosave({
     onSaveResult,
     onConflictReload,
     onBeforeSave,
+    onAfterSave,
   });
   useEffect(() => {
     optsRef.current = {
@@ -80,6 +83,7 @@ export function useDraftAutosave({
       onSaveResult,
       onConflictReload,
       onBeforeSave,
+      onAfterSave,
     };
   });
 
@@ -107,6 +111,7 @@ export function useDraftAutosave({
         onSaveResult: handleResult,
         onConflictReload: reloadOnConflict,
         onBeforeSave: beforeSave,
+        onAfterSave: afterSave,
       } = optsRef.current;
 
       const id = readDraftId();
@@ -126,6 +131,10 @@ export function useDraftAutosave({
 
         versionRef.current = result.version;
         handleResult(result, payload);
+        if ((await afterSave?.(id)) === false) {
+          setSaveState('ERROR');
+          return;
+        }
 
         saveSucceededRef.current = true;
         if (retryTimerRef.current !== null) {

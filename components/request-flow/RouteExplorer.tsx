@@ -3,7 +3,7 @@
 import { usePermission } from "@/hooks/usePermission";
 import Link from 'next/link';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
-import { ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
 
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';

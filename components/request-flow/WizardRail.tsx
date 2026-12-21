@@ -211,7 +211,7 @@ export function WizardRail({
                         <Check className="size-4 stroke-[2.75]" />
                       </span>
                     ) : (
-                      <span className="flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors">
+                      <span className="flex size-8 items-center justify-center rounded-full text-white bg-primary  transition-colors">
                         {step.icon ? <step.icon className="size-4" /> : step.number}
                       </span>
                     )}
@@ -244,7 +244,7 @@ export function WizardRail({
                     aria-current={isCurrent ? 'step' : undefined}
                     aria-label={step.label}
                     className={cn(
-                      "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isReviewDashboard
                         ? cn(
                             "lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm",
@@ -412,37 +412,6 @@ export function WizardRail({
             );
           })}
         </ol>
-
-        {!isReviewDashboard && hasSnapshot && (
-          <dl className="hidden border-t border-border/70 bg-card/70 dark:bg-surface-2/40 px-5 py-4 text-xs lg:block">
-            {summary?.roleName && (
-              <div className="min-w-0">
-                <dt className="text-muted-foreground">Role</dt>
-                <dd className="mt-0.5 break-words font-semibold text-foreground">{summary.roleName}</dd>
-              </div>
-            )}
-            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/60 pt-3">
-              {summary?.resources != null && (
-                <div>
-                  <dt className="text-muted-foreground">Headcount</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-foreground">{summary.resources}</dd>
-                </div>
-              )}
-              {summary?.durationLabel && (
-                <div>
-                  <dt className="text-muted-foreground">Period</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-foreground">{summary.durationLabel}</dd>
-                </div>
-              )}
-              {summary?.routeName && (
-                <div className="min-w-0">
-                  <dt className="text-muted-foreground">Route</dt>
-                  <dd className="mt-0.5 truncate font-semibold text-foreground">{summary.routeName}</dd>
-                </div>
-              )}
-            </div>
-          </dl>
-        )}
       </nav>
     </aside>
   );
