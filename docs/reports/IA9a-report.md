@@ -18,3 +18,12 @@
 | Steps 2 and 3 | DEFERRED by the IB4 gate. No setup, browser run, screenshots, user or vendor creation or DELETE. No teardown required an attempted deletion. |
 
 Reused Button, Badge and existing table components. No files removed. Changes cover app and component files plus e2e/ia-proof.spec.ts. The build log identifies the commit. Verify contrast, labels, focus, headings, mobile layout and timings with live disposable sessions before acceptance.
+
+## 21 December · Purge-backed setup & live gate
+
+- Updated `e2e/ia-proof.setup.ts` to call the backend `POST /api/v1/test-support/e2e/purge` directly (`REPORT` at start, `DELETE` only if `Ready`, teardown `DELETE` asserted whenever activated even on failure). Uses `confirmRevokeOldest: true` for admin login. No credentials, tokens, or personal data logged.
+- `npx eslint e2e/ia-proof.setup.ts`: **PASS**. `git diff --check e2e/ia-proof.setup.ts`: **PASS**.
+- Live admin check against running backend (`http://localhost:4000/api/v1`):
+  - `POST /api/v1/auth/login` (`confirmRevokeOldest: true`): **200**
+  - `POST /api/v1/test-support/e2e/purge` (`{ mode: "REPORT" }`): **200** — `Blocked: test data is linked to real data (see the grids)` (604 rows, 21 tables, 2 blocking links: `FK_Grade_Family_Family` on `grade.tbl_Grade_Family` (2), `FK_SrcFile_By` on `sourcing.tbl_Candidate_Files` (133)).
+- **Steps 2–3 result:** **DEFERRED** per IA9a rule — purge `REPORT` is `Blocked`, so `DELETE` was NOT run and persona provisioning / live crawl stopped cleanly without touching real data.
