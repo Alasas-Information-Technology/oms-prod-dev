@@ -12,6 +12,9 @@ const api = vi.hoisted(() => ({
   getRequestJobFamilies: vi.fn(),
   getRequestJobProfiles: vi.fn(),
   getWizardJobDescription: vi.fn(),
+  extractSuggestions: vi.fn(),
+  getBudgetOptions: vi.fn(),
+  getBudget: vi.fn(),
 }));
 const catalog = vi.hoisted(() => ({
   limits: { minResources: 1, maxResources: 100, maxNeedLength: 4000 },
@@ -49,6 +52,7 @@ vi.mock('./StepReview', () => ({
   ),
 }));
 vi.mock('./StepBudget', () => ({ StepBudget: () => null }));
+vi.mock('./StepCards', () => ({ StepCards: () => <p>Brain step</p> }));
 
 const draft = {
   id: 'test-draft',
@@ -72,8 +76,9 @@ beforeEach(() => {
   api.getRequestJobFamilies.mockResolvedValue({ items: [] });
   api.getRequestJobProfiles.mockResolvedValue({ items: [] });
   api.getWizardJobDescription.mockResolvedValue(null);
+  api.extractSuggestions.mockResolvedValue({ suggestions: [], durationSuggestion: null, resources: null });
   api.autosaveDraft.mockImplementation(async (_id, input) => ({
-    version: 2, wizardStep: input.wizardStep, savedAt: '2026-01-01T00:00:00Z',
+    version: input.version + 1, wizardStep: input.wizardStep, savedAt: '2026-01-01T00:00:00Z',
   }));
 });
 
@@ -132,4 +137,40 @@ it('defers Step 1 catalog lookups until Step 1 is visited', async () => {
     expect(api.getRequestJobFamilies).toHaveBeenCalledTimes(1);
     expect(api.getRequestJobProfiles).toHaveBeenCalledTimes(1);
   });
+});
+
+it('cancels both Budget reads when the user goes back to Brain', async () => {
+  api.getRequestPage.mockResolvedValue({ ...draft, wizardStep: 3 });
+  api.getBudgetOptions.mockReturnValue(new Promise(() => {}));
+  api.getBudget.mockReturnValue(new Promise(() => {}));
+  render(<Wizard initialDraftId={draft.id} />);
+
+  await waitFor(() => expect(api.getBudgetOptions).toHaveBeenCalledTimes(1));
+  const budgetSignal = api.getBudgetOptions.mock.calls[0][1] as AbortSignal;
+  expect(api.getBudget).toHaveBeenCalledWith(draft.id, budgetSignal);
+  expect(budgetSignal.aborted).toBe(false);
+
+  fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
+  await screen.findByText('Brain step');
+  expect(budgetSignal.aborted).toBe(true);
+});
+
+it('chains autosave versions across step moves and avoids duplicate extract calls', async () => {
+  api.getRequestPage.mockResolvedValue({ ...draft, wizardStep: 1, jdAdditionalText: 'Need a cloud engineer' });
+  render(<Wizard initialDraftId={draft.id} />);
+  await screen.findByRole('button', { name: 'Change need' });
+
+  await waitFor(() => expect(api.extractSuggestions).toHaveBeenCalledTimes(1));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await screen.findByText('Brain step');
+  fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
+  await screen.findByRole('button', { name: 'Change need' });
+
+  // First navigation save sent version 1; the second must chain version 2.
+  await waitFor(() => expect(api.autosaveDraft).toHaveBeenCalledTimes(2));
+  expect(api.autosaveDraft.mock.calls[0][1].version).toBe(1);
+  expect(api.autosaveDraft.mock.calls[1][1].version).toBe(2);
+  // Moving between Step 1 and Step 2 with unchanged text must not re-run extractSuggestions.
+  expect(api.extractSuggestions).toHaveBeenCalledTimes(1);
 });

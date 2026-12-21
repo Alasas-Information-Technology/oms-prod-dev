@@ -89,7 +89,7 @@ export function FloatingSuggestionsPanel({
             data-testid="suggestions-pill"
             aria-label={`${activeSuggestions.length} suggestions available`}
             onClick={() => setIsOpen(true)}
-            className="rounded-full shadow-lg p-0! size-18 relative animate-accordion-down"
+            className="rounded-full shadow-lg p-0! size-18 relative transition-transform hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100"
           >
             <AiBlobWarpAvatar className="size-16 text-amber-300" aria-hidden="true" />
             <Badge variant='destructive' className='absolute top-0 right-0 rounded-full'>{activeSuggestions.length}</Badge>
@@ -162,7 +162,8 @@ export function FloatingSuggestionsPanel({
                         onClick={() => {
                           onJumpToQuestion?.(key);
                           const el = document.getElementById(`question-group-${key}`);
-                          el?.scrollIntoView({ behavior: 'smooth' });
+                          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                          el?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
                         }}
                         className="font-semibold text-foreground hover:underline text-left"
                       >

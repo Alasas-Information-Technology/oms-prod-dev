@@ -32,11 +32,12 @@ import type {
   RouteSubmission,
 } from '@/lib/request-flow/types';
 import { FlexisResultChoices } from './FlexisResultChoices';
-import type { RouteScreen } from './types';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import styles from './ReviewAdvice.module.css';
 import { personDisplayName, STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
 import { formatFilsToAed, parseAedToFils } from '@/lib/request-flow/budget-cost';
+
+type RouteScreen = 'analysing' | 'advice' | 'unavailable' | 'error';
 
 function FourFacts({
   startText,

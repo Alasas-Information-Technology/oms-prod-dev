@@ -4,11 +4,8 @@ import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { SuggestionChips } from '@/components/oms/requests/ui/SuggestionChips';
 import { readApiError, searchDesignations } from '@/lib/request-flow/api';
 import type {
-  AnswerKey,
-  ChosenAnswer,
   ContractRoute,
   DesignationSummary,
-  ExtractSuggestion,
   RequestCatalog,
   RequestJobFamilyItem,
   RequestJobProfileItem,
@@ -30,7 +27,6 @@ import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
 import styles from './RequestEditor.module.css';
 
 interface StepNeedProps extends ProfilePresetProps {
-  editDesign?: boolean;
   catalog: RequestCatalog;
   limits: RequestLimits;
   designation: DesignationSummary | null;
@@ -54,22 +50,17 @@ interface StepNeedProps extends ProfilePresetProps {
   jdNote?: string | null;
   clearedRouteNotice?: string | null;
   step1Error?: string | null;
-
   resources: number;
   preferredRouteCode: string | null;
-  suggestions: Partial<Record<AnswerKey, ExtractSuggestion>>;
   suggestedCount: number | null;
   countTouched: boolean;
-  answers: Record<AnswerKey, ChosenAnswer | null>;
   advisorName: string;
   onPickDesignation: (designation: DesignationSummary) => void;
   onPickJobProfile?: (profile: RequestJobProfileItem, trigger: HTMLButtonElement) => void;
   onJobFamilyChange: (jobFamilyId: string) => void;
   onJdAdditionalChange: (value: string) => void;
-
   onResourcesChange: (value: number) => void;
   onPreferredRouteChange: (value: string | null) => void;
-  onAcceptSuggestion: (key: AnswerKey, suggestion: ExtractSuggestion) => void;
 }
 
 function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
@@ -98,8 +89,43 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
   return options;
 }
 
+/** Collapsible preview of the HR-maintained standard job description. */
+function StandardJdCard({ standard }: { standard: NonNullable<WizardJobDescription['standard']> }) {
+  const [expanded, setExpanded] = useState(false);
+  const fullText =
+    standard.text ??
+    [standard.summary, standard.responsibilities, standard.requirements].filter(Boolean).join('\n\n');
+  const isLong = fullText.length >= 180;
+  const shownText = isLong && !expanded ? `${fullText.slice(0, 180)}…` : fullText;
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3.5" data-testid="jd-standard-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-foreground">Standard job description</span>
+        <span className="text-xs text-muted-foreground">Standard · v{standard.versionNo}</span>
+      </div>
+      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">{shownText}</p>
+      {isLong && (
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="min-h-11 px-0 text-xs"
+          data-testid="jd-show-toggle"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? (
+            <>Show less <ChevronUp className="ml-1 size-3.5" aria-hidden="true" /></>
+          ) : (
+            <>Show more <ChevronDown className="ml-1 size-3.5" aria-hidden="true" /></>
+          )}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function StepNeed({
-  editDesign,
   catalog,
   limits,
   designation,
@@ -138,7 +164,6 @@ export function StepNeed({
   onResourcesChange,
   onPreferredRouteChange,
 }: StepNeedProps) {
-  const [jdExpanded, setJdExpanded] = useState(false);
   const [profileSearch, setProfileSearch] = useState('');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -481,120 +506,21 @@ export function StepNeed({
                   </button>
                 ))}
               </div>
-              {open && loading && <p role="status" className="text-sm">Searching…</p>}
-              {open && searchError && <p role="alert" className="text-sm text-destructive">{searchError}</p>}
-              {open && searched && !loading && results.length === 0 && <p role="status" className="text-sm">No matching job levels.</p>}
-              <ProfilePreset profile={profile} onReset={onReset} resetting={resetting} field="JOB_LEVEL" />
-            </div>
-          )}
-
-          {/* ── 3. Job Description Section (Spec 4) ─────────────────── */}
-          <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="job-description-block">
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold text-foreground">Job description</h2>
-              {jdLoading ? (
-                <p className="text-xs text-muted-foreground" role="status">Loading standard job description…</p>
-              ) : jdError ? (
-                <div role="alert" data-testid="jd-block-error" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3.5 py-2.5 text-xs">
-                  <span className="text-destructive">{jdError}</span>
-                  {onRetryJd && (
-                    <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onRetryJd}>
-                      Try again
-                    </Button>
-                  )}
-                </div>
-              ) : jd?.standard ? (
-                <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3.5" data-testid="jd-standard-card">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-foreground">Standard job description</span>
-                    <span className="text-xs text-muted-foreground">Standard · v{jd.standard.versionNo}</span>
-                  </div>
-                  {(() => {
-                    const fullText =
-                      jd.standard.text ??
-                      [jd.standard.summary, jd.standard.responsibilities, jd.standard.requirements]
-                        .filter(Boolean)
-                        .join('\n\n');
-                    const isLong = fullText.length >= 180;
-                    const shownText = isLong && !jdExpanded ? `${fullText.slice(0, 180)}…` : fullText;
-                    return (
-                      <>
-                        <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">
-                          {shownText}
-                        </p>
-                        {isLong && (
-                          <Button
-                            type="button"
-                            variant="link"
-                            size="sm"
-                            className="min-h-11 px-0 text-xs"
-                            data-testid="jd-show-toggle"
-                            onClick={() => setJdExpanded((v) => !v)}
-                          >
-                            {jdExpanded ? (
-                              <>Show less <ChevronUp className="ml-1 size-3.5" aria-hidden="true" /></>
-                            ) : (
-                              <>Show more <ChevronDown className="ml-1 size-3.5" aria-hidden="true" /></>
-                            )}
-                          </Button>
-                        )}
-                      </>
-                    );
-                  })()}
-                </div>
-              ) : jd?.missingText ? (
-                <p
-                  role="status"
-                  data-testid="jd-missing-notice"
-                  className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-foreground"
-                >
-                  {jd.missingText}
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Pick a job family to view the standard job description.
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="jd-additional-input" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                <span>Describe the need and anything to add to the job description</span>
-                {jd && !jd.standard && jd.additionalMinChars > 0 ? (
-                  <span className="text-destructive">*</span>
-                ) : (
-                  <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
-                )}
-              </Label>
-              {jdNote && (
-                <p role="status" className="text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="jd-role-changed-note">
-                  {jdNote}
-                </p>
-              )}
-              <Textarea
-                id="jd-additional-input"
-                data-testid="jd-additional-input"
-                value={jdAdditionalText}
-                maxLength={4000}
-                rows={4}
-                required={Boolean(jd && !jd.standard && jd.additionalMinChars > 0)}
-                minLength={jd && !jd.standard ? jd.additionalMinChars : undefined}
-                aria-describedby="jd-additional-hint jd-additional-counter"
-                onChange={(e) => onJdAdditionalChange(e.target.value)}
-                className="resize-y bg-card text-sm"
-              />
-              <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
-                <span id="jd-additional-hint">
-                  What is this role needed for, and what is specific to this request: project, tools, shift, site. Don&apos;t type personal data.
-                  {jd && !jd.standard && jd.additionalMinChars > 0
-                    ? ` Minimum ${jd.additionalMinChars} characters required.`
-                    : ''}
-                </span>
-                <span id="jd-additional-counter" className="shrink-0 tabular-nums" data-testid="jd-additional-counter">
-                  {jdAdditionalText.length} / 4000
-                </span>
-              </div>
-            </div>
+            ) : jd?.standard ? (
+              <StandardJdCard standard={jd.standard} />
+            ) : jd?.missingText ? (
+              <p
+                role="status"
+                data-testid="jd-missing-notice"
+                className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-foreground"
+              >
+                {jd.missingText}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Pick a job family to view the standard job description.
+              </p>
+            )}
           </div>
 
           {/* ── Resource Count Section ────────────────────────────────── */}
@@ -627,65 +553,22 @@ export function StepNeed({
                 error={isOutOfLimits}
               />
 
-              {/* Quick Headcount Preset Chips */}
-              {presetChips.length > 0 && (
-                <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3 flex-wrap">
-                  {presetChips.map((num) => {
-                    const isSelected = resources === num;
-                    if (editDesign) {
-                      return (
-                        <SuggestionChips
-                          key={num}
-                          label={String(num)}
-                          selected={isSelected}
-                          aria-pressed={isSelected}
-                          onClick={() => onResourcesChange(num)}
-                          className="min-h-0 px-3 py-1.5 text-xs font-semibold tabular-nums text-foreground"
-                        />
-                      );
-                    }
-                    return (
-                      <button
-                        key={num}
-                        type="button"
-                        onClick={() => onResourcesChange(num)}
-                        className={cn(
-                          "px-3 py-1.5 rounded-xl text-xs font-semibold tabular-nums border transition-all cursor-pointer hover:-translate-y-0.5 active:scale-95 shadow-2xs",
-                          isSelected
-                            ? "bg-primary text-primary-foreground border-primary shadow-xs scale-105"
-                            : "bg-card hover:bg-muted text-foreground border-border/80 hover:border-primary/40"
-                        )}
-                        aria-pressed={isSelected}
-                      >
-                        {num}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-
-            {/* AI Suggested Count if available */}
-            {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
-              <div className="flex items-center gap-2 pt-0.5">
-                {editDesign ? (
-                  <SuggestionChips
-                    isSuggested
-                    label={`Suggested from description: ${suggestedCount} ${suggestedCount === 1 ? 'person' : 'people'}`}
-                    onClick={() => onResourcesChange(suggestedCount)}
-                    className="min-h-0 px-2.5 py-1 text-xs font-medium"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onResourcesChange(suggestedCount)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15 transition-colors cursor-pointer"
-                  >
-                    <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>Suggested from description: {suggestedCount} {suggestedCount === 1 ? 'person' : 'people'}</span>
-                  </button>
-                )}
+            {/* Quick Headcount Preset Chips */}
+            {presetChips.length > 0 && (
+              <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3 flex-wrap">
+                {presetChips.map((num) => {
+                  const isSelected = resources === num;
+                  return (
+                    <SuggestionChips
+                      key={num}
+                      label={String(num)}
+                      selected={isSelected}
+                      aria-pressed={isSelected}
+                      onClick={() => onResourcesChange(num)}
+                      className="min-h-0 px-3 py-1.5 text-xs font-semibold tabular-nums text-foreground"
+                    />
+                  );
+                })}
               </div>
             ) : null}
 
@@ -702,60 +585,80 @@ export function StepNeed({
             )}
           </div>
 
-          {/* ── Preferred Route Section ───────────────────────────────── */}
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
-                <span>What did you have in mind?</span>
-                <span className="text-destructive">*</span>
-              </Label>
-              {clearedRouteNotice && (
-                <p role="status" data-testid="cleared-route-notice" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
-                  {clearedRouteNotice}
-                </p>
-              )}
-              {editDesign ? (
-                <div className={styles.advisor}>
-                  <span className={styles.questionIcon}><Sparkles size={17} aria-hidden="true" /></span>
-                  <div>
-                    <p className="text-sm font-semibold">{advisorName} route guidance</p>
-                    <p className="text-sm text-muted-foreground">
-                      Choose one of the open routes, or Not sure. {advisorName} checks it against all seven routes.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">Choose one of the open routes, or Not sure.</p>
-              )}
+          {/* AI Suggested Count if available */}
+          {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
+            <div className="flex items-center gap-2 pt-0.5">
+              <SuggestionChips
+                isSuggested
+                label={`Suggested from description: ${suggestedCount} ${suggestedCount === 1 ? 'person' : 'people'}`}
+                onClick={() => onResourcesChange(suggestedCount)}
+                className="min-h-0 px-2.5 py-1 text-xs font-medium"
+              />
             </div>
-            <CardRadioGroup
-              ariaLabel="What did you have in mind"
-              options={routeOptions(catalog.routes, catalog.disabledRoutes)}
-              selected={preferredRouteCode ?? ''}
-              onSelect={(value) => onPreferredRouteChange(value || null)}
-              idPrefix="preferred-route"
-              testId="preferred-route-group"
-              columns="four"
-              treatment={editDesign ? "tiles" : undefined}
-            />
-            {preferredRouteCode && catalog.routes.find((r) => r.routeCode === preferredRouteCode) && (
-              <div
-                className="rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs text-muted-foreground flex items-center gap-2"
-                data-testid="preferred-route-start-time-info"
-              >
-                <Clock className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-                <span>
-                  Standard time to start for <strong>{catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.routeName}</strong>:
-                  {' '}
-                  <strong className="text-foreground">
-                    {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.startText ?? 'Varies'}
-                  </strong>
-                  {' '}
-                  (from contract route standard)
-                </span>
-              </div>
+          ) : null}
+
+          {/* Validation & helper feedback */}
+          {validationMessage ? (
+            <p className="text-xs font-medium text-destructive flex items-center gap-1.5 pt-0.5" role="alert">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{validationMessage}</span>
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground pt-0.5">
+              Allowed range: 1 to {limits.maxResources} {limits.maxResources === 1 ? 'person' : 'people'}
+            </p>
+          )}
+        </div>
+
+        {/* ── Preferred Route Section ───────────────────────────────── */}
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
+              <span>What did you have in mind?</span>
+              <span className="text-destructive">*</span>
+            </Label>
+            {clearedRouteNotice && (
+              <p role="status" data-testid="cleared-route-notice" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+                {clearedRouteNotice}
+              </p>
             )}
+            <div className={styles.advisor}>
+              <span className={styles.questionIcon}><Sparkles size={17} aria-hidden="true" /></span>
+              <div>
+                <p className="text-sm font-semibold">{advisorName} route guidance</p>
+                <p className="text-sm text-muted-foreground">
+                  Choose one of the open routes, or Not sure. {advisorName} checks it against all seven routes.
+                </p>
+              </div>
+            </div>
           </div>
+          <CardRadioGroup
+            ariaLabel="What did you have in mind"
+            options={routeOptions(catalog.routes, catalog.disabledRoutes)}
+            selected={preferredRouteCode ?? ''}
+            onSelect={(value) => onPreferredRouteChange(value || null)}
+            idPrefix="preferred-route"
+            testId="preferred-route-group"
+            columns="four"
+            treatment="tiles"
+          />
+          {preferredRouteCode && catalog.routes.find((r) => r.routeCode === preferredRouteCode) && (
+            <div
+              className="rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs text-muted-foreground flex items-center gap-2"
+              data-testid="preferred-route-start-time-info"
+            >
+              <Clock className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>
+                Standard time to start for <strong>{catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.routeName}</strong>:
+                {' '}
+                <strong className="text-foreground">
+                  {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.startText ?? 'Varies'}
+                </strong>
+                {' '}
+                (from contract route standard)
+              </span>
+            </div>
+          )}
         </div>
 
         <aside aria-label="Request summary" className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/30 p-4 xl:sticky xl:top-5">

@@ -14,7 +14,11 @@ import type {
   RequestPage,
 } from './types';
 
-export const ANSWER_KEYS: AnswerKey[] = [
+/**
+ * The seven Brain questions shown on Step 2, in display order.
+ * Kept as a single list so validation, progress rail, and cards stay in sync.
+ */
+export const BRAIN_QUESTIONS: AnswerKey[] = [
   'workType',
   'level',
   'location',
@@ -45,40 +49,6 @@ export const SUGGESTED_QUESTIONS: Record<string, AnswerKey> = {
   duration: 'duration',
   costBasis: 'costBasis',
 };
-
-export const BRAIN_QUESTIONS: AnswerKey[] = [
-  'workType',
-  'level',
-  'location',
-  'speed',
-  'hours',
-  'situation',
-  'duration',
-];
-
-export const BRAIN_REQUIRED_QUESTIONS: AnswerKey[] = [
-  'workType',
-  'level',
-  'location',
-  'speed',
-  'hours',
-  'situation',
-  'duration',
-];
-
-export const STEP_QUESTIONS: Record<number, AnswerKey[]> = {
-  2: BRAIN_QUESTIONS,
-};
-
-export const REQUIRED_ANSWERS: AnswerKey[] = [
-  'workType',
-  'level',
-  'location',
-  'speed',
-  'hours',
-  'situation',
-  'duration',
-];
 
 export interface CardOption {
   value: string;
@@ -230,17 +200,11 @@ export function stepProblems(
     return problems;
   }
 
-  for (const key of STEP_QUESTIONS[step] ?? []) {
+  // Step 2 validates every Brain question against the live catalog.
+  if (step !== 2) return problems;
+
+  for (const key of BRAIN_QUESTIONS) {
     const chosen = answers[key];
-    if (key === 'area') {
-      if (chosen && !optionExists(catalog, key, chosen.value)) {
-        problems.push({
-          key,
-          message: `${ANSWER_LABELS[key]} "${chosen.label}" is no longer available. Choose another.`,
-        });
-      }
-      continue;
-    }
     if (!chosen) {
       problems.push({ key, message: `Choose ${ANSWER_LABELS[key].toLowerCase()}.` });
       continue;

@@ -610,115 +610,112 @@ export function RequestsList({
   );
 
   return (
-    <div className="mx-auto flex w-full  min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
+    <div className="w-full mx-auto flex max-w-420 bg-background min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
       <header className="flex items-center justify-between gap-2 md:items-end md:gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Requisitions</h1>
-          <p className="mt-1 hidden text-sm text-muted-foreground md:block">Track open roles, approvals, and budget requests.</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-2xl">
+            Requisitions
+          </h1>
+          <p className="mt-1 hidden text-sm text-muted-foreground md:block">
+            Track open roles, approvals, and budget requests.
+          </p>
         </div>
-
-
         <div className="flex shrink-0 items-center gap-2">
+          <div role="group" aria-label="Requisition toolbar" className="hidden min-w-0 items-center gap-2 md:flex">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label="Organization scope"
+                  title={selectedScope || "Organization scope"}
+                  className={cn(
+                    "h-10 min-w-[4.5rem] justify-start gap-1.5 px-2 sm:min-w-[7rem] sm:max-w-xs sm:px-3",
+                    hasSelectedScope && "border-primary/50 bg-primary/5"
+                  )}
+                >
+                  <Network aria-hidden="true" className="size-4 text-primary" />
+                  <span className="truncate">
+                    {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
+                  </span>
+                  <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={8}
+                aria-labelledby={scopeHeadingId}
+                className="grid max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto"
+              >
+                <h2 id={scopeHeadingId} className="text-sm font-semibold">
+                  Organization scope
+                </h2>
+                {scopeControls}
+              </PopoverContent>
+            </Popover>
+
+            {!isMobile && routeControl}
+
+            {hasToolbarFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={resetToolbarFilters}
+                aria-label="Reset scope"
+                title="Reset scope and route"
+                className="size-11 shrink-0 p-0 text-muted-foreground"
+              >
+                <RotateCcw aria-hidden="true" className="size-4" />
+              </Button>
+            )}
+          </div>
+
+        </div>
+      </header>
+
+{/* header card */}
+      <div className="w-full overflow-hidden bg-secondary dark:bg-card dark:border dark:border-border/80 rounded-2xl flex flex-col items-end lg:flex-row justify-between lg:items-stretch">
+        <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} className="w-full" />
+        <div className="w-full lg:w-min flex gap-2 justify-end items-center bg-secondary-dark dark:bg-surface-2 dark:border-t dark:lg:border-t-0 dark:lg:border-l dark:border-border/80 rounded-bl-2xl lg:rounded-bl-none lg:rounded-tr-2xl rounded-br-2xl md:px-6 p-4">
           <Button
             type="button"
             variant="ghost"
             onClick={() => setDraftManagementOpen(true)}
             aria-label="Drafts"
             title="Drafts"
-            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-3 rounded-full md:rounded-md"
+            className="min-w-11 text-white hover:bg-white/10 hover:text-white dark:text-foreground dark:bg-card/60 dark:border-border dark:hover:bg-muted bg-transparent border border-accent-light/60 shrink-0 px-2.5 max-md:min-h-8 sm:px-3 rounded-md"
           >
             <FileStack aria-hidden="true" className="size-4 text-primary" />
-            <span className="hidden sm:inline">Drafts</span>
+            <span className="inline">Drafts</span>
           </Button>
-
-          {can("REQUISITION_CREATE") && <Button
+          <Button
             type="button"
             aria-label="Add New Requisition"
             title="Add New Requisition"
-            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-4 rounded-full md:rounded-md"
+            className="min-w-11 shrink-0 px-2.5 max-md:min-h-8 sm:px-4 rounded-md"
             onClick={() => router.push("/app/requests/new")}
 
           >
-            <Plus aria-hidden="true" className="size-4" />
-            <span className="hidden lg:inline">Add New Requisition</span>
-            <span className="lg:hidden">Add New</span>
-          </Button>}
-        </div>
-      </header>
-
-      <div role="group" aria-label="Requisition toolbar" className="hidden min-w-0 items-center gap-2 md:flex">
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              aria-label="Organization scope"
-              title={selectedScope || "Organization scope"}
-              className={cn(
-                "h-10 min-w-[4.5rem] justify-start gap-1.5 px-2 sm:min-w-[7rem] sm:max-w-xs sm:px-3",
-                hasSelectedScope && "border-primary/50 bg-primary/5"
-              )}
-            >
-              <Network aria-hidden="true" className="size-4 text-primary" />
-              <span className="truncate">
-                {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
-              </span>
-              <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            sideOffset={8}
-            aria-labelledby={scopeHeadingId}
-            className="grid max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto"
-          >
-            <h2 id={scopeHeadingId} className="text-sm font-semibold">
-              Organization scope
-            </h2>
-            {scopeControls}
-          </PopoverContent>
-        </Popover>
-
-        {!isMobile && routeControl}
-
-        {hasToolbarFilters && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={resetToolbarFilters}
-            aria-label="Reset scope"
-            title="Reset scope and route"
-            className="size-11 shrink-0 p-0 text-muted-foreground"
-          >
-            <RotateCcw aria-hidden="true" className="size-4" />
+            <Plus aria-hidden="true" className="size-4 text-secondary dark:text-secondary!" />
+            <span className="hidden lg:inline text-secondary dark:text-secondary!">Add Requisition</span>
+            <span className="lg:hidden text-secondary dark:text-secondary!">Add New</span>
           </Button>
-        )}
-
+        </div>
       </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Request views" className="flex flex-wrap gap-1">
-          {Object.entries({ all: "All", mine: "Mine", "needs-my-action": "Needs my action" }).map(([key, label]) => (
-            <Button type="button" className="min-h-11" key={key} aria-pressed={activeView === key}
-              variant={activeView === key ? "secondary" : "ghost"}
-              onClick={() => switchView(key, key === "needs-my-action" ? "requireAction" : "inProcess")}>
-              {label}
-            </Button>
-          ))}
-        </nav>
-        <RoutesPanel />
-      </div>
-      <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} />
+{/* header card end */}
 
       <section
         aria-label="Request pipeline"
-        className="@container min-w-0 md:overflow-hidden md:rounded-2xl md:border md:border-border/80 md:bg-card"
+        className="@container min-w-0 md:overflow-hidden md:rounded-2xl md:border md:border-border/80 md:bg-background border-red-600"
       >
         <div className="flex min-w-0 flex-col gap-2 max-md:mb-3 md:gap-3 md:border-b md:border-border/80 md:p-3 @[48rem]:flex-row @[48rem]:items-center">
           {isMobile && searchControls}
           <Tabs
             activationMode="manual"
             value={tab}
+            className="w-full @[48rem]:w-auto"
             onValueChange={(value) => {
               const nextTab = TABS.find((item) => item.value === value);
               if (!nextTab) return;
@@ -729,8 +726,8 @@ export function RequestsList({
           >
             <TabsList
               aria-label="Requisition status"
-              variant="pill"
-              className="rounded max-md:grid max-md:h-auto max-md:w-full max-md:grid-cols-4 max-md:gap-0 max-md:border-0 max-md:border-b max-md:bg-transparent max-md:p-0"
+              variant="line"
+              className="w-full justify-start gap-4 border-b border-border/80 bg-transparent p-0 shadow-none md:w-auto md:gap-6 md:border-b-0 max-md:grid max-md:grid-cols-4 max-md:gap-0"
             >
               {TABS.map(({ label, value }) => (
                 <TabsTrigger
@@ -738,10 +735,10 @@ export function RequestsList({
                   value={value}
                   id={`${resultsId}-${value}`}
                   aria-controls={resultsId}
-                  className="max-md:min-h-11 max-md:min-w-0 max-md:flex-col max-md:rounded-none! max-md:border-0! max-md:bg-transparent! max-md:px-0! max-md:after:block! max-md:focus-visible:ring-inset max-md:data-[state=active]:shadow-none!"
+                  className="group relative flex-row gap-1.5 rounded-none border-0 bg-transparent px-1 pb-2.5 pt-2 text-xs sm:text-sm font-medium text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:opacity-100 after:transition-transform after:duration-300 after:ease-out data-[state=active]:after:scale-x-100 motion-reduce:after:transition-none max-md:min-h-11 max-md:min-w-0 max-md:flex-col max-md:gap-0.5 max-md:px-0 max-md:py-1.5 max-md:focus-visible:ring-inset"
                 >
-                  {isMobile && value === "requireAction" ? "Needs action" : label}
-                  <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
+                  <span>{isMobile && value === "requireAction" ? "Needs action" : label}</span>
+                  <span className="rounded-xl bg-accent/10 px-1.5 py-0.5 shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground transition-colors group-data-[state=active]:bg-primary/15 group-data-[state=active]:font-semibold group-data-[state=active]:text-primary">
                     ({tabCounts?.[value] ?? 0})
                   </span>
                 </TabsTrigger>
@@ -810,37 +807,54 @@ export function RequestsList({
               selectedRowKey={effectiveSelectedId}
               onRowClick={handleRowSelect}
               renderCard={isMobile ? (record, cell) => (
-                <article className="rounded-2xl border border-border/80 bg-card px-3.5 pb-1.5 pt-2 shadow-2xs">
+                // table data card
+                <article className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card px-3.5 pb-1.5 pt-2 shadow-2xs">
+                  <div className="w-full flex justify-between">
+                    <span className="block">{cell("requestNo")}</span>
+                    <div className="flex flex-wrap">
+                      {cell("status")}
+                      {/* {cell("action")} */}
+                    </div>
+                  </div>
                   <div className="flex items-start gap-1">
                     <button
                       type="button"
                       onClick={() => handleRowSelect(record)}
                       className="min-w-0 flex-1 space-y-1 rounded-lg py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors active:bg-muted"
                     >
-                      <span className="block pl-10">{cell("requestNo")}</span>
                       {cell("request")}
                     </button>
-                    <div className="[&>div]:pr-0 [&_button]:size-11 [&_button]:border-0 [&_button]:bg-transparent [&_button]:shadow-none">
+                  </div>
+                  <div className="grid grid-cols-3 gap-x-1 border-t border-border/60 pt-4">
+                    <div>
+                      <dt className="text-sm text-muted-foreground">Positions</dt>
+                      <dd>{cell("positions")}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-muted-foreground">Amount</dt>
+                      <dd>{cell("amount")}</dd>
+                    </div>
+                    <div>
+                      <dt className="sr-only">Route and funding</dt>
+                      <dd
+                        className="flex flex-wrap items-end justify-end gap-1 
+                      [&_[data-testid=route-chip]]:whitespace-normal[&_[data-testid=route-chip]]:break-words"
+                      >
+                        {cell("route")}{cell("funding")}
+
+                      </dd>
+                    </div>
+                  </div>
+                  <div className="flex w-full items-center justify-end gap-2">
+                    <div className="w-full text-center [&_button]:min-h-11 [&_a]:min-h-10">
+                      {cell("action")}
+                    </div>
+                    <div className="[&>div]:pr-0 [&_button]:size-10">
                       {cell("actions")}
                     </div>
                   </div>
-                  <dl className="my-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-border/60 pt-2.5">
-                    <div className="min-w-0">
-                      <dt className="sr-only">Route and funding</dt>
-                      <dd className="flex flex-wrap items-start gap-1 [&_[data-testid=route-chip]]:whitespace-normal [&_[data-testid=route-chip]]:break-words">{cell("route")}{cell("funding")}</dd>
-                      <dt className="sr-only">Positions</dt>
-                      <dd>{cell("positions")}</dd>
-                    </div>
-                    <div className="text-right">
-                      <dt className="text-xs text-muted-foreground">Amount</dt>
-                      <dd>{cell("amount")}</dd>
-                    </div>
-                  </dl>
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-border/60 [&>div:last-child]:ml-auto [&_button]:min-h-11 [&_a]:min-h-11">
-                    {cell("status")}
-                    {cell("action")}
-                  </div>
                 </article>
+                // table data card end
               ) : undefined}
               rowActions={[
                 {
