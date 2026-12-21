@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableHeader, TableBody, TableRow, TableCell, TableHead } from "@/components/ui/table";
 import { SkillRating } from "../../form-kit/SkillRating";
 import Link from 'next/link';
 import { formatDate } from '@/lib/datetime';
@@ -80,41 +81,41 @@ export function CollectionTable({
   return (
     <div
       className={cn(
-        'w-full overflow-x-auto rounded-xl border border-border/60 bg-card',
+        'w-full overflow-hidden rounded-xl border border-border/60 bg-card',
         className
       )}
     >
-      <table className="w-full text-start text-xs border-collapse">
-        <thead>
-          <tr className="border-b border-border/70 bg-muted/30">
+      <Table scrollLabel="Record entries" className="w-full text-start text-xs border-collapse">
+        <TableHeader>
+          <TableRow className="border-b border-border/70 bg-muted/30">
             {baseColumns.map((col) => (
-              <th
+              <TableHead
                 key={col.key}
                 scope="col"
                 className="px-3.5 py-2.5 font-semibold text-muted-foreground text-start"
               >
                 {col.label}
-              </th>
+              </TableHead>
             ))}
             {hasFrom && (
-              <th
+              <TableHead
                 scope="col"
                 className="px-3.5 py-2.5 font-semibold text-muted-foreground text-start"
               >
                 From
-              </th>
+              </TableHead>
             )}
             {hasTo && (
-              <th
+              <TableHead
                 scope="col"
                 className="px-3.5 py-2.5 font-semibold text-muted-foreground text-start"
               >
                 To
-              </th>
+              </TableHead>
             )}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/40">
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border/40">
           {items.map((row, idx) => {
             const fromRaw = fromDateKey ? row[fromDateKey] : undefined;
             const toRaw = toDateKey ? row[toDateKey] : undefined;
@@ -130,7 +131,7 @@ export function CollectionTable({
                 row.isCurrent === true);
 
             return (
-              <tr
+              <TableRow
                 key={(row.id as string) || (row.key as string) || `row-${idx}`}
                 className="hover:bg-muted/20 transition-colors"
                 data-testid="collection-row"
@@ -139,29 +140,29 @@ export function CollectionTable({
                   const cellVal = row[col.key];
                   const formatted = formatFieldValue(cellVal, col.kind);
                   return (
-                    <td
+                    <TableCell
                       key={col.key}
                       className="px-3.5 py-2.5 text-foreground font-medium text-start tabular-nums"
                     >
                       {col.key === "rating" ? <SkillRating value={cellVal} /> : formatted ?? (
                         <span className="text-muted-foreground italic">—</span>
                       )}
-                    </td>
+                    </TableCell>
                   );
                 })}
 
                 {hasFrom && (
-                  <td className="px-3.5 py-2.5 text-foreground font-medium text-start tabular-nums">
+                  <TableCell className="whitespace-normal px-3.5 py-2.5 text-foreground font-medium text-start tabular-nums">
                     {fromRaw ? (
                       formatDate(fromRaw as string | number | Date)
                     ) : (
                       <span className="text-muted-foreground italic">—</span>
                     )}
-                  </td>
+                  </TableCell>
                 )}
 
                 {hasTo && (
-                  <td className="px-3.5 py-2.5 text-foreground font-medium text-start tabular-nums">
+                  <TableCell className="whitespace-normal px-3.5 py-2.5 text-foreground font-medium text-start tabular-nums">
                     {isOpenRow ? (
                       <span
                         className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
@@ -174,13 +175,13 @@ export function CollectionTable({
                     ) : (
                       <span className="text-muted-foreground italic">—</span>
                     )}
-                  </td>
+                  </TableCell>
                 )}
-              </tr>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

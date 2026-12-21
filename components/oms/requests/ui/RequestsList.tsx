@@ -54,6 +54,12 @@ export interface RequestsListProps {
   personaId?: string;
 }
 
+const REQUEST_VIEWS = [
+  { key: "all", label: "All", status: "inProcess" },
+  { key: "mine", label: "Mine", status: "inProcess" },
+  { key: "needs-my-action", label: "Needs my action", status: "requireAction" },
+] as const;
+
 const TABS = [
   { label: "Approved", value: "approved" },
   { label: "In Process", value: "inProcess" },
@@ -560,7 +566,7 @@ export function RequestsList({
   );
 
   const searchControls = (
-    <div className="flex min-w-0 items-center gap-2 @[48rem]:ml-auto @[48rem]:w-56 @[48rem]:shrink-0">
+    <div className="flex min-w-0 items-center w-full gap-2 @[48rem]:ms-auto @[48rem]:w-64 @[48rem]:shrink-0">
       <Input
         aria-label="Search Requests"
         type="search"
@@ -704,14 +710,31 @@ export function RequestsList({
           </Button>
         </div>
       </div>
-{/* header card end */}
 
       <section
         aria-label="Request pipeline"
-        className="@container min-w-0 md:overflow-hidden md:rounded-2xl md:border md:border-border/80 md:bg-background border-red-600"
+        className="@container min-w-0 md:overflow-hidden md:rounded-2xl md:border md:border-border/80 md:bg-background"
       >
-        <div className="flex min-w-0 flex-col gap-2 max-md:mb-3 md:gap-3 md:border-b md:border-border/80 md:p-3 @[48rem]:flex-row @[48rem]:items-center">
-          {isMobile && searchControls}
+        <div className="flex min-w-0 flex-wrap items-center gap-2 pb-2 md:px-3 md:pt-3">
+          <nav aria-label="Request views" className="flex min-w-0 flex-wrap items-center gap-1 rounded-lg bg-muted/60 p-1">
+            {REQUEST_VIEWS.map(({ key, label, status }) => (
+              <Button
+                key={key}
+                type="button"
+                size="sm"
+                variant={activeView === key ? "default" : "ghost"}
+                aria-pressed={activeView === key}
+                className="min-w-11 max-md:min-h-11 max-sm:px-2 aria-[pressed=false]:bg-transparent aria-[pressed=false]:hover:bg-card"
+                onClick={() => switchView(key, status)}
+              >
+                {label}
+              </Button>
+            ))}
+          </nav>
+          <RoutesPanel />
+          {searchControls}
+        </div>
+        <div className="min-w-0 border-b border-border/80 max-md:mb-3 md:px-3">
           <Tabs
             activationMode="manual"
             value={tab}
@@ -727,7 +750,7 @@ export function RequestsList({
             <TabsList
               aria-label="Requisition status"
               variant="line"
-              className="w-full justify-start gap-4 border-b border-border/80 bg-transparent p-0 shadow-none md:w-auto md:gap-6 md:border-b-0 max-md:grid max-md:grid-cols-4 max-md:gap-0"
+              className="w-full justify-start gap-4 border-0 bg-transparent p-0 shadow-none md:w-auto md:gap-6 md:border-b-0 max-md:grid max-md:grid-cols-4 max-md:gap-0"
             >
               {TABS.map(({ label, value }) => (
                 <TabsTrigger
@@ -745,7 +768,6 @@ export function RequestsList({
               ))}
             </TabsList>
           </Tabs>
-          {!isMobile && searchControls}
         </div>
         <div id={resultsId} role="tabpanel" aria-labelledby={`${resultsId}-${tab}`} tabIndex={0}>
           {listQuery.isError ? (

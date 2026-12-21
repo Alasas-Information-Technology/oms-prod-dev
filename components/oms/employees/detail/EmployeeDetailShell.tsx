@@ -1,5 +1,8 @@
 'use client';
 
+import { tabLabels } from './detail-tabs';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronDown } from 'lucide-react';
 import { EmployeeForm } from '../EmployeeForm';
 
 import {
@@ -158,10 +161,20 @@ export function EmployeeDetailShell({
   const focusActivityHeading =
     React.useRef(false);
 
-  const [activeTab, setActiveTab] =
-    React.useState<DetailTabKey>(
-      selfProfile ? 'overview' : initialTab,
-    );
+  const requestedTab = searchParams.get('tab');
+  const defaultTab = selfProfile ? 'overview' : initialTab;
+  const selectedTab = requestedTab && Object.hasOwn(tabLabels, requestedTab)
+    ? requestedTab as DetailTabKey
+    : defaultTab;
+  const activeTab = (selfProfile && selectedTab === 'documents') ||
+    (selectedTab === 'history' && !canViewHistory) ? 'overview' : selectedTab;
+  const previousTab = React.useRef(activeTab);
+  const setActiveTab = React.useCallback((tab: DetailTabKey) => {
+    const url = new URL(window.location.href);
+    if (tab === defaultTab) url.searchParams.delete('tab');
+    else url.searchParams.set('tab', tab);
+    window.history.replaceState(null, '', url);
+  }, [defaultTab]);
 
   const [initialOpenDocType, setInitialOpenDocType] =
     React.useState<string | null>(null);
@@ -179,6 +192,7 @@ export function EmployeeDetailShell({
     profile: loadedProfile,
     loading: profileLoading,
     error: profileError,
+    versionMissing,
     reload: reloadProfile,
   } = useEmployeeProfile(id, asOfVersion);
 
@@ -578,6 +592,17 @@ export function EmployeeDetailShell({
       .getElementById('main-content')
       ?.scrollTo({ top: 0 });
 
+    if (previousTab.current !== activeTab) {
+      previousTab.current = activeTab;
+      const destination = contentRef.current;
+      if (destination) {
+        const heading = destination.querySelector<HTMLElement>('h2, h3') ?? destination;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        destination.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+      }
+    }
+
     if (
       activeTab === 'activity' &&
       focusActivityHeading.current
@@ -646,6 +671,19 @@ export function EmployeeDetailShell({
       </Alert>
     );
 
+  const services = [
+    { label: 'Leave balance', envelope: overview?.leave, card: <LeaveBalanceCard envelope={overview?.leave} employeeId={canonicalId} isAsOf={Boolean(asOfVersion)} onRetry={reloadOverview} /> },
+    { label: 'Efficiency', envelope: overview?.efficiency, card: <EfficiencyCard envelope={overview?.efficiency} isAsOf={Boolean(asOfVersion)} onRetry={reloadOverview} /> },
+    { label: 'Attendance', envelope: overview?.attendance, card: <AttendanceCard envelope={overview?.attendance} isAsOf={Boolean(asOfVersion)} onRetry={reloadOverview} /> },
+    { label: 'Organization', envelope: overview?.organization, card: <OrganizationCard envelope={overview?.organization} employeeId={selfProfile ? canonicalId : id} canEdit={Boolean(canEditCurrent)} isAsOf={Boolean(asOfVersion)} onRetry={reloadOverview} /> },
+    { label: 'Approval route', envelope: overview?.approvalRoute, card: <ApprovalRouteCard envelope={overview?.approvalRoute} employeeId={id} canEdit={Boolean(canEditCurrent)} isAsOf={Boolean(asOfVersion)} onRetry={reloadOverview} /> },
+    { label: 'Recent activity', envelope: selfProfile ? undefined : overview?.activity, card: <RecentActivityCard envelope={overview?.activity} canViewHistory={canViewHistory} onNavigateTab={setActiveTab} onRetry={reloadOverview} /> },
+  ];
+  const visibleServices = services.filter(({ envelope }) =>
+    envelope?.status === 'OK' || envelope?.status === 'ERROR',
+  );
+  const disconnected = services.filter(service => service.envelope?.status === 'NOT_CONNECTED');
+
   const isRecordTab = [
     'personal',
     'career',
@@ -660,7 +698,7 @@ export function EmployeeDetailShell({
       ref={workspaceRef}
       className={cn(
         styles.workspace,
-        'min-h-full space-y-5 px-4 py-5 sm:px-6',
+        'min-h-full space-y-3 px-4 py-5 sm:px-6',
       )}
     >
       <div
@@ -695,7 +733,7 @@ export function EmployeeDetailShell({
         className={styles.alerts}
       >
         {profileError ? (
-          asOfVersion ? (
+          asOfVersion && versionMissing ? (
             <Alert
               variant="destructive"
               data-testid="version-not-found-alert"
@@ -739,24 +777,27 @@ export function EmployeeDetailShell({
               />
 
               <AlertTitle>
-                {selfProfile
+                {asOfVersion
+                  ? `Could not load version ${asOfVersion}`
+                  : selfProfile
                   ? 'Failed to load your profile'
                   : 'Failed to load employee'}
               </AlertTitle>
 
-              <AlertDescription className="mt-1 flex items-center justify-between">
+              <AlertDescription className="mt-1 flex flex-wrap items-center justify-between gap-2">
                 <span>{profileError}</span>
 
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={reloadProfile}
+                  onClick={() => { reloadProfile(); reloadOverview(); }}
                   className="gap-1.5"
                 >
                   <RefreshCw className="size-3.5" />
 
                   Try again
                 </Button>
+                {asOfVersion && <Button variant="outline" size="sm" onClick={handleReturnToCurrent}>Return to current version</Button>}
               </AlertDescription>
             </Alert>
           )
@@ -874,10 +915,10 @@ export function EmployeeDetailShell({
 
             <section
               ref={contentRef}
-              aria-label="Employee detail tab content"
+              aria-label={tabLabels[activeTab]}
               className={cn(
                 styles.content,
-                'min-w-0 flex-1',
+                'min-w-0 flex-1 max-[1279px]:scroll-mt-36',
               )}
             >
               {activeTab === 'history' &&
@@ -900,7 +941,7 @@ export function EmployeeDetailShell({
                   }}
                 />
               ) : activeTab === 'activity' ? (
-                <div className="space-y-5">
+                <div className="space-y-3">
                   <h2
                     ref={activityHeadingRef}
                     tabIndex={-1}
@@ -959,7 +1000,7 @@ export function EmployeeDetailShell({
                 </div>
               ) : selfProfile &&
                 activeTab === 'documents' ? (
-                <div className="space-y-5">
+                <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
                     <h2 className="text-xl font-bold tracking-tight text-foreground">
                       Documents
@@ -1043,272 +1084,168 @@ export function EmployeeDetailShell({
                     Overview
                   </h2>
 
-                  <div className="space-y-5">
-                    {overviewUnavailable}
-
-                    {overviewLoading &&
-                    !overview ? (
-                      <EmployeeDetailLoading
-                        title="Loading employee overview"
-                        description="Retrieving reporting relationships, leave balances and recent activity."
+                  <div className={styles.overviewGrid} data-testid="overview-zone-container">
+                    <div className={cn(styles.overviewMain, styles.recordDetails)}>
+                      <h3 className={styles.overviewLabel}>Employee details</h3>
+                      <GeneralDetailsCard
+                        profile={profile}
+                        canEdit={Boolean(canEditCurrent)}
+                        isAsOf={Boolean(asOfVersion)}
+                        onNavigateTab={setActiveTab}
                       />
-                    ) : (
-                      <div
-                        className={
-                          styles.overviewGrid
-                        }
-                        data-testid="overview-zone-container"
-                      >
-                        {/* The task comes first: one full-width list of missing details. */}
-                        <div className={styles.overviewTodo}>
-                          <ToDoCard
-                            completeness={
-                              completeness
-                            }
-                            employeeId={id}
-                            canEdit={
-                              Boolean(canEditCurrent)
-                            }
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onNavigateTab={
-                              setActiveTab
-                            }
-                            onOpenDocumentAdd={
-                              handleOpenDocumentAdd
-                            }
-                          />
-                        </div>
 
-                        <div
-                          className={
-                            styles.overviewStack
-                          }
-                        >
-                          <LeaveBalanceCard
-                            envelope={overview?.leave}
+                      {!selfProfile &&
+                        !asOfVersion &&
+                        can('EMPLOYEE_USER_LINK') && (
+                          <PortalAccessPanel
                             employeeId={canonicalId}
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onRetry={reloadOverview}
+                            compact
+                            onChanged={() => {
+                              if (
+                                canonicalId.toLowerCase() !==
+                                id.toLowerCase()
+                              ) {
+                                router.replace(
+                                  `/app/employees/${encodeURIComponent(canonicalId)}`,
+                                );
+                              } else {
+                                reloadProfile();
+                                reloadOverview();
+                              }
+                            }}
                           />
+                        )}
 
-                          <EfficiencyCard
-                            envelope={
-                              overview?.efficiency
-                            }
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onRetry={reloadOverview}
-                          />
-                        </div>
-
-                        <div
-                          className={
-                            styles.overviewStack
-                          }
+                      {(joined ||
+                        latestActivity) && (
+                        <section
+                          aria-labelledby="employee-journey-title"
+                          className={styles.journey}
                         >
-                          <AttendanceCard
-                            envelope={
-                              overview?.attendance
+                          <div
+                            className={
+                              styles.journeyHeading
                             }
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onRetry={reloadOverview}
-                          />
+                          >
+                            <h3 id="employee-journey-title">
+                              Employment journey
+                            </h3>
 
-                          <OrganizationCard
-                            envelope={
-                              overview?.organization
-                            }
-                            employeeId={
-                              selfProfile
-                                ? canonicalId
-                                : id
-                            }
-                            canEdit={
-                              Boolean(canEditCurrent)
-                            }
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onRetry={reloadOverview}
-                          />
+                            {latestActivity && (
+                              <Button
+                                variant="outline"
+                                className={
+                                  styles.journeyAction
+                                }
+                                onClick={() => {
+                                  focusActivityHeading.current =
+                                    true;
 
-                          <ApprovalRouteCard
-                            envelope={
-                              overview?.approvalRoute
-                            }
-                            employeeId={id}
-                            canEdit={
-                              Boolean(canEditCurrent)
-                            }
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onRetry={reloadOverview}
-                          />
+                                  setActiveTab(
+                                    'activity',
+                                  );
+                                }}
+                              >
+                                View activity
 
-                          {!selfProfile && (
-                            <RecentActivityCard
-                              envelope={
-                                overview?.activity
-                              }
-                              canViewHistory={
-                                canViewHistory
-                              }
-                              onNavigateTab={
-                                setActiveTab
-                              }
-                              onRetry={
-                                reloadOverview
-                              }
-                            />
-                          )}
-                        </div>
-                      </div>
-                    )}
+                                <ArrowRight
+                                  aria-hidden="true"
+                                  className="size-4 rtl:rotate-180"
+                                />
+                              </Button>
+                            )}
+                          </div>
 
-                    {!selfProfile &&
-                      !asOfVersion &&
-                      can('EMPLOYEE_USER_LINK') && (
-                        <PortalAccessPanel
-                          employeeId={canonicalId}
-                          compact
-                          onChanged={() => {
-                            if (
-                              canonicalId.toLowerCase() !==
-                              id.toLowerCase()
-                            ) {
-                              router.replace(
-                                `/app/employees/${encodeURIComponent(canonicalId)}`,
-                              );
-                            } else {
-                              reloadProfile();
-                              reloadOverview();
+                          <ol
+                            className={
+                              styles.milestones
                             }
-                          }}
+                          >
+                            {joined && (
+                              <li>
+                                <CalendarDays aria-hidden="true" />
+
+                                <div>
+                                  <p>
+                                    Joined the organization
+                                  </p>
+
+                                  <span>{joined}</span>
+                                </div>
+                              </li>
+                            )}
+
+                            {latestActivity && (
+                              <li>
+                                <Activity aria-hidden="true" />
+
+                                <div>
+                                  <p>
+                                    {latestActivity.summary}
+                                  </p>
+
+                                  <span>
+                                    Latest recorded activity
+                                    {' · '}
+                                    <time
+                                      dateTime={
+                                        latestActivity.at
+                                      }
+                                    >
+                                      {formatDate(
+                                        latestActivity.at,
+                                      )}
+                                    </time>
+                                  </span>
+                                </div>
+                              </li>
+                            )}
+                          </ol>
+                        </section>
+                      )}
+                    </div>
+
+                    <div className={styles.overviewSummary}>
+                      <h3 className={styles.overviewLabel}>Summary</h3>
+
+                      {overviewUnavailable}
+
+                      <ToDoCard
+                        completeness={completeness}
+                        employeeId={id}
+                        canEdit={Boolean(canEditCurrent)}
+                        isAsOf={Boolean(asOfVersion)}
+                        onNavigateTab={setActiveTab}
+                        onOpenDocumentAdd={handleOpenDocumentAdd}
+                      />
+
+                      {overviewLoading && !overview && (
+                        <EmployeeDetailLoading
+                          title="Loading employee overview"
+                          description="Retrieving reporting relationships, leave balances and recent activity."
                         />
                       )}
 
-                    <div
-                      className={
-                        styles.recordDetails
-                      }
-                    >
-                      <h3
-                        className={
-                          styles.overviewLabel
-                        }
-                      >
-                        Employee details
-                      </h3>
-
-                      <GeneralDetailsCard
-                        profile={profile}
-                        canEdit={
-                          Boolean(canEditCurrent)
-                        }
-                        isAsOf={
-                          Boolean(asOfVersion)
-                        }
-                        onNavigateTab={(tab) =>
-                          setActiveTab(tab)
-                        }
-                      />
-                    </div>
-
-                    {(joined ||
-                      latestActivity) && (
-                      <section
-                        aria-labelledby="employee-journey-title"
-                        className={styles.journey}
-                      >
-                        <div
-                          className={
-                            styles.journeyHeading
-                          }
-                        >
-                          <h3 id="employee-journey-title">
-                            Employment journey
-                          </h3>
-
-                          {latestActivity && (
-                            <Button
-                              variant="outline"
-                              className={
-                                styles.journeyAction
-                              }
-                              onClick={() => {
-                                focusActivityHeading.current =
-                                  true;
-
-                                setActiveTab(
-                                  'activity',
-                                );
-                              }}
-                            >
-                              View activity
-
-                              <ArrowRight
-                                aria-hidden="true"
-                                className="size-4 rtl:rotate-180"
-                              />
-                            </Button>
-                          )}
+                      {visibleServices.map((service) => (
+                        <div key={service.label} className={styles.overviewStack}>
+                          {service.card}
                         </div>
+                      ))}
 
-                        <ol
-                          className={
-                            styles.milestones
-                          }
-                        >
-                          {joined && (
-                            <li>
-                              <CalendarDays aria-hidden="true" />
-
-                              <div>
-                                <p>
-                                  Joined the organization
-                                </p>
-
-                                <span>{joined}</span>
-                              </div>
-                            </li>
-                          )}
-
-                          {latestActivity && (
-                            <li>
-                              <Activity aria-hidden="true" />
-
-                              <div>
-                                <p>
-                                  {latestActivity.summary}
-                                </p>
-
-                                <span>
-                                  Latest recorded activity
-                                  {' · '}
-                                  <time
-                                    dateTime={
-                                      latestActivity.at
-                                    }
-                                  >
-                                    {formatDate(
-                                      latestActivity.at,
-                                    )}
-                                  </time>
-                                </span>
-                              </div>
-                            </li>
-                          )}
-                        </ol>
-                      </section>
-                    )}
+                      {disconnected.length > 0 && (
+                        <Collapsible>
+                          <CollapsibleTrigger asChild>
+                            <Button variant="outline" className="group h-auto min-h-11 w-full justify-between whitespace-normal text-start">
+                              Services not connected ({disconnected.length})
+                              <ChevronDown aria-hidden className="size-4 group-data-[state=open]:rotate-180" />
+                            </Button>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="mt-3 grid gap-3">
+                            {disconnected.map(service => <div className={styles.overviewStack} key={service.label}>{service.card}</div>)}
+                          </CollapsibleContent>
+                        </Collapsible>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

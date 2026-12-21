@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AlertCircle, ChevronDown, ChevronRight, Focus, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Building2, ChevronDown, ChevronRight, Focus, Loader2, RefreshCw } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -14,12 +14,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/components/ui/utils';
 import { getEmployeeOrgChart, type OrgChartNode } from '@/lib/api/employees';
+import type { OrgPathNode } from './types';
 
 export interface FullOrgChartDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   employeeId: string;
   employeeName?: string;
+  orgPath?: OrgPathNode[];
   triggerRef?: React.RefObject<HTMLElement | null>;
 }
 
@@ -34,6 +36,7 @@ export function FullOrgChartDialog({
   onOpenChange,
   employeeId,
   employeeName,
+  orgPath,
   triggerRef,
 }: FullOrgChartDialogProps) {
   const [loading, setLoading] = React.useState(false);
@@ -408,7 +411,7 @@ export function FullOrgChartDialog({
               Organization chart
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-              Traversing reporting hierarchy for {employeeName || 'this employee'} (up to 3 levels up, 2 levels down).
+              Organization unit placement and reporting hierarchy for {employeeName || 'this employee'}.
             </DialogDescription>
           </div>
 
@@ -425,6 +428,38 @@ export function FullOrgChartDialog({
             </Button>
           </div>
         </DialogHeader>
+
+        {/* Organization Unit Hierarchy Strip (Primary Layer) */}
+        {orgPath && orgPath.length > 0 && (
+          <div className="border-b border-secondary/15 bg-secondary/5 dark:bg-secondary-light/8 px-6 py-3 shrink-0">
+            <p className="text-[11px] uppercase tracking-wider font-semibold text-secondary dark:text-secondary-light mb-1.5">
+              Organization structure
+            </p>
+            <nav aria-label="Organization unit hierarchy" className="flex flex-wrap items-center gap-1.5 text-xs">
+              <Building2 className="size-3.5 text-secondary dark:text-secondary-light shrink-0 me-0.5" aria-hidden="true" />
+              {orgPath.map((unit, idx) => {
+                const isLast = idx === orgPath.length - 1;
+                return (
+                  <React.Fragment key={unit.id || idx}>
+                    {idx > 0 && (
+                      <ChevronRight className="size-3.5 text-muted-foreground rtl:-scale-x-100 shrink-0" aria-hidden="true" />
+                    )}
+                    <span
+                      className={cn(
+                        'rounded-lg px-2 py-0.5',
+                        isLast
+                          ? 'bg-primary/15 font-bold text-foreground ring-1 ring-primary/35'
+                          : 'bg-card/80 border border-border/60 font-medium text-muted-foreground'
+                      )}
+                    >
+                      {unit.name}
+                    </span>
+                  </React.Fragment>
+                );
+              })}
+            </nav>
+          </div>
+        )}
 
         {/* Canvas Body */}
         <div

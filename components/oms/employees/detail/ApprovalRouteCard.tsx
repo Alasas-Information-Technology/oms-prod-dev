@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AlertCircle, AlertTriangle, Info, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, GitBranch, Info, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -154,24 +154,29 @@ export function ApprovalRouteCard({
     <section
       aria-labelledby="approval-route-title"
       className={cn(
-        'flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs',
+        'flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card p-5',
         className
       )}
       data-testid="approval-route-card"
     >
       {/* Header */}
       <div className="flex flex-col gap-3 border-b border-border/50 pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <h3
-            id="approval-route-title"
-            className="text-sm font-bold tracking-tight text-foreground"
-          >
-            Approval route
-          </h3>
-          {isAsOf && <TodayTag />}
-          <span className="text-xs text-muted-foreground font-normal">
-            ({activeRoute.scopeLabel || activeRoute.processLabel})
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-dark dark:bg-accent/20 dark:text-accent">
+            <GitBranch className="size-4" aria-hidden="true" />
           </span>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <h3
+              id="approval-route-title"
+              className="text-sm font-bold tracking-tight text-foreground"
+            >
+              Approval route
+            </h3>
+            {isAsOf && <TodayTag />}
+            <span className="text-xs text-muted-foreground font-normal">
+              ({activeRoute.scopeLabel || activeRoute.processLabel})
+            </span>
+          </div>
         </div>
 
         {/* Multi-route segmented control */}
@@ -179,7 +184,7 @@ export function ApprovalRouteCard({
           <div
             role="tablist"
             aria-label="Approval route selection"
-            className="flex items-center rounded-lg bg-muted/60 p-0.5 text-xs font-medium"
+            className="flex items-center rounded-xl border border-border/70 bg-muted/60 p-0.5 text-xs font-medium"
           >
             {routes.map((route, idx) => {
               const isSelected = idx === selectedRouteIndex;
@@ -191,9 +196,9 @@ export function ApprovalRouteCard({
                   aria-selected={isSelected}
                   onClick={() => setSelectedRouteIndex(idx)}
                   className={cn(
-                    'rounded-md px-2.5 py-1 text-xs font-semibold transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40',
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/40',
                     isSelected
-                      ? 'bg-background text-foreground shadow-2xs'
+                      ? 'bg-card text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -205,44 +210,59 @@ export function ApprovalRouteCard({
         )}
       </div>
 
-      {/* Steps List */}
+      {/* Connected Vertical Stepper */}
       <ol
         aria-label={`Approval steps for ${activeRoute.scopeLabel || activeRoute.processLabel}`}
-        className="mt-2 divide-y divide-border/50"
+        className="mt-4 space-y-0"
       >
         {activeRoute.steps.map((step, index) => {
           const isNoApprover = step.state === 'NO_APPROVER';
+          const isLast = index === activeRoute.steps.length - 1;
 
           return (
-            <li key={step.order || index} className="relative group py-3">
-              <div
+            <li key={step.order || index} className="relative flex gap-3 pb-4 last:pb-0">
+              {/* Vertical connector rail */}
+              {!isLast && (
+                <span
+                  className="absolute start-[11px] top-6 bottom-0 w-px bg-accent/30 dark:bg-accent/40"
+                  aria-hidden="true"
+                />
+              )}
+
+              {/* Step Node */}
+              <span
                 className={cn(
-                  'flex flex-col text-xs',
-                  isNoApprover &&
-                    'rounded-lg bg-amber-50/70 px-3 py-2.5 dark:bg-amber-950/20'
+                  'relative mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ring-4 ring-card',
+                  isNoApprover
+                    ? 'bg-amber-500/18 text-amber-800 dark:bg-amber-500/25 dark:text-amber-200 border border-amber-500/40'
+                    : 'bg-accent/15 text-accent-dark dark:bg-accent/25 dark:text-accent border border-accent/35'
                 )}
               >
-                {/* Step header: Order and Role */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary tabular-nums shrink-0">
-                      {step.order}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {step.roleLabel}
-                    </span>
-                  </div>
+                {step.order}
+              </span>
 
-                  {/* Condition Text rendered exactly as API sends it */}
+              <div
+                className={cn(
+                  'min-w-0 flex-1 rounded-xl border p-3 text-xs',
+                  isNoApprover
+                    ? 'border-amber-500/35 bg-amber-500/8'
+                    : 'border-border/60 bg-muted/20'
+                )}
+              >
+                {/* Step header: Role & Condition */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground">
+                    {step.roleLabel}
+                  </span>
                   <span className="text-[11px] text-muted-foreground italic font-normal text-end">
                     {step.conditionText}
                   </span>
                 </div>
 
                 {/* Step Approver Details or NO_APPROVER warning */}
-                <div className="mt-2.5 ps-7">
+                <div className="mt-2">
                   {isNoApprover ? (
-                    <div className="flex items-start justify-between gap-2 text-amber-900 dark:text-amber-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-amber-900 dark:text-amber-200">
                       <div className="flex items-center gap-1.5 font-medium">
                         <AlertTriangle className="size-3.5 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
                         <span>{step.note || 'No approver set'}</span>
@@ -257,41 +277,39 @@ export function ApprovalRouteCard({
                       )}
                     </div>
                   ) : step.approver ? (
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Avatar className="size-6 shrink-0">
-                          <AvatarImage
-                            src={photoUrl(
-                              {
-                                id: step.approver.employeeId,
-                                photoVersion: (step.approver as any).photoVersion,
-                              },
-                              64
-                            )}
-                            alt={step.approver.displayName}
-                            className="size-full object-cover"
-                          />
-                          <AvatarFallback className="text-[11px] font-mono">
-                            {step.approver.initials || 'EM'}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          {step.approver.canOpen ? (
-                            <Link
-                              href={`/app/employees/${encodeURIComponent(step.approver.employeeId)}`}
-                              className="font-semibold text-foreground hover:text-primary hover:underline underline-offset-2 block truncate"
-                            >
-                              {step.approver.displayName}
-                            </Link>
-                          ) : (
-                            <span className="font-semibold text-foreground block truncate">
-                              {step.approver.displayName}
-                            </span>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar className="size-7 shrink-0">
+                        <AvatarImage
+                          src={photoUrl(
+                            {
+                              id: step.approver.employeeId,
+                              photoVersion: (step.approver as any).photoVersion,
+                            },
+                            64
                           )}
-                          <span className="text-[11px] text-muted-foreground block truncate">
-                            {step.approver.designation}
+                          alt={step.approver.displayName}
+                          className="size-full object-cover"
+                        />
+                        <AvatarFallback className="bg-secondary/10 text-secondary dark:bg-secondary-light/15 dark:text-secondary-light text-[11px] font-mono font-semibold">
+                          {step.approver.initials || 'EM'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        {step.approver.canOpen ? (
+                          <Link
+                            href={`/app/employees/${encodeURIComponent(step.approver.employeeId)}`}
+                            className="font-semibold text-foreground hover:text-primary-dark dark:hover:text-primary hover:underline underline-offset-2 block truncate"
+                          >
+                            {step.approver.displayName}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-foreground block truncate">
+                            {step.approver.displayName}
                           </span>
-                        </div>
+                        )}
+                        <span className="text-[11px] text-muted-foreground block truncate">
+                          {step.approver.designation}
+                        </span>
                       </div>
                     </div>
                   ) : (
@@ -301,7 +319,6 @@ export function ApprovalRouteCard({
                   )}
                 </div>
               </div>
-
             </li>
           );
         })}

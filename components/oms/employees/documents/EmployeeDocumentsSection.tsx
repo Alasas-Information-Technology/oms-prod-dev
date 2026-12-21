@@ -310,7 +310,7 @@ export const EmployeeDocumentsSection: React.FC<EmployeeDocumentsSectionProps> =
   }
 
   return (
-    <div className={`space-y-6 ${className}`} data-testid="employee-documents-module">
+    <div className={`space-y-3 ${className}`} data-testid="employee-documents-module">
       {/* Offline Alert */}
       {isOffline && (
         <div

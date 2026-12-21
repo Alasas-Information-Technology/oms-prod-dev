@@ -128,15 +128,17 @@ export function LeaveBalanceCard({
     <section
       aria-labelledby="leave-card-title"
       className={cn(
-        'flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs',
+        'flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card p-5',
         className
       )}
       data-testid="leave-card"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border/50 pb-3">
-        <div className="flex items-center gap-2">
-          <Palmtree className="size-4 text-primary shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-dark dark:text-primary">
+            <Palmtree className="size-4" aria-hidden="true" />
+          </span>
           <h3
             id="leave-card-title"
             className="text-sm font-bold tracking-tight text-foreground"
@@ -148,7 +150,7 @@ export function LeaveBalanceCard({
 
         <Link
           href="/app/me/leave"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary-dark dark:text-primary hover:bg-primary/8"
           aria-label="Open leave workspace"
         >
           <span>Open leave</span>
@@ -156,37 +158,98 @@ export function LeaveBalanceCard({
         </Link>
       </div>
 
-      {/* Plan Balances: compact strip, first three by default */}
-      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-3">
+      {/* Stacked utilization legend */}
+      {balances.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-xs bg-primary" aria-hidden="true" />
+            Available
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-xs bg-amber-500" aria-hidden="true" />
+            Pending
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-xs bg-secondary/45 dark:bg-secondary-light/45" aria-hidden="true" />
+            Used
+          </span>
+        </div>
+      )}
+
+      {/* Plan Balances: crisp horizontal stacked bar charts */}
+      <div className="mt-3 space-y-3">
         {balances.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">
             No active leave plans assigned.
           </p>
         ) : (
           visibleBalances.map((plan) => {
-            const pct =
-              plan.entitled > 0
-                ? Math.min(Math.max((plan.available / plan.entitled) * 100, 0), 100)
-                : 0;
+            const total = plan.entitled > 0 ? plan.entitled : 1;
+            const availPct = Math.min(Math.max((plan.available / total) * 100, 0), 100);
+            const pendingPct = Math.min(Math.max((plan.pending / total) * 100, 0), 100 - availPct);
+            const usedPct = Math.min(Math.max((plan.used / total) * 100, 0), 100 - availPct - pendingPct);
+            const isLow = availPct <= 25 && plan.entitled > 0;
 
             return (
-              <div key={plan.planName} className="grid min-w-0 content-between justify-items-center gap-2 rounded-xl bg-muted/35 px-2 py-3 text-center">
-                <span className="wrap-anywhere text-xs font-semibold text-foreground">{plan.planName}</span>
+              <div
+                key={plan.planName}
+                className={cn(
+                  'rounded-xl border p-3.5 transition-colors',
+                  isLow
+                    ? 'border-amber-500/30 bg-amber-500/6'
+                    : 'border-border/60 bg-muted/25'
+                )}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 break-words text-xs font-semibold text-foreground">
+                    {plan.planName}
+                  </span>
+                  <span className="shrink-0 text-xs tabular-nums">
+                    <span className={cn('text-base font-bold', isLow ? 'text-amber-700 dark:text-amber-300' : 'text-foreground')}>
+                      {plan.available}
+                    </span>{' '}
+                    <span className="text-muted-foreground">
+                      of {plan.entitled} {plan.unit} left
+                    </span>
+                  </span>
+                </div>
+
+                {/* Stacked Bar Chart */}
                 <div
                   role="progressbar"
                   aria-label={`${plan.planName} balance`}
-                  aria-valuenow={pct}
+                  aria-valuenow={Math.round(availPct)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
                   aria-valuetext={`${plan.available} of ${plan.entitled} ${plan.unit} left`}
-                  className="grid size-20 shrink-0 place-items-center rounded-full p-1.5"
-                  style={{ background: `conic-gradient(${pct > 25 ? 'var(--primary)' : 'var(--color-amber-500)'} ${pct}%, var(--border) 0)` }}
+                  className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-border/60"
                 >
-                  <div className="grid size-full min-w-0 content-center rounded-full bg-card px-0.5 leading-none text-foreground">
-                    <div className="tabular-nums">
-                      <span className="text-base font-semibold">{plan.available}</span>
-                      <span className="text-[11px] text-muted-foreground"> / <span>{plan.entitled}</span></span>
-                    </div>
-                    <span className="mt-1 text-[11px] text-muted-foreground">{plan.unit} left</span>
-                  </div>
+                  {availPct > 0 && (
+                    <div
+                      className={cn('h-full transition-all', isLow ? 'bg-amber-500' : 'bg-primary')}
+                      style={{ width: `${availPct}%` }}
+                    />
+                  )}
+                  {pendingPct > 0 && (
+                    <div
+                      className="h-full bg-amber-500/80 transition-all"
+                      style={{ width: `${pendingPct}%` }}
+                    />
+                  )}
+                  {usedPct > 0 && (
+                    <div
+                      className="h-full bg-secondary/45 dark:bg-secondary-light/45 transition-all"
+                      style={{ width: `${usedPct}%` }}
+                    />
+                  )}
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
+                  <span>Used: <strong className="font-semibold text-foreground">{plan.used}</strong></span>
+                  {plan.pending > 0 && (
+                    <span>Pending: <strong className="font-semibold text-amber-700 dark:text-amber-300">{plan.pending}</strong></span>
+                  )}
+                  <span>Entitled: <strong className="font-semibold text-foreground">{plan.entitled}</strong></span>
                 </div>
               </div>
             );
@@ -202,7 +265,7 @@ export function LeaveBalanceCard({
             size="sm"
             onClick={() => setShowAll((value) => !value)}
             aria-expanded={showAll}
-            className="min-h-11 gap-1.5 px-2 text-xs font-semibold text-primary hover:text-primary/90"
+            className="min-h-11 gap-1.5 px-3 text-xs font-semibold text-primary-dark dark:text-primary hover:bg-primary/8 rounded-xl"
           >
             <span>
               {showAll
@@ -219,15 +282,15 @@ export function LeaveBalanceCard({
 
       {/* Upcoming Booking (next 30 days) */}
       <div className="mt-4 border-t border-border/40 pt-3 text-xs">
-        <p className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">
+        <p className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">
           Upcoming leave (next 30 days)
         </p>
 
         {nextBooking ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary-tint/60 dark:bg-primary/10 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <CalendarDays className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-              <span className="font-medium text-foreground">
+              <CalendarDays className="size-4 text-primary-dark dark:text-primary shrink-0" aria-hidden="true" />
+              <span className="font-semibold text-foreground">
                 {formatDate(nextBooking.from)} – {formatDate(nextBooking.to)}
               </span>
               <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
@@ -235,7 +298,7 @@ export function LeaveBalanceCard({
               </span>
             </div>
 
-            <Badge variant="outline" className="text-[11px] font-semibold">
+            <Badge variant="outline" className="border-primary/30 bg-card text-[11px] font-semibold text-foreground">
               {nextBooking.statusLabel}
             </Badge>
           </div>

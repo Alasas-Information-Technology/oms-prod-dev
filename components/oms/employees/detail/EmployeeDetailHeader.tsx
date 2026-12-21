@@ -274,7 +274,7 @@ export function EmployeeDetailHeader({
                 <Button asChild size="sm" className={cn(styles.editButton, "min-h-11 shrink-0")}>
                   <Link href={`/app/employees/${encodeURIComponent(routeId || id)}?edit=personal`} scroll={false} aria-label="Edit employee" title="Edit employee">
                     <Pencil className="size-3.5" aria-hidden="true" />
-                    <span>Edit employee</span>
+                    <span>Edit<span className={hasVersions && hasMoreItems ? "hidden sm:inline" : undefined}> employee</span></span>
                   </Link>
                 </Button>
               )}

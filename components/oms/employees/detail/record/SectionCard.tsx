@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Badge } from "@/components/ui/badge";
 import { Lock } from 'lucide-react';
 import { formatDate } from '@/lib/datetime';
 import { cn } from '@/components/ui/utils';
@@ -36,7 +37,7 @@ const STATUS_CONFIG: Record<
     className: 'border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-400',
   },
   needs_attention: {
-    label: 'Required missing',
+    label: 'Missing required fields',
     className: 'border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-400',
   },
   not_started: {
@@ -60,12 +61,12 @@ const STATUS_CONFIG: Record<
 export function SectionCard({
   id,
   title,
-  status = 'complete',
+  status,
   inForceSince,
   children,
   className,
 }: SectionCardProps) {
-  const statusCfg = STATUS_CONFIG[status] || STATUS_CONFIG.complete;
+  const statusCfg = status && STATUS_CONFIG[status];
   const inForceFormatted = inForceSince ? formatDate(inForceSince) : null;
 
   return (
@@ -73,11 +74,11 @@ export function SectionCard({
       id={id ? `sec-${id}` : undefined}
       aria-labelledby={id ? `heading-${id}` : undefined}
       className={cn(
-        'rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-2xs transition-shadow duration-200 hover:shadow-xs',
+        'rounded-2xl border border-border/70 bg-card p-4',
         className
       )}
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-2">
         <h3
           id={id ? `heading-${id}` : undefined}
           className="text-base font-semibold tracking-tight text-foreground"
@@ -87,15 +88,15 @@ export function SectionCard({
 
         <div className="flex flex-wrap items-center gap-2">
           {inForceFormatted && (
-            <span
+            <Badge
               className="inline-flex items-center rounded-full border border-border/60 bg-muted/60 px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground"
               data-testid="in-force-since-chip"
             >
               In force since {inForceFormatted}
-            </span>
+            </Badge>
           )}
 
-          <span
+          {statusCfg && <Badge
             className={cn(
               'inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
               statusCfg.className
@@ -104,7 +105,7 @@ export function SectionCard({
           >
             {status === 'locked' && <Lock className="size-3" aria-hidden="true" />}
             {statusCfg.label}
-          </span>
+          </Badge>}
         </div>
       </div>
 
