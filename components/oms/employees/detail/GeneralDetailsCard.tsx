@@ -1,9 +1,10 @@
 'use client';
 
+import { tabLabels } from './detail-tabs';
 import * as React from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { Card } from "@/components/ui/card";
+import { BriefcaseBusiness, ContactRound, MapPin, UserRound, ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/utils';
 import type { EmployeeProfile } from '@/lib/api/employees';
@@ -13,7 +14,6 @@ import {
   EXCLUDED_OVERVIEW_FIELD_KEYS,
   employeeFixLink,
   formatFieldValue,
-  type OverviewCardConfig,
 } from '@/lib/employees/detail/overview-fields';
 
 export interface GeneralDetailsCardProps {
@@ -45,10 +45,37 @@ export function GeneralDetailsCard({
 
   return (
     <div
-      className={cn('grid grid-cols-1 gap-4 md:grid-cols-2', className)}
+      className={cn('grid grid-cols-1 gap-3 md:grid-cols-2', className)}
       data-testid="general-details-cards"
     >
       {OVERVIEW_CARDS_CONFIG.map((cardConfig) => {
+        const meta = ({
+          employment: {
+            Icon: BriefcaseBusiness,
+            iconClass: 'bg-secondary/10 text-secondary dark:bg-secondary-light/15 dark:text-secondary-light',
+            accentBorder: '',
+          },
+          personal: {
+            Icon: UserRound,
+            iconClass: 'bg-primary/15 text-primary-dark dark:bg-primary/20 dark:text-primary',
+            accentBorder: '',
+          },
+          contact: {
+            Icon: ContactRound,
+            iconClass: 'bg-accent/15 text-accent-dark dark:bg-accent/20 dark:text-accent',
+            accentBorder: '',
+          },
+          'work-location': {
+            Icon: MapPin,
+            iconClass: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+            accentBorder: '',
+          },
+        })[cardConfig.id] ?? {
+          Icon: UserRound,
+          iconClass: 'bg-primary/15 text-primary-dark dark:text-primary',
+          accentBorder: '',
+        };
+        const Icon = meta.Icon;
         // Filter out explicitly excluded keys (names, code, status, department, designation)
         const allowedFields = cardConfig.fields.filter(
           (field) => !EXCLUDED_OVERVIEW_FIELD_KEYS.has(field.key)
@@ -61,17 +88,21 @@ export function GeneralDetailsCard({
         const hiddenCount = allowedFields.length - cardConfig.defaultVisibleCount;
 
         return (
-          <section
+          <Card surface="bordered" padding="none" role="region"
             key={cardConfig.id}
             aria-labelledby={`card-title-${cardConfig.id}`}
-            className="flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-shadow hover:shadow-xs"
+            className={cn(
+              'min-w-0 gap-0 overflow-hidden rounded-2xl bg-card p-4 transition-colors hover:border-border',
+              meta.accentBorder,
+            )}
           >
             {/* Card Header */}
-            <div className="flex items-center justify-between border-b border-border/50 pb-3">
+            <div className="flex items-center justify-between border-b border-border/50 pb-2.5">
               <h3
                 id={`card-title-${cardConfig.id}`}
-                className="text-sm font-bold tracking-tight text-foreground"
+                className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-foreground"
               >
+                <Icon aria-hidden="true" className={cn('size-8 shrink-0 rounded-xl p-1.5', meta.iconClass)} />
                 {cardConfig.title}
               </h3>
 
@@ -81,8 +112,10 @@ export function GeneralDetailsCard({
                   variant="ghost"
                   size="sm"
                   onClick={() => onNavigateTab(cardConfig.targetTab)}
-                  className="h-8 min-h-[32px] px-2 text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-                  aria-label={`Open ${cardConfig.title} tab`}
+                  className="h-8 min-h-[32px] px-2 text-xs font-semibold text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-lg"
+                  aria-label={cardConfig.title === tabLabels[cardConfig.targetTab]
+                    ? `Open ${cardConfig.title} tab`
+                    : `Open ${cardConfig.title} in ${tabLabels[cardConfig.targetTab]}`}
                 >
                   <span>Open</span>
                   <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -93,7 +126,7 @@ export function GeneralDetailsCard({
             {/* Field Rows */}
             <dl
               id={`card-fields-${cardConfig.id}`}
-              className="mt-3 divide-y divide-border/30 text-xs flex-1"
+              className="mt-1.5 divide-y divide-border/35 text-xs flex-1"
             >
               {visibleFields.map((field) => {
                 const rawValue = field.getValue
@@ -105,7 +138,7 @@ export function GeneralDetailsCard({
                 return (
                   <div
                     key={field.key}
-                    className="flex items-baseline justify-between py-2.5 gap-2"
+                    className="flex items-baseline justify-between py-2 gap-3"
                   >
                     <dt className="text-muted-foreground font-medium shrink-0">
                       {field.label}
@@ -113,7 +146,7 @@ export function GeneralDetailsCard({
 
                     <dd className="text-end font-normal text-foreground min-w-0 break-words">
                       {isMissing ? (
-                        <span className="inline-flex items-center gap-1">
+                        <span className="inline-flex items-center gap-1.5">
                           <span className="italic text-muted-foreground">
                             Not provided
                           </span>
@@ -127,7 +160,7 @@ export function GeneralDetailsCard({
                               </span>
                               <Link
                                 scroll={false} href={employeeFixLink(employeeId, field.key)}
-                                className="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
+                                className="font-semibold text-primary-dark dark:text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
                                 aria-label={`Add ${field.label}`}
                               >
                                 Add
@@ -136,7 +169,7 @@ export function GeneralDetailsCard({
                           )}
                         </span>
                       ) : (
-                        <span className="font-medium text-foreground">
+                        <span className="font-semibold text-foreground tabular-nums">
                           {formatted}
                         </span>
                       )}
@@ -148,7 +181,7 @@ export function GeneralDetailsCard({
 
             {/* Expand / Collapse In Place */}
             {hiddenCount > 0 && (
-              <div className="pt-3 border-t border-border/40 mt-1 flex items-center justify-between">
+              <div className="pt-2 border-t border-border/40 mt-1 flex items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="ghost"
@@ -156,7 +189,7 @@ export function GeneralDetailsCard({
                   aria-expanded={isExpanded}
                   aria-controls={`card-fields-${cardConfig.id}`}
                   onClick={() => toggleCard(cardConfig.id)}
-                  className="h-9 min-h-[36px] px-2 text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 inline-flex items-center gap-1.5"
+                  className="h-9 min-h-[36px] px-2 text-xs font-semibold text-primary-dark dark:text-primary hover:bg-primary/8 inline-flex items-center gap-1.5 rounded-lg"
                 >
                   {isExpanded ? (
                     <>
@@ -173,12 +206,12 @@ export function GeneralDetailsCard({
                   )}
                 </Button>
 
-                <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                <span className="rounded-md bg-muted/60 px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-muted-foreground">
                   {allowedFields.length} fields
                 </span>
               </div>
             )}
-          </section>
+          </Card>
         );
       })}
     </div>

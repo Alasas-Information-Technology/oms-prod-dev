@@ -441,6 +441,7 @@ export function HRActivityCentre({
 
       <div
         key={`${activeView}-${route}`}
+        tabIndex={0}
         className={`${styles.tabContent} min-w-0 overflow-x-auto`}
       >
 

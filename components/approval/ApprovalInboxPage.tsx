@@ -340,7 +340,7 @@ function EngineQueue({ type }: { type: string }) {
                   className={cn(
                     "shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold sm:px-2",
                     isActive
-                      ? "bg-primary text-secondary-foreground dark:text-primary-foreground"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground",
                   )}
                 >
@@ -426,7 +426,7 @@ function EngineQueue({ type }: { type: string }) {
                   anchor: event.currentTarget,
                 })}
                 disabled={selectedItemsList.length === 0}
-                className="h-11 min-h-[44px] px-5 gap-2 text-xs font-semibold bg-primary hover:bg-primary-dark text-secondary-foreground dark:text-primary-foreground shadow-xs cursor-pointer"
+                className="h-11 min-h-[44px] px-5 gap-2 text-xs font-semibold bg-primary hover:bg-primary-dark text-primary-foreground shadow-xs cursor-pointer"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>Approve selected ({selectedTaskIds.length})</span>

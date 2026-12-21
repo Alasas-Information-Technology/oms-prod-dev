@@ -42,7 +42,7 @@ Read docs/VENDOR-MASTER-PROMPTS.md. Run VMU1, then VMU2, then VMX, each exactly 
 
 ## What to check yourself
 
-- **After VMB1's dry run:** the counts of vendors per resulting status. With no documents uploaded yet, expect all 31 to be "waiting for documents" (PENDING). Type "apply" to Antigravity.
+- **After VMB1's dry run:** expect 48 vendors APPROVED → SUSPENDED and 1 PENDING → PENDING (decision M8), and 3 vendors with 12 open invitations listed. If the counts match, type "apply" to Antigravity. From then on nobody can be picked in step 1 until a vendor's 5 mandatory documents are accepted; open invitations keep working.
 - **After VMU2:** open one vendor and upload its trade licence for it. Accept it with a reviewer login. The licence date on Details should fill itself and turn read-only. When every mandatory document is accepted, the header says "Accredited".
 - **Step 8:** each vendor needs one vendor administrator before it can manage its own users in the portal.
 - **Adding vendor users:** "Add user" offers two ways. **Send an invitation** emails the person, who sets their own password. **Add the user myself** lets you type a temporary password and share it yourself; they must change it at their first sign-in, within 72 hours. You can also set a new temporary password for anyone who's locked out.

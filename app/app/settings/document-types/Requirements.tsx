@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  createRequirement,
+  requirementImpact, createRequirement,
   getRequirementHistoryPage,
   getRequirementOptions,
   getRequirement,
@@ -151,6 +151,7 @@ export default function VendorDocumentSettingsPage({ scope }: { scope: Requireme
 
   // Add / Edit sheet
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [wasMandatory,rememberMandatory]=React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [form, setForm] = React.useState<FormState>(() => emptyForm());
   const [remindInput, setRemindInput] = React.useState("");
@@ -179,7 +180,7 @@ export default function VendorDocumentSettingsPage({ scope }: { scope: Requireme
   ]);
 
   const openCreate = (scope: RequirementScope = "COMPANY") => {
-    setEditingId(null);
+    rememberMandatory(false);setEditingId(null);
     setForm(emptyForm(scope));
     setRemindInput("");
     setSaveErr(null);
@@ -187,7 +188,7 @@ export default function VendorDocumentSettingsPage({ scope }: { scope: Requireme
   };
 
   const openEdit = (req: VendorDocumentRequirement) => {
-    setEditingId(req.requirementId);
+    rememberMandatory(req.mandatory);setEditingId(req.requirementId);
     setForm(fromRequirement(req));
     setRemindInput("");
     setSaveErr(null);
@@ -235,6 +236,10 @@ export default function VendorDocumentSettingsPage({ scope }: { scope: Requireme
     setSaving(true);
     setSaveErr(null);
     try {
+      if(form.scope==="COMPANY"&&form.mandatory&&!wasMandatory){
+        const impact=await requirementImpact(editingId??"new");
+        if(!impact || !window.confirm(impact))return;
+      }
       const isPerson = form.scope === "PERSON";
       const payload = {
         ...(editingId ? { rowVersion: form.rowVersion } : { code: form.code.trim(), scope: form.scope }),

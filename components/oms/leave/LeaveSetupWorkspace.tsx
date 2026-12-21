@@ -1654,7 +1654,7 @@ export function LeaveSetupWorkspace() {
                   className="w-72 space-y-4 rounded-xl p-4"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                       Filter Leave Types
                     </span>
                     {(statusFilter !== "ALL" ||
@@ -1872,7 +1872,7 @@ export function LeaveSetupWorkspace() {
                   className="w-72 space-y-4 rounded-xl p-4"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                       Filter Leave Config
                     </span>
                     {(planLeaveTypeFilter !== "ALL" ||
@@ -2127,7 +2127,7 @@ export function LeaveSetupWorkspace() {
                   <tr>
                     <td
                       colSpan={5}
-                      className="px-4 py-10 text-center text-slate-500"
+                      className="px-4 py-10 text-center text-muted-foreground"
                     >
                       No custom eligibility restrictions configured (all active employees are eligible by default).
                     </td>
@@ -2243,7 +2243,7 @@ export function LeaveSetupWorkspace() {
                   <tr>
                     <td
                       colSpan={5}
-                      className="px-4 py-10 text-center text-slate-500"
+                      className="px-4 py-10 text-center text-muted-foreground"
                     >
                       No custom public holidays added yet. Add a public holiday above to exclude it from working day calculations.
                     </td>
@@ -2349,7 +2349,7 @@ export function LeaveSetupWorkspace() {
 
               <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Past Dates:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2359,7 +2359,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Current Day:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2369,7 +2369,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Future Dates:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2379,7 +2379,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Same Start/End Date:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2389,7 +2389,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Hourly Tracking:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2399,7 +2399,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Supporting Document:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2839,7 +2839,7 @@ export function LeaveSetupWorkspace() {
 
               <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Half-Day Leave:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2849,7 +2849,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Non-Working Days:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2859,7 +2859,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Public Holidays:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">
@@ -2869,7 +2869,7 @@ export function LeaveSetupWorkspace() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     Supporting Document:
                   </span>{" "}
                   <span className="font-semibold text-slate-800">

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,7 +16,7 @@ import {
   RefreshCw,
   Search,
   Store,
-  UserPlus,
+
   UserX
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -32,19 +33,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { UserStatusBadge } from "@/components/users/UserStatusBadge";
 import {
-  useCreateVendorUser,
   useDeactivateVendorAll,
   useDeactivateVendorUser,
   useVendorUsers,
@@ -59,22 +50,11 @@ export default function VendorUsersPage() {
   const { can } = usePermission();
 
   const [searchTerm, setSearchTerm] = React.useState("");
-  const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [vendorToDeactivate, setVendorToDeactivate] = React.useState<{ vendorId: string; vendorName: string } | null>(null);
   const [userToDeactivate, setUserToDeactivate] = React.useState<VendorUserDto | null>(null);
 
-  // Form State
-  const [username, setUsername] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [firstName, setFirstName] = React.useState("");
-  const [lastName, setLastName] = React.useState("");
-  const [vendorId, setVendorId] = React.useState("");
-  const [jobTitle, setJobTitle] = React.useState("");
-  const [phoneNumber, setPhoneNumber] = React.useState("");
-
   // Queries & Mutations
   const { data: vendorUsers = [], isLoading, refetch, isFetching } = useVendorUsers();
-  const createMutation = useCreateVendorUser();
   const deactivateUserMutation = useDeactivateVendorUser();
   const deactivateVendorAllMutation = useDeactivateVendorAll();
 
@@ -112,38 +92,6 @@ export default function VendorUsersPage() {
     );
   }
 
-  const handleCreateVendorUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!username.trim() || !email.trim() || !firstName.trim() || !lastName.trim() || !vendorId.trim()) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
-
-    try {
-      await createMutation.mutateAsync({
-        username: username.trim().toLowerCase(),
-        email: email.trim().toLowerCase(),
-        vendorId: vendorId.trim(),
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        jobTitle: jobTitle.trim() || undefined,
-        phoneNumber: phoneNumber.trim() || undefined,
-      });
-
-      toast.success("Vendor user created successfully. Onboarding invitation issued.");
-      setIsCreateOpen(false);
-      setUsername("");
-      setEmail("");
-      setFirstName("");
-      setLastName("");
-      setVendorId("");
-      setJobTitle("");
-      setPhoneNumber("");
-    } catch (error) {
-      const err = error as { message?: string; response?: { data?: { message?: string } } };
-      toast.error(err?.response?.data?.message || err?.message || "Failed to create vendor user");
-    }
-  };
 
   const handleDeactivateSingle = (user: VendorUserDto) => {
     setUserToDeactivate(user);
@@ -153,7 +101,7 @@ export default function VendorUsersPage() {
     if (!userToDeactivate) return;
     try {
       await deactivateUserMutation.mutateAsync(userToDeactivate.userId);
-      toast.success(`Vendor user [${userToDeactivate.username}] deactivated.`);
+      toast.success(`Vendor user [${userToDeactivate.profile?.displayName}] deactivated.`);
       setUserToDeactivate(null);
     } catch (error) {
       const err = error as { message?: string; response?: { data?: { message?: string } } };
@@ -211,15 +159,7 @@ export default function VendorUsersPage() {
               <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
             </Button>
 
-            <div className="h-5 w-px bg-border/60 mx-1 hidden sm:block" />
 
-            <Button
-              onClick={() => setIsCreateOpen(true)}
-              className="gap-1.5 shadow-xs shrink-0"
-            >
-              <UserPlus className="size-4" />
-              <span className="hidden sm:inline">New Vendor User</span>
-            </Button>
           </div>
         </div>
       </div>
@@ -265,16 +205,14 @@ export default function VendorUsersPage() {
                     <TableCell className="pl-6 py-3.5">
                       <div>
                         <span className="font-semibold text-foreground text-sm">
-                          {user.profile?.displayName || user.username}
+                          {<bdi>{user.profile?.displayName}</bdi>}
                         </span>
-                        <div className="text-xs text-muted-foreground">
-                          @{user.username}
-                        </div>
+                        {user.vendorId && can("VENDOR_MANAGE") && <Link className="inline-flex min-h-11 items-center underline" href={"/app/vendors/"+encodeURIComponent(user.vendorId)+"?tab=users"}>Add vendor user</Link>}
                       </div>
                     </TableCell>
 
                     <TableCell className="px-4 py-3.5 text-xs text-muted-foreground">
-                      {user.email}
+                      <bdi>{user.email}</bdi>
                     </TableCell>
 
                     <TableCell className="px-4 py-3.5">
@@ -335,106 +273,6 @@ export default function VendorUsersPage() {
         </div>
       </div>
 
-      {/* Create Vendor User Dialog */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Store className="size-5 text-primary" />
-              Register Vendor User
-            </DialogTitle>
-            <DialogDescription>
-              Create an external vendor representative account. Passwordless invitation token is dispatched.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateVendorUser} className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="v-vendor-id">Vendor UUID / Reference *</Label>
-              <Input
-                id="v-vendor-id"
-                value={vendorId}
-                onChange={(e) => setVendorId(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="v-first-name">First Name *</Label>
-                <Input
-                  id="v-first-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="v-last-name">Last Name *</Label>
-                <Input
-                  id="v-last-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="v-username">Username *</Label>
-                <Input
-                  id="v-username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="v-email">Email Address *</Label>
-                <Input
-                  id="v-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="v-job-title">Job Title</Label>
-                <Input
-                  id="v-job-title"
-                  value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="v-phone">Phone Number</Label>
-                <Input
-                  id="v-phone"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Creating..." : "Create Vendor User"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* Cascading Deactivation Confirmation (Rule V10) */}
       <AlertDialog
@@ -475,7 +313,7 @@ export default function VendorUsersPage() {
               Turn off access for this vendor user?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to deactivate <strong>{userToDeactivate?.username}</strong> ({userToDeactivate?.vendorName})? They will immediately lose access to the vendor portal.
+              Are you sure you want to deactivate <strong>{userToDeactivate?.profile?.displayName}</strong> ({userToDeactivate?.vendorName})? They will immediately lose access to the vendor portal.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

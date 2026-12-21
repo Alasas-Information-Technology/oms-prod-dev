@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { getComplementaryColor } from "@/lib/utils/colors";
 import { DirhamPrice } from "dirham/react";
 import React, { useMemo } from "react";
+import { div } from "three/src/nodes/math/OperatorNode.js";
 
 export type LensType = "requisitions" | "budget" | "resources" | "salary";
 
@@ -65,62 +66,45 @@ export function RequestsKpiCard({
   const complementary = getComplementaryColor(color);
 
   return (
-    <MagicCard
-      gradientColor={`${color}35`}
-      gradientFrom={`${complementary}90`}
-      gradientTo={`${color}90`}
-      onClick={onClick}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      aria-pressed={onClick ? isActive : undefined}
-      onKeyDown={event => {
-        if (onClick && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onClick();
-        }
-      }}
-      className={cn(
-        "group relative flex flex-col justify-between text-left p-3 sm:p-4.5 rounded-lg border border-border/80 transition-all duration-200 min-h-[105px] w-full select-none",
-        "bg-card hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
-        isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary",
-        onClick && "cursor-pointer",
-        className
-      )}
-    >
+    <div className="w-full md:flex-1 border-secondary-light dark:border-border/80 border-r max-sm:even:border-r-0 sm:last:border-r-0 border-b nth-3:border-b-0 nth-4:border-b-0 sm:border-b-0">
       {/* Top Row: Title on Left, Tinted Icon Badge on Top-Right */}
-      <div className="flex items-start justify-between gap-2 w-full">
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground leading-snug">
-          {title}
-        </span>
+      <div className="flex items-start md:flex-col lg:flex-row md:items-stretch lg:items-center justify-between px-6 py-4 gap-2 lg:rounded-tl-2xl lg:rounded-bl-2xl m-0">
+        <div className="flex flex-col gap-1.5 md:order-2 lg:order-1">
+          <span className="text-accent-tint dark:text-muted-foreground block text-[8px] sm:text-[10px] lg:text-[11px] font-light uppercase tracking-wider leading-snug">
+            {title}
+          </span>
+          {/* Middle Row: Large Value */}
+          <span className="block text-xl sm:text-2xl md:text-3xl font-medium tracking-tight text-surface dark:text-foreground leading-none">
+            {isMoney ? (
+              <DirhamPrice amount={count as number} className="text-2xl xl:text-3xl" notation="compact" />
+            ) : (
+              <span className="flex gap-1 items-baseline text-2xl xl:text-3xl font-medium">
+                {count}
+                {caption && (
+                  <div className="truncate text-xs text-slate-300/80 dark:text-muted-foreground mt-auto">
+                    {caption}
+                  </div>
+                )}
+              </span>
+            )}
+          </span>
+          {/* Bottom Row: Caption */}
+
+        </div>
         <span
           className={cn(
-            "size-6 sm:size-8 rounded-md flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs",
-            iconBg,
-            iconColor
+            "size-8 lg:size-10 hidden xl:flex rounded-md items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs bg-secondary-light/40 dark:bg-primary/10 dark:ring-1 dark:ring-primary/20 md:order-1 lg:order-2",
+
           )}
         >
-          <Iconify icon={Icon} aria-hidden="true" className="size-3.5 sm:size-4.5" />
+          <Iconify icon={Icon} aria-hidden="true" className="size-5 lg:size-6 text-primary " />
         </span>
       </div>
 
-      {/* Middle Row: Large Value */}
-      <div className="mt-2.5 mb-1">
-        <h2 className="block text-3xl sm:text-4xl font-medium tracking-tight text-foreground leading-none">
-          {isMoney ? (
-            <DirhamPrice amount={count as number} className="text-3xl sm:text-4xl" notation="compact" />
-          ) : (
-            <span className="text-3xl sm:text-4xl font-medium">{count}</span>
-          )}
-        </h2>
-      </div>
 
-      {/* Bottom Row: Caption */}
-      {caption && (
-        <div className="truncate text-xs text-muted-foreground mt-auto">
-          {caption}
-        </div>
-      )}
-    </MagicCard>
+
+
+    </div>
   );
 }
 
@@ -164,7 +148,7 @@ export function RequestsKpiCards({
         title: "Requisitions",
         count: kpis.requisitions?.count ?? 0,
         caption: kpis.requisitions?.overBudget != null ? `${kpis.requisitions.overBudget} over budget` : undefined,
-        Icon: 'solar:layers-bold-duotone',
+        Icon: 'solar:layers-linear',
         color: "#2b7fff",
         iconColor: "text-blue-500 dark:text-blue-400",
         iconBg: "bg-blue-500/20",
@@ -174,7 +158,7 @@ export function RequestsKpiCards({
         title: "Budget consumed",
         count: formattedConsumed,
         caption: formattedAllocated > 0 ? `of ${formattedAllocated.toLocaleString()} requested` : undefined,
-        Icon: 'solar:check-circle-bold-duotone',
+        Icon: 'solar:wallet-linear',
         color: "#fb64b6",
         iconColor: "text-pink-600 dark:text-pink-400",
         iconBg: "bg-pink-500/20",
@@ -185,7 +169,7 @@ export function RequestsKpiCards({
         title: "Resources",
         count: kpis.resources?.requested ?? 0,
         caption: `${kpis.resources?.filled ?? 0} filled`,
-        Icon: 'solar:users-group-two-rounded-bold-duotone',
+        Icon: 'solar:users-group-two-rounded-linear',
         color: "#ffb900",
         iconColor: "text-amber-600 dark:text-amber-400",
         iconBg: "bg-amber-500/20",
@@ -195,7 +179,7 @@ export function RequestsKpiCards({
         title: "Average salary",
         count: formattedSalary,
         caption: "per month",
-        Icon: 'solar:banknote-bold-duotone',
+        Icon: 'solar:banknote-linear',
         color: "#00d492",
         iconColor: "text-emerald-600 dark:text-emerald-400",
         iconBg: "bg-emerald-500/20",
@@ -206,7 +190,7 @@ export function RequestsKpiCards({
 
   return (
     <section aria-label="Key Performance Indicators" className={className}>
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4 max-md:auto-cols-[minmax(9.5rem,43%)] max-md:grid-flow-col max-md:grid-cols-none max-md:snap-x max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pb-1 max-md:[&>*]:snap-start">
+      <div className="w-full  grid grid-cols-2 sm:grid-cols-4!  max-md:snap-x max-md:overflow-x-auto max-md:overscroll-x-contain">
         {cards.map((card) => {
           const isLensActive = lens === card.id;
           return (

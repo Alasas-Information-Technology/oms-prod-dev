@@ -41,9 +41,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import {
-  TabsButton,
-} from "@/components/shared/TabsButton";
+
 
 import {
   FindGradeDialog,
@@ -880,31 +878,19 @@ export function SalaryGradeWorkspace() {
                         "auto",
                     }}
                   >
-                    <TabsButton
-                      value={
-                        deploymentId
-                      }
-                      onValueChange={(
-                        value,
-                      ) => {
-                        setDeploymentId(
-                          value,
-                        );
-
-                        setStatus(
-                          "all",
-                        );
-
-                        if (
-                          panelOpen
-                        ) {
-                          closeDetailPanel();
-                        }
-                      }}
-                      tabs={
-                        deploymentTabs
-                      }
-                    />
+                    <div role="group" aria-label="Deployment model" className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+                      {deploymentTabs.map(({ value, label }) => (
+                        <button key={value} type="button" aria-pressed={deploymentId === value}
+                          className="min-h-11 rounded-md px-3 text-sm text-foreground aria-pressed:bg-card aria-pressed:font-semibold"
+                          onClick={() => {
+                            setDeploymentId(value);
+                            setStatus("all");
+                            if (panelOpen) closeDetailPanel();
+                          }}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

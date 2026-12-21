@@ -311,9 +311,10 @@ function PeopleListPageContent() {
                 size={40}
               />
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-foreground">
-                  {name}
-                </div>
+                <button type="button" className="block max-w-full truncate text-start text-sm font-semibold text-foreground underline-offset-4 hover:underline"
+                  onClick={event => { event.stopPropagation(); openUser(row); }}>
+                  <bdi>{name}</bdi>
+                </button>
                 <div className="mt-0.5 truncate text-xs text-muted-foreground">
                   {row.email}
                 </div>
@@ -496,7 +497,8 @@ function PeopleListPageContent() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground cursor-pointer"
+                    aria-label={`Actions for ${row.profile?.displayName || "user"}`}
+                    className="size-11 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <MoreHorizontal className="size-4" />
                   </Button>
@@ -960,7 +962,6 @@ function PeopleListPageContent() {
                 loading={isLoading}
                 selectedRowKey={selectedUserId}
                 compact
-                onRowClick={openUser}
                 emptyMessage="No internal users match the current criteria."
                 manualPagination
                 pageIndex={page - 1}

@@ -1,5 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableHeader, TableBody, TableRow, TableCell, TableHead } from "@/components/ui/table";
 import * as React from "react";
 import { AlertTriangle, Archive, CheckCircle2, Clock, GitCompare, History, RotateCcw, ShieldAlert, ShieldCheck, Undo2, X } from "lucide-react";
 
@@ -355,12 +360,12 @@ export function EmployeeHistoryTab({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* ARCHIVED BANNER WITH REINSTATE */}
       {archivedOn && (
         <div
           data-testid="archived-banner"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-300 bg-rose-50 p-5 shadow-sm"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-300 bg-rose-50 p-4 shadow-sm"
         >
           <div className="flex items-center gap-3">
             <Archive className="size-6 text-rose-600" />
@@ -376,14 +381,14 @@ export function EmployeeHistoryTab({
 
           {canArchiveOrReinstate && (
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 type="text"
                 placeholder="Reinstate reason..."
                 value={reinstateReason}
                 onChange={(e) => setReinstateReason(e.target.value)}
-                className="h-9 rounded-xl border border-rose-200 bg-white px-3 text-xs text-[#252d55] outline-none"
+                className="h-9 rounded-xl border border-rose-200 bg-card px-3 text-xs text-foreground outline-none"
               />
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 data-testid="reinstate-button"
                 onClick={handleReinstate}
@@ -392,7 +397,7 @@ export function EmployeeHistoryTab({
               >
                 <RotateCcw className="size-3.5" />
                 {submittingReinstate ? "Reinstating..." : "Reinstate"}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -408,82 +413,86 @@ export function EmployeeHistoryTab({
             <CheckCircle2 className="size-4 text-emerald-600" />
             <span>{actionSuccess}</span>
           </div>
-          <button
+          <Button variant="ghost" size="sm"
             type="button"
+            aria-label="Dismiss confirmation"
             onClick={() => setActionSuccess("")}
             className="text-emerald-700 hover:text-emerald-900"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
       )}
 
       {/* HEADER & CONTROLS */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-2">
         <div>
-          <h2 className="text-lg font-bold text-[#252d55]">
+          <h2 className="text-lg font-bold text-foreground">
             Audit History & Version Control
           </h2>
-          <p className="text-xs text-slate-500">
-            Immutable temporal log of all changes, versions, and system events.
+          <p className="text-xs text-muted-foreground">
+            Review changes, compare versions or browse by section.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* ARCHIVE TRIGGER (if not archived) */}
           {!archivedOn && canArchiveOrReinstate && (
-            <button
+            <Button variant="ghost" size="sm"
               type="button"
               data-testid="archive-employee-btn"
               onClick={() => setShowArchiveConfirm(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-card px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
             >
               <Archive className="size-3.5" />
               Archive Record
-            </button>
+            </Button>
           )}
 
           {/* SUBTABS */}
-          <div className="inline-flex rounded-xl bg-slate-100 p-1">
-            <button
+          <div className="inline-flex flex-wrap rounded-xl bg-muted p-1">
+            <Button variant="ghost" size="sm"
               type="button"
+              aria-pressed={subTab === "versions"}
               data-testid="tab-versions"
               onClick={() => setSubTab("versions")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 subTab === "versions"
-                  ? "bg-white text-[#252d55] shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-card text-primary shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <History className="size-3.5" />
               Versions
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost" size="sm"
               type="button"
+              aria-pressed={subTab === "timeline"}
               data-testid="tab-timeline"
               onClick={() => setSubTab("timeline")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 subTab === "timeline"
-                  ? "bg-white text-[#252d55] shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-card text-primary shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Clock className="size-3.5" />
               Section Timeline
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost" size="sm"
               type="button"
+              aria-pressed={subTab === "compare"}
               data-testid="tab-compare"
               onClick={() => setSubTab("compare")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 subTab === "compare"
-                  ? "bg-white text-[#252d55] shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-card text-primary shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <GitCompare className="size-3.5" />
               Compare Versions
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -498,47 +507,47 @@ export function EmployeeHistoryTab({
           )}
 
           {loadingVersions ? (
-            <p className="p-8 text-center text-xs text-slate-500">
+            <p className="p-8 text-center text-xs text-muted-foreground">
               Loading version history...
             </p>
           ) : versions.length === 0 ? (
-            <p className="p-8 text-center text-xs text-slate-400">
+            <p className="p-8 text-center text-xs text-muted-foreground">
               No version history records found.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-              <table
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
+              <Table scrollLabel="Employee versions"
                 data-testid="versions-table"
-                className="w-full text-left text-xs text-[#252d55]"
+                className="w-full text-left text-xs text-foreground"
               >
-                <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Version</th>
-                    <th className="px-4 py-3">Change Type</th>
-                    <th className="px-4 py-3">Effective Date</th>
-                    <th className="px-4 py-3">Recorded At</th>
-                    <th className="px-4 py-3">Actor / Reason</th>
-                    <th className="px-4 py-3">Integrity Badge</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+                <TableHeader className="border-b border-border bg-muted text-[11px] font-bold text-muted-foreground">
+                  <TableRow>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Version</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Change Type</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Effective Date</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Recorded At</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Actor / Reason</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Integrity Badge</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3 text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {versions.map((ver) => {
                     const isCurrent = ver.version === activeVersion;
                     const vCheck = verifications[ver.version];
                     const isVerifying = verifyingVersion === ver.version;
 
                     return (
-                      <tr
+                      <TableRow
                         key={ver.version}
                         data-testid={`version-row-${ver.version}`}
-                        className={`hover:bg-slate-50/70 transition-colors ${
+                        className={`hover:bg-muted/70 transition-colors ${
                           isCurrent ? "bg-blue-50/40" : ""
                         }`}
                       >
-                        <td className="px-4 py-3 font-bold">
+                        <TableCell className="whitespace-normal px-4 py-3 font-bold">
                           <span className="inline-flex items-center gap-2">
-                            <span className="font-mono text-xs text-[#252d55]">
+                            <span className="font-mono text-xs text-foreground">
                               v{ver.version}
                             </span>
                             {isCurrent && (
@@ -548,9 +557,9 @@ export function EmployeeHistoryTab({
                               </span>
                             )}
                           </span>
-                        </td>
+                        </TableCell>
 
-                        <td className="px-4 py-3">
+                        <TableCell className="whitespace-normal px-4 py-3">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                               ver.changeType === "ROLLBACK"
@@ -559,36 +568,36 @@ export function EmployeeHistoryTab({
                                   ? "bg-rose-100 text-rose-800"
                                   : ver.changeType === "REINSTATE"
                                     ? "bg-emerald-100 text-emerald-800"
-                                    : "bg-slate-100 text-slate-700"
+                                    : "bg-muted text-foreground"
                             }`}
                           >
                             {ver.changeType}
                           </span>
-                        </td>
+                        </TableCell>
 
-                        <td className="px-4 py-3 text-slate-600">
+                        <TableCell className="whitespace-normal px-4 py-3 text-muted-foreground">
                           {ver.effectiveFrom || "—"}
-                        </td>
+                        </TableCell>
 
-                        <td className="px-4 py-3 text-slate-500">
+                        <TableCell className="whitespace-normal px-4 py-3 text-muted-foreground">
                           {ver.recordedAt
                             ? new Date(ver.recordedAt).toLocaleString("en-GB")
                             : "—"}
-                        </td>
+                        </TableCell>
 
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-[#252d55]">
+                        <TableCell className="whitespace-normal px-4 py-3">
+                          <div className="font-medium text-foreground">
                             {ver.actor?.fullName || ver.actor?.userId || "System"}
                           </div>
                           {ver.reason && (
-                            <div className="text-[11px] text-slate-500 italic">
+                            <div className="text-[11px] text-muted-foreground italic">
                               "{ver.reason}"
                             </div>
                           )}
-                        </td>
+                        </TableCell>
 
                         {/* VERIFICATION BADGE */}
-                        <td className="px-4 py-3">
+                        <TableCell className="whitespace-normal px-4 py-3">
                           {vCheck ? (
                             vCheck.valid ? (
                               <span
@@ -608,24 +617,24 @@ export function EmployeeHistoryTab({
                               </span>
                             )
                           ) : (
-                            <button
+                            <Button variant="ghost" size="sm"
                               type="button"
                               data-testid={`verify-btn-${ver.version}`}
                               onClick={() => handleVerify(ver.version)}
                               disabled={isVerifying}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-blue-600"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-blue-600"
                             >
                               <ShieldCheck className="size-3.5" />
                               {isVerifying ? "Verifying..." : "Verify Hash"}
-                            </button>
+                            </Button>
                           )}
-                        </td>
+                        </TableCell>
 
                         {/* ACTIONS */}
-                        <td className="px-4 py-3 text-right">
+                        <TableCell className="whitespace-normal px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-2">
                             {ver.version < activeVersion && canRollback && (
-                              <button
+                              <Button variant="ghost" size="sm"
                                 type="button"
                                 data-testid={`rollback-btn-${ver.version}`}
                                 onClick={() => handleOpenRollback(ver.version)}
@@ -633,10 +642,10 @@ export function EmployeeHistoryTab({
                               >
                                 <Undo2 className="size-3" />
                                 Roll Back
-                              </button>
+                              </Button>
                             )}
 
-                            <button
+                            <Button variant="ghost" size="sm"
                               type="button"
                               onClick={() => {
                                 const targetVer = ver.version;
@@ -648,14 +657,14 @@ export function EmployeeHistoryTab({
                               className="text-[11px] font-medium text-blue-600 hover:underline"
                             >
                               Diff
-                            </button>
+                            </Button>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>
@@ -664,59 +673,60 @@ export function EmployeeHistoryTab({
       {/* 2. SECTION TIMELINE */}
       {subTab === "timeline" && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <label className="text-xs font-semibold text-slate-600">
-              Select Section:
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="employee-history-section" className="text-xs font-semibold text-muted-foreground">
+              Section
             </label>
-            <select
-              value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#252d55] outline-none"
-            >
-              {SECTIONS.map((sec) => (
-                <option key={sec.id} value={sec.id}>
-                  {sec.label}
-                </option>
-              ))}
-            </select>
+            <Select value={selectedSection} onValueChange={setSelectedSection}>
+              <SelectTrigger id="employee-history-section" className="h-9 min-w-0 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SECTIONS.map((sec) => (
+                  <SelectItem key={sec.id} value={sec.id}>
+                    {sec.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {loadingTimeline ? (
-            <p className="p-8 text-center text-xs text-slate-500">
+            <p className="p-8 text-center text-xs text-muted-foreground">
               Loading timeline for {selectedSection}...
             </p>
           ) : timeline.length === 0 ? (
-            <p className="p-8 text-center text-xs text-slate-400">
+            <p className="p-8 text-center text-xs text-muted-foreground">
               No historical changes recorded for this section.
             </p>
           ) : (
             <div
               data-testid="section-timeline"
-              className="relative space-y-4 border-l-2 border-slate-200 pl-6 ml-4"
+              className="relative space-y-4 border-l-2 border-border pl-6 ml-4"
             >
               {timeline.map((item, idx) => (
                 <div
                   key={`${item.version}-${idx}`}
                   data-testid="timeline-entry"
-                  className="relative space-y-1 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                  className="relative space-y-1 rounded-2xl border border-border bg-card p-4 shadow-sm"
                 >
                   <div className="absolute -left-[31px] top-4 size-3 rounded-full border-2 border-white bg-blue-600 shadow" />
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#252d55]">
+                    <span className="text-xs font-bold text-foreground">
                       Version {item.version} • {item.changeType}
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-muted-foreground">
                       Effective: {item.effectiveFrom}
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-muted-foreground">
                     By {item.actor?.fullName || item.actor?.userId || "System"} on{" "}
                     {new Date(item.recordedAt).toLocaleString("en-GB")}
                   </p>
 
                   {item.reason && (
-                    <p className="text-xs italic text-slate-500">
+                    <p className="text-xs italic text-muted-foreground">
                       Reason: "{item.reason}"
                     </p>
                   )}
@@ -725,7 +735,7 @@ export function EmployeeHistoryTab({
                     <summary className="cursor-pointer font-medium text-blue-600 hover:underline">
                       View Section Snapshot
                     </summary>
-                    <pre className="mt-2 max-h-48 overflow-auto rounded-xl bg-slate-50 p-3 text-[11px] text-slate-700">
+                    <pre className="mt-2 max-h-48 overflow-auto rounded-xl bg-muted p-3 text-[11px] text-foreground">
                       {JSON.stringify(item.snapshot, null, 2)}
                     </pre>
                   </details>
@@ -739,82 +749,84 @@ export function EmployeeHistoryTab({
       {/* 3. COMPARE TWO VERSIONS */}
       {subTab === "compare" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-semibold text-slate-600">
-                Version A:
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-muted p-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <label htmlFor="employee-history-version-a" className="shrink-0 text-xs font-semibold text-muted-foreground">
+                Version A
               </label>
-              <select
-                value={compareVersionA}
-                onChange={(e) => setCompareVersionA(Number(e.target.value))}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#252d55] outline-none"
-              >
-                {versions.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version} ({v.changeType})
-                  </option>
-                ))}
-              </select>
+              <Select value={String(compareVersionA)} onValueChange={value => setCompareVersionA(Number(value))}>
+                <SelectTrigger id="employee-history-version-a" className="h-9 min-w-0 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {versions.map((v) => (
+                    <SelectItem key={v.version} value={String(v.version)}>
+                      v{v.version} ({v.changeType})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <span className="text-xs font-bold text-slate-400">vs</span>
+            <span className="text-xs font-bold text-muted-foreground">vs</span>
 
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-semibold text-slate-600">
-                Version B:
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <label htmlFor="employee-history-version-b" className="shrink-0 text-xs font-semibold text-muted-foreground">
+                Version B
               </label>
-              <select
-                value={compareVersionB}
-                onChange={(e) => setCompareVersionB(Number(e.target.value))}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#252d55] outline-none"
-              >
-                <option value={0}>v0 (Initial / Empty)</option>
-                {versions.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version} ({v.changeType})
-                  </option>
-                ))}
-              </select>
+              <Select value={String(compareVersionB)} onValueChange={value => setCompareVersionB(Number(value))}>
+                <SelectTrigger id="employee-history-version-b" className="h-9 min-w-0 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">v0 (Initial / Empty)</SelectItem>
+                  {versions.map((v) => (
+                    <SelectItem key={v.version} value={String(v.version)}>
+                      v{v.version} ({v.changeType})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           {loadingDiff ? (
-            <p className="p-8 text-center text-xs text-slate-500">
+            <p className="p-8 text-center text-xs text-muted-foreground">
               Computing diff between v{compareVersionA} and v{compareVersionB}...
             </p>
           ) : diffChanges.length === 0 ? (
-            <p className="p-8 text-center text-xs text-slate-400">
+            <p className="p-8 text-center text-xs text-muted-foreground">
               No differences detected between v{compareVersionA} and v{compareVersionB}.
             </p>
           ) : (
             <div
               data-testid="version-diff-table"
-              className="overflow-x-auto rounded-2xl border border-slate-200 bg-white"
+              className="overflow-hidden rounded-2xl border border-border bg-card"
             >
-              <table className="w-full text-left text-xs text-[#252d55]">
-                <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Section</th>
-                    <th className="px-4 py-3">Field / Item</th>
-                    <th className="px-4 py-3">Change Type</th>
-                    <th className="px-4 py-3">Previous (v{compareVersionB})</th>
-                    <th className="px-4 py-3">Selected (v{compareVersionA})</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table scrollLabel="Version differences" className="w-full text-left text-xs text-foreground">
+                <TableHeader className="border-b border-border bg-muted text-[11px] font-bold text-muted-foreground">
+                  <TableRow>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Section</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Field / Item</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Change Type</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Previous (v{compareVersionB})</TableHead>
+                    <TableHead className="normal-case tracking-normal whitespace-normal px-4 py-3">Selected (v{compareVersionA})</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {diffChanges.map((change, idx) => (
-                    <tr
+                    <TableRow
                       key={idx}
                       data-testid="diff-row"
-                      className="hover:bg-slate-50 transition-colors"
+                      className="hover:bg-muted transition-colors"
                     >
-                      <td className="px-4 py-3 font-semibold">
+                      <TableCell className="whitespace-normal px-4 py-3 font-semibold">
                         {change.section}
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3 text-foreground">
                         {change.field || change.itemKey || "—"}
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3">
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                             change.type === "added"
@@ -826,17 +838,17 @@ export function EmployeeHistoryTab({
                         >
                           {change.type}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3 font-mono text-[11px] text-muted-foreground">
                         {formatDiffValue(change.old)}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-800">
+                      </TableCell>
+                      <TableCell className="whitespace-normal px-4 py-3 font-mono text-[11px] text-foreground">
                         {formatDiffValue(change.new)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>
@@ -849,24 +861,24 @@ export function EmployeeHistoryTab({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="touch-sheet overflow-y-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="touch-sheet overflow-y-auto w-full max-w-xl rounded-2xl border border-border bg-card p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <Undo2 className="size-5 text-amber-600" />
-                <h3 className="text-base font-bold text-[#252d55]">
+                <h3 className="text-base font-bold text-foreground">
                   Roll Back to Version {rollbackTarget}
                 </h3>
               </div>
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 onClick={() => {
                   setRollbackTarget(null);
                   setRollbackPreview(null);
                 }}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-muted-foreground hover:text-muted-foreground"
               >
                 <X className="size-5" />
-              </button>
+              </Button>
             </div>
 
             {rollbackError && (
@@ -879,12 +891,12 @@ export function EmployeeHistoryTab({
             )}
 
             {loadingRollbackPreview ? (
-              <p className="p-6 text-center text-xs text-slate-500">
+              <p className="p-6 text-center text-xs text-muted-foreground">
                 Loading rollback preview...
               </p>
             ) : (
               <div className="space-y-4">
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-muted-foreground">
                   Rolling back to <strong>v{rollbackTarget}</strong> will restore the employee's state to match that version. A new version record of type <code>ROLLBACK</code> will be created.
                 </p>
 
@@ -906,13 +918,13 @@ export function EmployeeHistoryTab({
 
                 {/* DIFF SUMMARY */}
                 {rollbackPreview?.diff && rollbackPreview.diff.length > 0 && (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 max-h-40 overflow-auto">
-                    <p className="text-xs font-bold text-slate-700 mb-2">
+                  <div className="rounded-xl border border-border bg-muted p-3 max-h-40 overflow-auto">
+                    <p className="text-xs font-bold text-foreground mb-2">
                       {rollbackPreview.diff.length} changes will be reverted:
                     </p>
                     <div className="space-y-1 text-[11px]">
                       {rollbackPreview.diff.map((d, i) => (
-                        <div key={i} className="text-slate-600">
+                        <div key={i} className="text-muted-foreground">
                           • {d.section}.{d.field || d.itemKey}: {d.type}
                         </div>
                       ))}
@@ -922,32 +934,32 @@ export function EmployeeHistoryTab({
 
                 {/* REASON INPUT */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-foreground mb-1">
                     Rollback Reason (Required) <span className="text-rose-500">*</span>
                   </label>
-                  <textarea
+                  <Textarea
                     data-testid="rollback-reason-input"
                     value={rollbackReason}
                     onChange={(e) => setRollbackReason(e.target.value)}
                     placeholder="Describe why this rollback is necessary..."
                     rows={3}
-                    className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-[#252d55] outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+                    className="w-full rounded-xl border border-border bg-card p-3 text-xs text-foreground outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
                   />
                 </div>
 
                 {/* MODAL ACTIONS */}
-                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                  <button
+                <div className="flex justify-end gap-2 pt-2 border-t border-border">
+                  <Button variant="ghost" size="sm"
                     type="button"
                     onClick={() => {
                       setRollbackTarget(null);
                       setRollbackPreview(null);
                     }}
-                    className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted"
                   >
                     Cancel
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="ghost" size="sm"
                     type="button"
                     data-testid="confirm-rollback-btn"
                     onClick={handleExecuteRollback}
@@ -956,7 +968,7 @@ export function EmployeeHistoryTab({
                   >
                     <Undo2 className="size-3.5" />
                     {submittingRollback ? "Rolling back..." : "Confirm Rollback"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -971,49 +983,49 @@ export function EmployeeHistoryTab({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="touch-sheet overflow-y-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="touch-sheet overflow-y-auto w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <Archive className="size-5 text-rose-600" />
                 <h3 className="text-base font-bold text-rose-900">
                   Archive Employee
                 </h3>
               </div>
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 onClick={() => setShowArchiveConfirm(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-muted-foreground hover:text-muted-foreground"
               >
                 <X className="size-5" />
-              </button>
+              </Button>
             </div>
 
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-muted-foreground">
               Archiving hides the employee from active directories and ends all open temporal records. The record is preserved in history and can be reinstated later.
             </p>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1">
                 Archive Reason
               </label>
-              <textarea
+              <Textarea
                 value={archiveReason}
                 onChange={(e) => setArchiveReason(e.target.value)}
                 placeholder="Reason for archiving (e.g. employee left company)..."
                 rows={2}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-[#252d55] outline-none"
+                className="w-full rounded-xl border border-border bg-card p-2.5 text-xs text-foreground outline-none"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
+            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+              <Button variant="ghost" size="sm"
                 type="button"
                 onClick={() => setShowArchiveConfirm(false)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost" size="sm"
                 type="button"
                 data-testid="confirm-archive-btn"
                 onClick={handleArchive}
@@ -1022,7 +1034,7 @@ export function EmployeeHistoryTab({
               >
                 <Archive className="size-3.5" />
                 {submittingArchive ? "Archiving..." : "Archive Record"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

@@ -126,6 +126,7 @@ vi.mock('@/lib/api/employees', async () => {
 let mockProfileData: EmployeeProfile | null = null;
 let mockOverviewData: EmployeeOverviewResponse | null = null;
 let mockProfileLoading = false;
+let mockVersionMissing = false;
 let mockProfileError: string | null = null;
 const mockReloadProfile = vi.fn();
 const mockReloadOverview = vi.fn();
@@ -135,6 +136,7 @@ vi.mock('../use-employee-detail', () => ({
     profile: mockProfileData,
     loading: mockProfileLoading,
     error: mockProfileError,
+    versionMissing: mockVersionMissing,
     reload: mockReloadProfile,
   }),
   useEmployeeOverview: () => ({
@@ -167,11 +169,9 @@ const sampleProfile: EmployeeProfile = {
       workLocation: 'Dubai',
     },
     lists: {},
-    reviewed: {},
+    reviewed: [],
   },
-  sections: {
-    personal: { completed: true, total: 2, completedCount: 2, missing: [] },
-  },
+  sections: [{ id: 'personal', complete: true, status: 'complete', missing: [] }],
   documents: [],
   version: 4,
 };
@@ -216,19 +216,15 @@ const sampleOverview: EmployeeOverviewResponse = {
   approvalRoute: {
     status: 'OK',
     data: {
-      processKey: 'LEAVE',
-      processLabel: 'Leave Approval',
-      scopeLabel: 'Leave requests',
       routes: [
         {
-          id: 'route-1',
-          processKey: 'LEAVE',
           processLabel: 'Leave Approval',
           scopeLabel: 'Leave requests',
           steps: [
             {
               order: 1,
               roleLabel: 'Line Manager',
+              note: null,
               conditionText: 'Standard approval',
               state: 'RESOLVED',
               approver: {
@@ -251,7 +247,7 @@ const sampleOverview: EmployeeOverviewResponse = {
     status: 'OK',
     data: {
       balances: [
-        { planId: 'p1', planName: 'Annual Leave', entitled: 30, used: 10, pending: 2, available: 18, unit: 'days' },
+        { planName: 'Annual Leave', entitled: 30, used: 10, pending: 2, available: 18, unit: 'days' },
       ],
       upcoming: [],
     },
@@ -291,6 +287,7 @@ describe('DV7: Versions, View As-Of, Scheduled Changes, and Archive', () => {
     mockOverviewData = { ...sampleOverview };
     mockProfileLoading = false;
     mockProfileError = null;
+    mockVersionMissing = false;
   });
 
   // TASK 1: Version Button Menu
@@ -611,8 +608,20 @@ describe('DV7: Versions, View As-Of, Scheduled Changes, and Archive', () => {
 
   // TASK 5: Deep Links & Unknown Version
   describe('TASK 5 — Deep Links & Unknown Version Error', () => {
+    it('offers a retry without claiming the version is missing on a network error', () => {
+      mockSearchParams = new URLSearchParams('asOfVersion=2');
+      mockProfileData = null;
+      mockProfileError = 'Network unavailable';
+      render(<EmployeeDetailShell id="example" />);
+      expect(screen.queryByTestId('version-not-found-alert')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(mockReloadProfile).toHaveBeenCalled();
+      expect(mockReloadOverview).toHaveBeenCalled();
+    });
+
     it('displays dedicated "Version N not found" alert when ?asOfVersion=999 does not exist', () => {
       mockSearchParams = new URLSearchParams('asOfVersion=999');
+      mockVersionMissing = true;
       mockProfileError = 'Employee profile version 999 was not found.';
       mockProfileData = null;
 

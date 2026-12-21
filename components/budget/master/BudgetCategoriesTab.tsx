@@ -157,9 +157,9 @@ export function BudgetCategoriesTab({
       } else {
         setCategories(FALLBACK_CATEGORIES);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Failed to load budget categories from API:", err);
-      toast.error(err?.message || "Failed to load categories from API. Using local cache.");
+      toast.error((err instanceof Error && err.message) || "Failed to load categories from API. Using local cache.");
       setCategories((prev) => (prev.length > 0 ? prev : FALLBACK_CATEGORIES));
     } finally {
       setIsLoading(false);
@@ -168,12 +168,19 @@ export function BudgetCategoriesTab({
   }, []);
 
   React.useEffect(() => {
-    loadCategories();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void loadCategories();
+    });
+    return () => { cancelled = true; };
   }, [loadCategories]);
 
-  React.useEffect(() => {
+  const [previousSearch, setPreviousSearch] = React.useState(search);
+  if (previousSearch !== search) {
+    setPreviousSearch(search);
     setPage(1);
-  }, [search]);
+  }
 
   // Filtered list
   const filteredList = React.useMemo(() => {
@@ -218,9 +225,9 @@ export function BudgetCategoriesTab({
       setIsDeleteDialogOpen(false);
       setDeletingCategory(null);
       await loadCategories(true);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Delete failed:", err);
-      toast.error(err?.message || "Failed to delete category.");
+      toast.error((err instanceof Error && err.message) || "Failed to delete category.");
     } finally {
       setIsDeleting(false);
     }
@@ -441,6 +448,7 @@ export function BudgetCategoriesTab({
             <div className="flex items-center gap-1.5">
               <span>Rows:</span>
               <select
+                aria-label="Rows per page"
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));

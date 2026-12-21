@@ -218,6 +218,9 @@ for (let i = localStorage.length - 1; i >= 0; i--) {
            * oms_device_id
            */
   
+          if (response.data.mustChangePassword) {
+            throw Object.assign(new Error("Password change required"), { code: "PASSWORD_CHANGE_REQUIRED" });
+          }
           const session =
             await getAuthSession();
   
@@ -229,7 +232,7 @@ for (let i = localStorage.length - 1; i >= 0; i--) {
           if (!isAxiosError(error)) throw error;
           const data = error.response?.data;
           const code = data?.code ?? data?.error?.code;
-          if (code === "CONFIRM_REVOKE_OLDEST") {
+          if (["CONFIRM_REVOKE_OLDEST", "TEMPORARY_PASSWORD_EXPIRED", "PASSWORD_CHANGE_REQUIRED"].includes(code)) {
             throw Object.assign(new Error(code), { code });
           }
           throw new Error(data?.message || data?.error?.message || "Login failed");

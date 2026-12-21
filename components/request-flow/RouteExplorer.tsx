@@ -3,7 +3,7 @@
 import { usePermission } from "@/hooks/usePermission";
 import Link from 'next/link';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
-import { ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
+import { CircleHelp, ArrowLeft, ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
 
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,12 @@ export function RoutesPanel() {
       window.history.replaceState(window.history.state, '', url);
     }
   }}>
-    <SheetTrigger asChild><Button type="button" variant="outline" className="min-h-11">How the 7 routes work</Button></SheetTrigger>
+    <SheetTrigger asChild>
+      <Button type="button" variant="ghost" size="sm" title="How the 7 routes work" className="bg-transparent text-muted-foreground max-md:size-11 max-md:p-0">
+        <CircleHelp aria-hidden="true" />
+        <span className="max-md:sr-only">How the 7 routes work</span>
+      </Button>
+    </SheetTrigger>
     <SheetContent aria-describedby={undefined} className="w-full overflow-y-auto sm:max-w-4xl">
       <SheetTitle className="sr-only">How the 7 routes work</SheetTitle>
       <RouteExplorer />
@@ -37,6 +42,13 @@ function RouteExplorer() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
+          <Link
+            href="/app/requests"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to requests</span>
+          </Link>
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-primary" />
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">

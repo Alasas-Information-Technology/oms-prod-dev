@@ -75,7 +75,11 @@ export function LoginForm({
       window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
     } catch (error) {
       const err = error as { code?: string; message?: string } | null;
-      if (err?.code === "CONFIRM_REVOKE_OLDEST" || err?.message === "CONFIRM_REVOKE_OLDEST") {
+      if (err?.code === "PASSWORD_CHANGE_REQUIRED") {
+        window.location.replace("/choose-password");
+      } else if (err?.code === "TEMPORARY_PASSWORD_EXPIRED") {
+        setError("Your temporary password has expired. Ask DIEZ for a new one.");
+      } else if (err?.code === "CONFIRM_REVOKE_OLDEST" || err?.message === "CONFIRM_REVOKE_OLDEST") {
         setShowRevokeConfirm(true);
       } else {
         setError("Invalid work email or password. Please check your credentials.");
@@ -91,8 +95,11 @@ export function LoginForm({
       const session = await login(sanitizedUsername, form.getValues().Password, true);
       setShowRevokeConfirm(false);
       window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
-    } catch {
+    } catch (error) {
       setShowRevokeConfirm(false);
+      const code = (error as {code?:string})?.code;
+      if (code === "PASSWORD_CHANGE_REQUIRED") return window.location.replace("/choose-password");
+      if (code === "TEMPORARY_PASSWORD_EXPIRED") return setError("Your temporary password has expired. Ask DIEZ for a new one.");
       setError("Invalid work email or password. Please check your credentials.");
     } finally {
       setIsRevoking(false);

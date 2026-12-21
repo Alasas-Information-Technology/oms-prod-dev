@@ -77,14 +77,16 @@ export function EfficiencyCard({
     <section
       aria-labelledby="efficiency-card-title"
       className={cn(
-        'flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs',
+        'flex flex-col rounded-2xl border border-dashed border-border/90 bg-muted/20 p-5',
         className
       )}
       data-testid="efficiency-card"
     >
-      <div className="flex items-center justify-between border-b border-border/50 pb-3">
-        <div className="flex items-center gap-2">
-          <Gauge className="size-4 text-primary shrink-0" aria-hidden="true" />
+      <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-dark dark:bg-accent/20 dark:text-accent">
+            <Gauge className="size-4" aria-hidden="true" />
+          </span>
           <h3
             id="efficiency-card-title"
             className="text-sm font-bold tracking-tight text-foreground"
@@ -93,12 +95,12 @@ export function EfficiencyCard({
           </h3>
           {isAsOf && <TodayTag />}
         </div>
-        <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+        <Badge variant="outline" className="border-border bg-card text-[11px] font-medium text-muted-foreground">
           Not connected
         </Badge>
       </div>
 
-      <div className="mt-4 flex items-start gap-2.5 text-sm text-muted-foreground">
+      <div className="mt-3.5 flex items-start gap-2.5 text-sm text-muted-foreground">
         <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
         <p className="leading-relaxed">
           {envelope.reason ||

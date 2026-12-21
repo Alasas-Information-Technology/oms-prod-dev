@@ -206,10 +206,10 @@ export function OrganizationCard({
     return (
       <div
         className={cn(
-          'group relative flex items-center justify-between gap-3 rounded-xl border p-2.5 text-xs transition-all',
+          'group relative flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-xs transition-colors',
           isSelf
-            ? 'border-primary bg-primary/5 ring-1 ring-primary/40 shadow-2xs'
-            : 'border-border/70 bg-card hover:border-border hover:bg-muted/20'
+            ? 'bg-primary/10'
+            : 'hover:bg-muted/50'
         )}
         aria-current={isSelf ? 'true' : undefined}
       >
@@ -261,7 +261,7 @@ export function OrganizationCard({
           {badgeText && (
             <Badge
               variant={isSelf ? 'default' : 'secondary'}
-              className="px-1.5 py-0 text-[10px] font-semibold tracking-wide"
+              className="px-1.5 py-0 text-[11px] font-semibold tracking-wide"
             >
               {badgeText}
             </Badge>
@@ -269,7 +269,7 @@ export function OrganizationCard({
           {person.isOutsourced && (
             <Badge
               variant="outline"
-              className="px-1.5 py-0 text-[10px] text-muted-foreground"
+              className="px-1.5 py-0 text-[11px] text-muted-foreground"
             >
               {person.vendorName || 'Outsourced'}
             </Badge>
@@ -283,15 +283,18 @@ export function OrganizationCard({
     <section
       aria-labelledby="org-card-title"
       className={cn(
-        'flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs',
+        'flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card p-5',
         className
       )}
       data-testid="organization-card"
     >
-      {/* Header with Title and Unit Path */}
-      <div className="border-b border-border/50 pb-3 space-y-2">
+      {/* Header */}
+      <div className="border-b border-border/50 pb-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary dark:bg-secondary-light/15 dark:text-secondary-light">
+              <Building2 className="size-4" aria-hidden="true" />
+            </span>
             <h3
               id="org-card-title"
               className="text-sm font-bold tracking-tight text-foreground"
@@ -301,45 +304,29 @@ export function OrganizationCard({
             {isAsOf && <TodayTag />}
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              ref={fullChartButtonRef}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleOpenSelfChart}
-              className="h-8 min-h-[32px] px-2 text-xs font-semibold gap-1 inline-flex items-center"
-              aria-label="Full chart"
-            >
-              <Maximize2 className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Full chart</span>
-            </Button>
-          </div>
+          <Button
+            ref={fullChartButtonRef}
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleOpenSelfChart}
+            className="h-8 min-h-[32px] px-2.5 text-xs font-semibold gap-1.5 inline-flex items-center rounded-lg"
+            aria-label="Full chart"
+          >
+            <Maximize2 className="size-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Full chart</span>
+          </Button>
         </div>
 
-        {/* Org Unit Path */}
-        {path.length > 0 && (
-          <nav
-            aria-label="Organization unit path"
-            className="flex items-center gap-1 text-[11px] text-muted-foreground flex-wrap"
-          >
-            <Building2 className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-            {path.map((item, idx) => (
-              <React.Fragment key={item.id || idx}>
-                {idx > 0 && <span className="text-muted-foreground mx-0.5">›</span>}
-                <span className={idx === path.length - 1 ? 'font-semibold text-foreground' : ''}>
-                  {item.name}
-                </span>
-              </React.Fragment>
-            ))}
-          </nav>
-        )}
-
         {/* TASK 2: Find a Person Combobox */}
-        <div ref={searchContainerRef} className="relative pt-1">
+        <div ref={searchContainerRef} className="relative">
+          <label htmlFor="org-directory-search" className="sr-only">
+            Find a person in directory
+          </label>
           <div className="relative">
-            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" aria-hidden="true" />
             <input
+              id="org-directory-search"
               type="text"
               role="combobox"
               aria-autocomplete="list"
@@ -352,7 +339,7 @@ export function OrganizationCard({
                 setSearchOpen(true);
               }}
               onFocus={() => setSearchOpen(true)}
-              className="h-8 w-full rounded-lg border border-border/70 bg-muted/30 ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground outline-hidden focus:border-primary focus:ring-1 focus:ring-primary/40 transition-colors"
+              className="h-9 w-full rounded-xl border border-border/80 bg-muted/35 ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 transition-colors"
             />
             {searchLoading && (
               <Loader2 className="absolute end-2.5 top-1/2 -translate-y-1/2 size-3.5 animate-spin text-muted-foreground" />
@@ -363,7 +350,7 @@ export function OrganizationCard({
           {searchOpen && searchQuery.trim().length >= 2 && (
             <div
               role="listbox"
-              className="absolute start-0 end-0 top-full mt-1 z-30 max-h-56 overflow-auto rounded-xl border border-border/80 bg-popover p-1 shadow-lg text-xs"
+              className="absolute start-0 end-0 top-full mt-1 z-30 max-h-56 overflow-auto rounded-xl border border-border bg-popover p-1 shadow-lg text-xs"
             >
               {searchResults.length === 0 && !searchLoading ? (
                 <div className="py-2.5 px-3 text-center text-muted-foreground">
@@ -386,7 +373,7 @@ export function OrganizationCard({
                       )}
                     </div>
                     {item.department && (
-                      <span className="text-[10px] text-muted-foreground shrink-0 ms-2">
+                      <span className="text-[11px] text-muted-foreground shrink-0 ms-2">
                         {item.department}
                       </span>
                     )}
@@ -398,115 +385,178 @@ export function OrganizationCard({
         </div>
       </div>
 
-      {/* TASK 1: CSS-only tree with logical offsets */}
-      <ol
-        aria-label="Reporting hierarchy"
-        className="mt-4 space-y-1 text-xs"
-      >
-        {/* LEVEL 1: Manager Node */}
-        {manager ? (
-          <li className="relative">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1 block">
-              Reporting Manager
-            </span>
-            {renderPersonNode(manager)}
+      {/* PRIORITY 1: Organization Unit Hierarchy */}
+      {path.length > 0 && (
+        <div className="mt-4 rounded-xl border border-secondary/20 bg-secondary/5 dark:border-secondary-light/20 dark:bg-secondary-light/8 p-3.5">
+          <p className="text-[11px] uppercase tracking-wider font-semibold text-secondary dark:text-secondary-light mb-2.5">
+            Organization structure
+          </p>
+          <nav aria-label="Organization unit path">
+            <ol className="space-y-1.5 text-xs">
+              {path.map((item, idx) => {
+                const isCurrentUnit = idx === path.length - 1;
+                return (
+                  <li
+                    key={item.id || idx}
+                    className="relative flex items-center gap-2"
+                    style={{ paddingInlineStart: `${idx * 16}px` }}
+                  >
+                    {idx > 0 && (
+                      <span
+                        className="h-3.5 w-3 -mt-2 shrink-0 rounded-bl-md border-b border-s border-secondary/35 dark:border-secondary-light/40"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span
+                      className={cn(
+                        'size-2 shrink-0 rounded-full',
+                        isCurrentUnit
+                          ? 'bg-primary ring-4 ring-primary/20'
+                          : 'bg-secondary/45 dark:bg-secondary-light/55'
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className={cn(
+                        'min-w-0 truncate',
+                        isCurrentUnit
+                          ? 'font-bold text-foreground'
+                          : 'font-medium text-muted-foreground'
+                      )}
+                    >
+                      {item.name}
+                    </span>
+                    {isCurrentUnit && (
+                      <Badge
+                        variant="outline"
+                        className="ms-auto shrink-0 border-primary/35 bg-primary/12 px-1.5 py-0 text-[11px] font-semibold text-primary-dark dark:text-primary"
+                      >
+                        Current unit
+                      </Badge>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </div>
+      )}
 
-            {/* Vertical connector stem to self */}
+      {/* PRIORITY 2: Reporting Line Hierarchy */}
+      <div className="mt-4">
+        <p className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">
+          Reporting line
+        </p>
+
+        <ol
+          aria-label="Reporting hierarchy"
+          className="space-y-1 text-xs"
+        >
+          {/* LEVEL 1: Manager Node */}
+          {manager ? (
+            <li className="relative">
+              <span className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+                Reporting Manager
+              </span>
+              {renderPersonNode(manager)}
+
+              {/* Vertical connector stem to self */}
+              <div
+                className="ms-5 h-4 w-px bg-secondary/30 dark:bg-secondary-light/35 my-0.5"
+                aria-hidden="true"
+              />
+            </li>
+          ) : (
+            <li className="mb-2">
+              <div className="flex items-center justify-between rounded-xl border border-dashed border-amber-500/40 bg-amber-500/8 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                <span className="font-medium">No reporting manager</span>
+                {canEdit && !isAsOf && (
+                  <Link
+                    scroll={false} href={employeeFixLink(employeeId, 'reportingManager')}
+                    className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2 hover:text-amber-950 p-1 -m-1"
+                  >
+                    <UserPlus className="size-3" aria-hidden="true" />
+                    Assign
+                  </Link>
+                )}
+              </div>
+            </li>
+          )}
+
+          {/* LEVEL 2: This Employee (Highlighted) */}
+          <li className="relative">
+            {renderPersonNode(self, true, 'This employee')}
+
+            {/* Peers block if peers exist */}
+            {peers && (peers.total > 0 || peers.items.length > 0) && (
+              <div className="ms-4 ps-3 border-s border-primary/35 mt-2 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span className="font-semibold text-muted-foreground">
+                    Peers ({peers.total})
+                  </span>
+                  {peers.total > 2 && (
+                    <button
+                      type="button"
+                      onClick={handleOpenSelfChart}
+                      className="font-semibold text-primary-dark dark:text-primary hover:underline"
+                    >
+                      +{peers.total - 2} more peers
+                    </button>
+                  )}
+                </div>
+
+                {/* Show up to 2 peers inline */}
+                <div className="space-y-1">
+                  {peers.items.slice(0, 2).map((peer) => (
+                    <div key={peer.employeeId}>
+                      {renderPersonNode(peer)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Vertical connector stem to direct reports */}
             <div
-              className="ms-5 h-4 w-px bg-border/80 my-0.5"
+              className="ms-5 h-4 w-px bg-secondary/30 dark:bg-secondary-light/35 my-0.5"
               aria-hidden="true"
             />
           </li>
-        ) : (
-          <li className="mb-2">
-            <div className="flex items-center justify-between rounded-xl border border-dashed border-amber-300 bg-amber-50/50 dark:border-amber-900/60 dark:bg-amber-950/20 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
-              <span className="font-medium">No reporting manager</span>
-              {canEdit && !isAsOf && (
-                <Link
-                  scroll={false} href={employeeFixLink(employeeId, 'reportingManager')}
-                  className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2 hover:text-amber-950 p-1 -m-1"
+
+          {/* LEVEL 3: Direct Reports */}
+          <li className="relative">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground mb-1">
+              <span>Direct Reports ({directReports.total})</span>
+              {directReports.total > 4 && (
+                <button
+                  type="button"
+                  onClick={handleOpenSelfChart}
+                  className="font-semibold text-primary-dark dark:text-primary hover:underline text-[11px]"
                 >
-                  <UserPlus className="size-3" aria-hidden="true" />
-                  Assign
-                </Link>
+                  +{directReports.total - 4} more
+                </button>
               )}
             </div>
-          </li>
-        )}
 
-        {/* LEVEL 2: This Employee (Highlighted) */}
-        <li className="relative">
-          {renderPersonNode(self, true, 'This employee')}
-
-          {/* Peers block if peers exist */}
-          {peers && (peers.total > 0 || peers.items.length > 0) && (
-            <div className="ms-4 ps-3 border-s border-border/70 mt-2 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span className="font-semibold text-muted-foreground">
-                  Peers ({peers.total})
-                </span>
-                {peers.total > 2 && (
-                  <button
-                    type="button"
-                    onClick={handleOpenSelfChart}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    +{peers.total - 2} more peers
-                  </button>
-                )}
-              </div>
-
-              {/* Show up to 2 peers inline */}
+            {directReports.total === 0 || directReports.items.length === 0 ? (
+              <p
+                className="rounded-lg border border-dashed border-border/70 px-3 py-2 text-xs text-muted-foreground"
+                data-testid="no-direct-reports"
+              >
+                No direct reports
+              </p>
+            ) : (
               <div className="space-y-1">
-                {peers.items.slice(0, 2).map((peer) => (
-                  <div key={peer.employeeId}>
-                    {renderPersonNode(peer)}
+                {directReports.items.slice(0, 4).map((report) => (
+                  <div key={report.employeeId}>
+                    {renderPersonNode(report)}
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-
-          {/* Vertical connector stem to direct reports */}
-          <div
-            className="ms-5 h-4 w-px bg-border/80 my-0.5"
-            aria-hidden="true"
-          />
-        </li>
-
-        {/* LEVEL 3: Direct Reports */}
-        <li className="relative">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">
-            <span>Direct Reports ({directReports.total})</span>
-            {directReports.total > 4 && (
-              <button
-                type="button"
-                onClick={handleOpenSelfChart}
-                className="lowercase first-letter:uppercase font-medium text-primary hover:underline text-[11px]"
-              >
-                +{directReports.total - 4} more
-              </button>
             )}
-          </div>
-
-          {directReports.total === 0 || directReports.items.length === 0 ? (
-            <div
-              className="rounded-xl border border-dashed border-border/80 p-3 text-center text-xs text-muted-foreground"
-              data-testid="no-direct-reports"
-            >
-              No direct reports
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              {directReports.items.slice(0, 4).map((report) => (
-                <div key={report.employeeId}>
-                  {renderPersonNode(report)}
-                </div>
-              ))}
-            </div>
-          )}
-        </li>
-      </ol>
+          </li>
+        </ol>
+      </div>
 
       {/* Full Org Chart Dialog (TASK 3) */}
       <FullOrgChartDialog
@@ -514,6 +564,7 @@ export function OrganizationCard({
         onOpenChange={setChartOpen}
         employeeId={targetChartEmployeeId}
         employeeName={targetChartEmployeeName || self.displayName}
+        orgPath={targetChartEmployeeId === employeeId ? path : undefined}
         triggerRef={fullChartButtonRef}
       />
     </section>

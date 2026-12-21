@@ -197,7 +197,7 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
     !!context.canViewTeam && { id: "nav-work-reports", title: "Work reports", url: "/app/work-reports", icon: Clock3 },
   ]);
   group("vendors", "Vendors", [
-    (can("VENDOR_DOCUMENT_REVIEW") || !!context.canViewDepartmentVendors) &&
+    (can("VENDOR_VIEW") || can("VENDOR_DOCUMENT_REVIEW") || !!context.canViewDepartmentVendors) &&
       { id: "nav-vendors", title: "Vendors", url: "/app/vendors", icon: Store },
   ]);
   group("settings", "", [

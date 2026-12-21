@@ -16,7 +16,7 @@ Every back-end prompt starts with BACKEND RULES and FAST TESTS of `docs/REQUISIT
 
 ````
 [VENDORS]
-- Source: docs/VENDOR-MASTER-18-DEC.md (decisions M1 to M6, rules R1 to R9). docs/VENDOR-PORTAL-SPEC.md stays in force where this spec says nothing.
+- Source: docs/VENDOR-MASTER-18-DEC.md (decisions M1 to M8, rules R1 to R9). docs/VENDOR-PORTAL-SPEC.md stays in force where this spec says nothing.
 - Reuse the existing vendor, vendor-compliance, vendor users, identity and file storage services; never copy their queries or upload code.
 - Every write that changes a vendor writes vendor.tbl_Vendor_History in the same transaction, and sets updated_by and updated_at.
 - Never log, return or show a password, token or set-password link. People shown by displayName. Test data is ZZ_E2E and removes itself.
@@ -54,9 +54,9 @@ OUTPUT docs/reports/VM0-report.md: one section per item, then "File vendor-maste
 TASK VMB1: spec R1 to R4, R8, section 5 (vendors, history, next-code, requirement impact). Needs vendor-master-01.sql run (check its columns and VENDOR_VIEW, VENDOR_MANAGE exist; if not, STOP).
 1. Directory, next code, create, read, edit (reason, rowVersion, per-field history in one batch, refused fields), history read.
 2. R3 licence: a hook on document accept for the licence requirement (its code from VM0 in one constant), in the accept transaction.
-3. R4 accreditation: one function recompute(vendorId, actor) used by every trigger point R4 lists, and in the daily job for all active vendors; history row and notifications on a change; accreditation_reason in words. First run: recompute every vendor once (a script with a dry-run listing who becomes what; apply after the dry run).
+3. R4 accreditation: one function recompute(vendorId, actor) used by every trigger point R4 lists, and in the daily job for all active vendors; history row and notifications on a change; accreditation_reason in words. First run (R4b, M8): recompute every vendor once with a script; its dry run lists the count per resulting status and the vendors that would lose accreditation while holding open invitations (name and count only). The first run writes history and accreditation_reason but sends no notifications. Expect 48 APPROVED → SUSPENDED and 1 PENDING → PENDING; if the dry run differs, report the difference and STOP. R4a: losing accreditation blocks step 1 and new invitations only; open invitations still accept CVs until their deadline.
 4. GET /vendor-compliance/requirements/:id/impact for the settings preview.
-5. Step 1 eligibility (V4) unchanged; prove it reads the recomputed status.
+5. Step 1 eligibility (V4) unchanged; prove it reads the recomputed status. After the first run no real vendor is eligible, so every existing test that picks a real vendor in step 1 (unit, integration, e2e helpers) must create its own ZZ_E2E vendor with the 5 mandatory documents accepted and a licence date, and remove it afterwards. List the tests you changed in the report.
 6. Tests VM-1, VM-2, VM-3, VM-7 (real database, rolled back, injected clock).
 tsc --noEmit: no new errors in changed files. Commit "vendors: VMB1 master, history, licence, accreditation". Report docs/reports/VMB1-report.md, with the dry run's counts (vendors per resulting status) before applying.
 ````

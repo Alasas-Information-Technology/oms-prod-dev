@@ -1,6 +1,9 @@
 'use client';
 
+import { useRef } from 'react';
+import { tabLabels } from './detail-tabs';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -33,15 +36,15 @@ interface NavItemDef {
 }
 
 const NAV_ITEMS: NavItemDef[] = [
-  { key: 'overview', label: 'Overview', icon: House, group: 'overview' },
-  { key: 'personal', label: 'Personal Information', icon: UserRound, group: 'record' },
-  { key: 'career', label: 'Career & Records', icon: BriefcaseBusiness, group: 'record' },
-  { key: 'family', label: 'Family & Sponsorship', icon: UsersRound, group: 'record' },
-  { key: 'documents', label: 'Documents', icon: FileText, group: 'record' },
-  { key: 'benefits', label: 'Benefits & Assets', icon: CreditCard, group: 'record' },
-  { key: 'assignment', label: 'Job & Assignment', icon: Building2, group: 'record' },
-  { key: 'activity', label: 'Activity', icon: Activity, group: 'audit' },
-  { key: 'history', label: 'History', icon: History, group: 'audit' },
+  { key: 'overview', label: tabLabels.overview, icon: House, group: 'overview' },
+  { key: 'personal', label: tabLabels.personal, icon: UserRound, group: 'record' },
+  { key: 'career', label: tabLabels.career, icon: BriefcaseBusiness, group: 'record' },
+  { key: 'family', label: tabLabels.family, icon: UsersRound, group: 'record' },
+  { key: 'documents', label: tabLabels.documents, icon: FileText, group: 'record' },
+  { key: 'benefits', label: tabLabels.benefits, icon: CreditCard, group: 'record' },
+  { key: 'assignment', label: tabLabels.assignment, icon: Building2, group: 'record' },
+  { key: 'activity', label: tabLabels.activity, icon: Activity, group: 'audit' },
+  { key: 'history', label: tabLabels.history, icon: History, group: 'audit' },
 ];
 
 
@@ -57,6 +60,7 @@ export function EmployeeDetailRail({
   hideDocuments = false,
   className,
 }: EmployeeDetailRailProps) {
+  const pendingTab = useRef<DetailTabKey | null>(null);
   const { completedCount, totalCount, percentage, remainingCount, tabs } = completeness;
 
   // Filter out History if no permission or versioning not supported
@@ -99,12 +103,11 @@ export function EmployeeDetailRail({
                 size="sm"
                 className="h-11 shrink-0 gap-2 border-border/80 bg-background px-3 text-xs font-medium shadow-2xs"
                 data-testid="completeness-popover-trigger"
-                aria-label={`Record completeness: ${percentage}% (${completedCount} of ${totalCount} sections complete)`}
               >
                 <div className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
-                  <span className="font-semibold text-foreground">Completeness</span>
-                  <span className="font-mono font-bold tabular-nums text-foreground">{percentage}%</span>
+                  <span className="font-semibold text-foreground">Sections</span>
+                  <span className="hidden font-mono font-bold tabular-nums text-foreground sm:inline">{percentage}%</span>
                   <span className="text-muted-foreground tabular-nums">({completedCount}/{totalCount})</span>
                 </div>
                 <ChevronDown className="size-3 text-muted-foreground ms-0.5" aria-hidden="true" />
@@ -154,16 +157,25 @@ export function EmployeeDetailRail({
             </PopoverContent>
           </Popover>
 
-          <label className="min-w-0 flex-1 sm:hidden">
-            <span className="sr-only">Profile section</span>
-            <select
-              className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              value={activeTab}
-              onChange={(event) => onTabChange(event.target.value as DetailTabKey)}
-            >
-              {visibleItems.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
-            </select>
-          </label>
+          <div className="min-w-0 flex-1 sm:hidden">
+            <Select value={activeTab} onValueChange={value => { pendingTab.current = value as DetailTabKey; }}>
+              <SelectTrigger size="lg" aria-label="Profile section" className="min-w-0 px-2 text-sm [&>span]:truncate">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent onCloseAutoFocus={event => {
+                // Restore trigger focus on dismissal, but let navigation focus the new heading.
+                const target = pendingTab.current;
+                pendingTab.current = null;
+                if (!target || target === activeTab) return;
+                event.preventDefault();
+                onTabChange(target);
+              }}>
+                {visibleItems.map(item => (
+                  <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Navigation Items (horizontal scrolling list) */}
           <nav
@@ -176,7 +188,7 @@ export function EmployeeDetailRail({
               const status = tabData?.status;
 
               return (
-                <button
+                <Button variant="ghost"
                   key={item.key}
                   type="button"
                   onClick={() => onTabChange(item.key)}
@@ -184,7 +196,7 @@ export function EmployeeDetailRail({
                     'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
                     isSelected
                       ? 'bg-primary/10 text-foreground font-semibold ring-1 ring-inset ring-primary/30'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      : 'bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                   aria-current={isSelected ? 'page' : undefined}
                 >
@@ -196,7 +208,7 @@ export function EmployeeDetailRail({
                   {status === 'in_progress' && !isSelected && (
                     <CircleDashed className="size-3 text-amber-500 shrink-0" aria-label="Section in progress" />
                   )}
-                </button>
+                </Button>
               );
             })}
           </nav>
@@ -246,14 +258,14 @@ export function EmployeeDetailRail({
         >
           {/* Overview Item */}
           {overviewItem && (
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => onTabChange(overviewItem.key)}
               className={cn(
-                'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer',
+                'group flex h-auto w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer',
                 activeTab === overviewItem.key
-                  ? 'bg-primary/10 text-primary font-semibold'
-                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                  ? 'bg-primary/10 text-secondary dark:text-primary font-semibold'
+                  : 'bg-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground',
               )}
               aria-current={activeTab === overviewItem.key ? 'page' : undefined}
             >
@@ -267,7 +279,7 @@ export function EmployeeDetailRail({
                 />
                 <span className="truncate">{overviewItem.label}</span>
               </div>
-            </button>
+            </Button>
           )}
 
           {/* Group: Record */}
@@ -285,15 +297,15 @@ export function EmployeeDetailRail({
             const status = tabData?.status ?? 'not_started';
 
             return (
-              <button
+              <Button variant="ghost"
                 key={item.key}
                 type="button"
                 onClick={() => onTabChange(item.key)}
                 className={cn(
-                  'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer',
+                  'group flex h-auto w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer',
                   isSelected
-                    ? 'bg-primary/10 text-primary font-semibold'
-                    : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                    ? 'bg-primary/10 text-secondary dark:text-primary font-semibold'
+                    : 'bg-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                 )}
                 aria-current={isSelected ? 'page' : undefined}
               >
@@ -321,7 +333,7 @@ export function EmployeeDetailRail({
                     {status === 'locked' ? <Lock className="size-3.5" aria-hidden="true" /> : `${completedSecs}/${totalSecs}`}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
 
@@ -339,15 +351,15 @@ export function EmployeeDetailRail({
                 const isHistory = item.key === 'history';
 
                 return (
-                  <button
+                  <Button variant="ghost"
                     key={item.key}
                     type="button"
                     onClick={() => onTabChange(item.key)}
                     className={cn(
-                      'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer',
+                      'group flex h-auto w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer',
                       isSelected
-                        ? 'bg-primary/10 text-primary font-semibold'
-                        : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                        ? 'bg-primary/10 text-secondary dark:text-primary font-semibold'
+                        : 'bg-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                     )}
                     aria-current={isSelected ? 'page' : undefined}
                   >
@@ -363,11 +375,11 @@ export function EmployeeDetailRail({
                     </div>
 
                     {isHistory && versionNo !== null && versionNo !== undefined && (
-                      <Badge variant="outline" className="bg-muted text-muted-foreground font-mono text-[10px] tabular-nums px-1.5 py-0">
+                      <Badge variant="outline" className="bg-muted text-muted-foreground font-mono text-[11px] tabular-nums px-1.5 py-0">
                         v{versionNo}
                       </Badge>
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </>

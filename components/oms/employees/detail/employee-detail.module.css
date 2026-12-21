@@ -1,5 +1,5 @@
 .workspace {
-  --profile-gap: 24px;
+  --profile-gap: 16px;
   --profile-link: color-mix(in srgb, var(--primary) 48%, var(--foreground));
   --profile-motion: 150ms;
   --profile-ease: cubic-bezier(.2, .7, .3, 1);
@@ -10,7 +10,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--profile-gap);
   align-items: start;
-  max-inline-size: 1680px;
   margin-inline: auto;
 }
 .identity {
@@ -28,12 +27,15 @@
 .content {
   container-type: inline-size;
 }
-.overviewGrid, .overviewStack {
+.overviewGrid, .overviewMain, .overviewSummary, .overviewStack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: var(--profile-gap);
   align-content: start;
+}
+.overviewMain {
+  container-type: inline-size;
 }
 .overviewGrid {
   align-items: start;
@@ -47,16 +49,13 @@
 }
 .overviewStack > section,
 .recordDetails section {
-  padding: clamp(16px, 2.5cqi, 22px);
+  padding: 14px;
 }
 .overviewStack:empty {
   display: none;
 }
-.overviewGrid:has(> .overviewStack:empty) {
-  grid-template-columns: minmax(0, 1fr);
-}
 .content section h3 {
-  font-size: 1rem;
+  font-size: .875rem;
   line-height: 1.4;
   font-weight: 650;
 }
@@ -123,14 +122,14 @@
   line-height: 1.2;
 }
 .content :global([data-testid^="record-tab-"]) > div:first-child {
-  padding-block: 0 20px;
+  padding-block: 0 12px;
 }
 .sidebar > * { flex-shrink: 0; }
 .content :global([data-testid^="field-row-"]) {
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding-block: 14px;
+  gap: 3px;
+  padding-block: 8px;
   min-width: 0;
 }
 .content :global([data-testid^="field-row-"]) > div {
@@ -143,7 +142,7 @@
   .content section[id^="sec-"] > div:last-child > div:has(> :global([data-testid^="field-row-"])) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 32px;
+    column-gap: 20px;
   }
   .content section[id^="sec-"] > div:last-child > div:has(> :global([data-testid^="field-row-"])) > div:not(:global([data-testid^="field-row-"])) {
     grid-column: 1 / -1;
@@ -199,7 +198,7 @@
 
 @container (min-width: 680px) {
   .overviewGrid {
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
 }
 .profileHeader {
@@ -265,7 +264,7 @@
   grid-column: 1 / -1;
   min-width: 0;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--muted) 55%, var(--card));
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
   font-size: .8125rem;
 }
 .profileFacts > div {
@@ -273,7 +272,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 8px 10px;
 }
 .profileFacts > div + div { border-block-start: 1px solid var(--border); }
 .profileFacts dt { color: var(--muted-foreground); }
@@ -332,18 +331,11 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 639px) {
-  .workspace { --profile-gap: 16px; }
-  .profileIdentity { --profile-avatar-size: 48px; align-items: start; padding: 20px 16px; gap: 16px; }
+  .workspace { --profile-gap: 12px; }
+  .profileIdentity { --profile-avatar-size: 48px; align-items: start; padding: 12px; gap: 10px; }
   .profileActions { padding: 12px 16px; }
   .department { border: 0; padding: 0; }
-  .profileActions > div {
-    display: grid;
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) 44px;
-  }
-  .profileActions > div > div { grid-column: 1 / -1; }
-  .profileActions > div > div > button { width: 100%; }
-  .profileActions .editButton { margin: 0; }
+  .profileActions .editButton { margin: 0; flex: 1 1 auto; justify-content: center; }
   .content :is(button, a, input, select) { scroll-margin-block-start: 88px; }
 }
 
@@ -417,14 +409,10 @@
 .recordDetails {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--profile-gap);
   min-width: 0;
-  grid-column: 1 / -1;
 }
-.recordDetails > h3 {
-  grid-column: 1 / -1;
-}
-@container (min-width: 680px) {
+@container (min-width: 600px) {
   .recordDetails :global([data-testid="general-details-cards"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -447,11 +435,12 @@
 }
 .overviewLabel {
   min-block-size: 28px;
-  margin-block-end: -8px;
+  margin-block-end: 0;
 }
 .content h3.overviewLabel {
-  font-size: .75rem;
-  letter-spacing: .015em;
+  font-size: 1rem;
+  color: var(--foreground);
+  letter-spacing: -.01em;
   text-transform: none;
 }
 .milestones li {
@@ -460,24 +449,22 @@
   border-inline-start: 1px solid var(--border);
 }
 @media (min-width: 1280px) {
-  .workspace { --profile-gap: 24px; }
+  .workspace { --profile-gap: 16px; }
   .profileIdentity {
-    --profile-avatar-size: 120px;
+    --profile-avatar-size: 80px;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    gap: 16px;
-    padding: 24px 20px 20px;
+    gap: 12px;
+    padding: 16px;
   }
   .profilePortrait { border-radius: 18px; }
   .profileSummary { text-align: center; }
   .profileRole, .profileStatus, .profileChips { justify-content: center; }
   .profileFacts { width: 100%; }
   .sidebar, .sidebar .navigation { overflow: visible; }
-  .profileActions { padding: 16px; border: 1px solid var(--border); border-block-start: 0; background: var(--card); }
-  .profileActions > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; width: 100%; }
-  .profileActions > div > div { grid-column: 1 / -1; }
-  .profileActions > div > div > button { width: 100%; justify-content: space-between; }
-  .editButton { width: 100%; }
+  .sidebar nav button { min-height: 36px; }
+  .profileActions { padding: 12px; border: 1px solid var(--border); border-block-start: 0; background: var(--card); }
+  .profileActions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
   .navigation > div:first-child { border: 0; background: transparent; box-shadow: none; padding: 4px 12px 12px; }
   .sidebar nav { padding-block: 0; }
   .sidebar nav button { border-radius: 6px; }
@@ -485,18 +472,18 @@
 }
 /* Record sections read as labelled work areas, with the data aligned to a grid. */
 .content :global([data-testid^="record-tab-"]) > div:first-child h2 {
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
   letter-spacing: -.035em;
 }
 .content section[id^="sec-"] {
-  border-block-start: 2px solid var(--border);
+  border-block-start: 2px solid color-mix(in srgb, var(--primary) 38%, var(--border));
 }
 @container (min-width: 850px) {
   .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) {
     display: grid;
     grid-template-columns: 160px minmax(0, 1fr);
-    gap: 24px;
-    padding: 24px;
+    gap: 16px;
+    padding: 16px;
   }
   .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) > div:first-child {
     align-content: start;
@@ -508,53 +495,11 @@
     border: 0;
   }
   .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) > div:first-child h3 {
-    font-size: 1.125rem;
+    font-size: .9375rem;
   }
   .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) > div:last-child {
     min-width: 0;
-    padding-inline-start: 24px;
+    padding-inline-start: 16px;
     border-inline-start: 1px solid var(--border);
   }
-}
-
-
-.actionsDisclosure {
-  padding: 0;
-  border: 1px solid var(--border);
-  border-block-start: 0;
-  background: var(--card);
-}
-.actionsTrigger {
-  width: 100%;
-  min-height: 44px;
-  padding-inline: 16px;
-  border-radius: 0;
-  justify-content: flex-start;
-  gap: 8px;
-  font-size: .8125rem;
-  color: var(--foreground);
-}
-.actionsTrigger[data-state="open"] > svg:last-child { rotate: 180deg; }
-.actionsInline.profileActions {
-  width: 100%;
-  padding: 0 16px 16px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  animation: none;
-}
-.actionsInline.profileActions > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  width: 100%;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--border);
-}
-.actionsInline.profileActions > div > div { grid-column: 1 / -1; }
-.actionsInline.profileActions > div > div > button { width: 100%; }
-.actionsInline.profileActions[hidden] { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .actionsTrigger > svg:last-child { transition: rotate 180ms ease; }
-  .actionsInline[data-state="open"] > div { animation: profile-enter 180ms ease both; }
 }
