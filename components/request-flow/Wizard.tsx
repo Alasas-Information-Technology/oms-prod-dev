@@ -1172,7 +1172,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     answers: state.answers,
                     role: state.designation,
                     roleName: state.designation?.name,
+                    roleBadgeLabel:
+                      (state.salaryGradeId
+                        ? jobProfiles.find(
+                            (p) => p.salaryGradeId.toLowerCase() === state.salaryGradeId?.toLowerCase(),
+                          )?.category.code
+                        : null) ??
+                      state.jobProfile?.profileCode ??
+                      null,
                     jobFamilyId: state.jobFamilyId,
+                    jobFamilyName:
+                      jobFamilies.find((f) => f.jobFamilyId === state.jobFamilyId)?.familyName ?? null,
                     profile: state.jobProfile,
                     jd,
                     jdAdditionalText: state.jdAdditionalText,
@@ -1182,6 +1192,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     preferredRouteCode: state.preferredRouteCode,
                     requisitionNo: state.requisitionNo,
                     advice: state.routeAdvice,
+                    scoringLines: state.scoringLines,
                     scoringPanel: state.adviceSession
                       ? null
                       : state.scoringLines.map(

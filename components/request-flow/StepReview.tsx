@@ -19,17 +19,19 @@ import type {
 import { ANSWER_LABELS, BRAIN_QUESTIONS, optionsFor } from '@/lib/request-flow/answers';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 import { WIZARD_STEPS } from './WizardRail';
-import { StepCards } from './StepCards';
-import { div } from 'three/src/nodes/math/OperatorNode.js';
 import StepCard from './steps/Card';
+import { ReviewSummaryCards, buildReviewBrainItems } from './steps/ReviewSummaryCards';
 import { Icon } from '@iconify/react';
 import { cn } from '../ui/utils';
+import type { LineScoring } from '@/lib/request-flow/types';
 
 export interface StepReviewData {
   answers: Record<AnswerKey, ChosenAnswer | null>;
   role?: DesignationSummary | null;
   roleName?: string | null;
+  roleBadgeLabel?: string | null;
   jobFamilyId?: string | null;
+  jobFamilyName?: string | null;
   profile?: JobProfileSummary | null;
   jd?: import('@/lib/request-flow/types').WizardJobDescription | null;
   jdAdditionalText?: string | null;
@@ -39,6 +41,7 @@ export interface StepReviewData {
   preferredRouteCode?: string | null;
   advicePanel?: React.ReactNode;
   scoringPanel?: React.ReactNode;
+  scoringLines?: { lineId: string; roleName?: string | null; scoring?: LineScoring | null }[];
   budget?: SavedBudgetDetail | null;
   requisitionNo: string;
   advice: RouteAdvice | null;
@@ -91,7 +94,9 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
     answers,
     role,
     roleName,
+    roleBadgeLabel,
     jobFamilyId,
+    jobFamilyName,
     profile,
     jd,
     jdAdditionalText,
@@ -101,6 +106,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
     preferredRouteCode,
     advicePanel,
     scoringPanel,
+    scoringLines,
     budget,
     requisitionNo,
     advice,
@@ -116,30 +122,33 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
   const preferredRoute = catalog.routes.find((r) => r.routeCode === preferredRouteCode);
 
   // Format grades as e.g. "G1 x 2, G2 x 1"
+  const activeCostGrades = budget?.cost?.grades?.filter((g) => g.resources > 0) ?? [];
+  const gradeCodeList = activeCostGrades.map((g) => {
+    const foundGrade = budget?.grades?.find(
+      (bg) => (g.gradeId && bg.gradeId === g.gradeId) || (g.salaryGradeId && bg.salaryGradeId === g.salaryGradeId),
+    );
+    return {
+      code: foundGrade?.code || foundGrade?.name || 'Grade',
+      resources: g.resources,
+    };
+  });
   const gradesFormatted =
-    budget?.cost?.grades && budget.cost.grades.length > 0
-      ? budget.cost.grades
-        .filter((g) => g.resources > 0)
-        .map((g) => {
-          const foundGrade = budget.grades?.find((bg) => (g.gradeId && bg.gradeId === g.gradeId) || (g.salaryGradeId && bg.salaryGradeId === g.salaryGradeId));
-          const code = foundGrade?.code || foundGrade?.name || 'Grade';
-          return `${code} × ${g.resources}`;
-        })
-        .join(', ')
+    gradeCodeList.length > 0
+      ? gradeCodeList.map((g) => `${g.code} × ${g.resources}`).join(', ')
       : 'None selected';
+  const gradeCodesSummary =
+    gradeCodeList.length > 0
+      ? gradeCodeList.map((g) => g.code).join(', ')
+      : 'Not selected';
 
   // Format lines
   const linesList = budget?.lines || [];
 
   const requestedAmountMinor = budget?.cost?.requestedAmountMinor ?? 0;
-  const singleLine = linesList.length === 1 ? linesList[0] : undefined;
-  const fundingCapacity = singleLine && Number.isFinite(singleLine.availableMinor)
-    ? singleLine.availableMinor + (singleLine.reservedMinor ?? 0)
-    : null;
-  // const coverage = fundingCapacity !== null && Number.isFinite(fundingCapacity)
-  //   && Number.isFinite(requestedAmountMinor) && requestedAmountMinor > 0
-  //   ? Math.max(0, fundingCapacity / requestedAmountMinor * 100)
-  //   : null;
+  const fundingCapacity =
+    linesList.length > 0
+      ? linesList.reduce((sum, line) => sum + (line.availableMinor ?? 0) + (line.reservedMinor ?? 0), 0)
+      : null;
   const coverage =
     fundingCapacity !== null &&
       fundingCapacity > 0 &&
@@ -184,12 +193,23 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
     ];
   });
   const functionalAreaName =
-    (catalog.functionalAreas ?? catalog.areas ?? []).find((a) => a.id === jobFamilyId)?.name ??
-    answers.area?.label ??
+    jobFamilyName ||
+    (catalog.functionalAreas ?? catalog.areas ?? []).find((a) => a.id === jobFamilyId)?.name ||
+    answers.area?.label ||
     'Not specified';
   const durationDisplay = formattedDuration ?? answerValue(catalog, 'duration', answers.duration);
   const coveragePctDisplay = coverage !== null ? `${Math.floor(coverage)}% of request covered` : budget?.fundingType === 'UNBUDGETED' ? 'Unbudgeted' : 'Not linked';
-  const coveragePct = Number.parseFloat(coveragePctDisplay);
+  const coveragePct = coverage !== null && Number.isFinite(coverage) ? coverage : 0;
+  const hoursLabel = answerValue(catalog, 'hours', answers.hours);
+  const locationLabel = answerValue(catalog, 'location', answers.location);
+  const workArrangement = [hoursLabel, locationLabel].filter((v) => v && v !== 'Not answered').join(' · ');
+  const activeScoring = scoringLines?.find((line) => line.scoring)?.scoring ?? null;
+  const brainItems = buildReviewBrainItems({
+    answers,
+    profile,
+    formattedDuration,
+    resolveAnswer: (key, chosen) => answerValue(catalog, key, chosen),
+  });
 
   function comparison(rows: ComparisonRow[], showAdvice = false) {
     return (
@@ -437,164 +457,263 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
   );
 
   return (
-    <StepCard
-      header={
-        <div className='w-full flex flex-col md:flex-row justify-between'>
-          <div className='flex min-w-0 items-start gap-3 sm:gap-4'>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-4 ring-primary/30">
-              <Icon icon="solar:sparkles-bold" className='size-5' />
-            </div>
-            <div className="min-w-0">
-              <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
-                <h1 data-wizard-step-heading tabIndex={-1} className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-foreground">
-                  {displayRoleName}
-                </h1>
-                <span
-                  className="inline-flex max-w-full flex-wrap items-center rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-foreground"
-                >
-                  {requisitionNo}
-                </span>
+    <div className={styles.review} data-testid="step-review-container">
+      <StepCard
+        header={
+          <div className='w-full flex flex-col md:flex-row justify-between gap-3'>
+            <div className='flex min-w-0 items-start gap-3 sm:gap-4'>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-4 ring-primary/30">
+                <Icon icon="solar:sparkles-bold" className='size-5' />
               </div>
-              <p className="text-xs lg:text-[13px] text-muted-foreground">
-                Review FLEXIS route analysis, compare parameter advice against your answers, and finalize before submission.
-              </p>
+              <div className="min-w-0">
+                <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
+                  <h1 data-wizard-step-heading tabIndex={-1} className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-foreground">
+                    {displayRoleName}
+                  </h1>
+                  <span
+                    className="inline-flex max-w-full flex-wrap items-center rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-foreground"
+                  >
+                    {requisitionNo}
+                  </span>
+                </div>
+                <p className="text-xs lg:text-[13px] text-muted-foreground">
+                  Review FLEXIS route analysis, compare parameter advice against your answers, and finalize before submission.
+                </p>
+              </div>
+            </div>
+            <div className='flex flex-wrap gap-2'>
+              <Button variant="outline" size='sm' data-testid="edit-brief-link" className="min-h-8 rounded-xl print:hidden" onClick={() => onEditStep(1)}>
+                <Edit2 aria-hidden="true" />Edit need
+              </Button>
+              <Button size='sm' data-testid="print-review-button" className="min-h-8 rounded-xl print:hidden" onClick={() => window.print()}>
+                <Icon icon="solar:printer-minimalistic-linear" /> Print Full Review
+              </Button>
             </div>
           </div>
-          <div className='flex gap-2'>
-            <Button variant="outline" size='sm' data-testid="edit-brief-link" className="min-h-8 rounded-xl print:hidden" onClick={() => onEditStep(1)}>
-              <Edit2 aria-hidden="true" />Edit need
-            </Button>
-            <Button size='sm' data-testid="edit-brief-link" className="min-h-8 rounded-xl print:hidden" onClick={() => window.print()}>
-              <Icon icon="solar:printer-minimalistic-linear" /> Print Full Review
-            </Button>
-          </div>
-        </div>
-      }
-      content={
-       <>
-          {/* new */}
-          <dl className="w-full flex flex-col lg:flex-row gap-2 lg:gap-4">
-            <div className='flex-2 flex flex-col gap-4 border border-primary p-3 lg:p-5 rounded-2xl'>
-              {linesList.map((line) =>
-                <div key={line.budgetLineId} className="flex flex-col justify-between gap-x-4 gap-y-1 border-primary">
-                  <span className='text-xs w-max bg-primary px-2 py-1 rounded-lg text-surface'>
-                    {line.code}
-                  </span>
-                  <span className="min-w-0 text-md font-semibold">{line.name}</span>
-                </div>)}
-              <div className='grid grid-cols-2 gap-4'>
-                <div className="relative flex-col bg-surface dark:bg-card p-4 lg:p-5 gap-.5 rounded-2xl border border-border">
-                  <dt className="text-xs lg:text-[13px]! text-muted-foreground">Positions & period</dt>
-                  <dd className="pt-4 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
-                    {resources} {resources === 1 ? 'Person' : 'People'} · {durationDisplay}
-                  </dd>
-                  <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
-                    Specialist engagement
-                  </dt>
-                  <Button variant="outline" size='sm' data-testid="edit-brief-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
-                    <Edit2 aria-hidden="true" size="4" /> Edit
-                  </Button>
-                </div>
-                <div className="relative flex-1 flex-col bg-surface dark:bg-card lg:p-5 rounded-2xl border border-border">
-                  <dt className="text-xs lg:text-[13px]! text-muted-foreground">{advicePanel ? 'Requested route' : 'Selected route'}</dt>
-                  <dd className="pt-4 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
-                    {selectedRouteName}
-                  </dd>
-                  <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
-                    Matches FLEXIS #1 pick
-                  </dt>
-                  <Button variant="outline" size='sm' data-testid="edit-brief-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
-                    <Edit2 aria-hidden="true" size="4" /> Edit
-                  </Button>
+        }
+        content={
+          <>
+            {/* new */}
+            <dl className="w-full flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
+              <div className='flex-2 flex flex-col gap-2 border border-primary p-3 rounded-2xl'>
+                {linesList.map((line) =>
+                  <div key={line.budgetLineId} className="flex flex-col justify-between gap-x-4 gap-y-1 border-primary">
+                    <span className='text-xs w-max bg-primary px-2 py-1 rounded-lg text-surface'>
+                      {line.code}
+                    </span>
+                    <span className="min-w-0 text-md font-semibold">{line.name}</span>
+                  </div>)}
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+                  <div className="relative flex-col bg-surface dark:bg-card p-2 lg:p-3 gap-.5 rounded-2xl border border-border">
+                    <dt className="text-xs lg:text-[13px]! text-muted-foreground">Positions & period</dt>
+                    <dd className="pt-2 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
+                      {resources} {resources === 1 ? 'Person' : 'People'} · {durationDisplay}
+                    </dd>
+                    <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
+                      Specialist engagement
+                    </dt>
+                    <Button variant="outline" size='sm' data-testid="edit-positions-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
+                      <Edit2 aria-hidden="true" size="4" /> Edit
+                    </Button>
+                  </div>
+                  <div className="relative flex-col bg-surface dark:bg-card p-2 lg:p-3  rounded-2xl border border-border">
+                    <dt className="text-xs lg:text-[13px]! text-muted-foreground">{advicePanel ? 'Requested route' : 'Selected route'}</dt>
+                    <dd className="pt-2 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
+                      {selectedRouteName}
+                    </dd>
+                    <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
+                      Matches FLEXIS #1 pick
+                    </dt>
+                    <Button variant="outline" size='sm' data-testid="edit-route-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
+                      <Edit2 aria-hidden="true" size="4" /> Edit
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className='relative w-full flex-2 flex flex-col lg:flex-row bg-secondary p-4 rounded-2xl'>
-              <div className='flex-5 flex flex-col gap-4'>
-                <div className='w-full'>
-                  <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Estimated cost</dt>
-                  <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-primary">
-                    {budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'}
-                  </dd>
-                  <dt className='w-full whitespace-nowrap text-xs lg:text-[13px]! text-surface/75 '>
-                    {durationDisplay} -month total estimate
-                  </dt>
-                </div>
-                <div className='w-full flex-1/5 flex-col'>
-                  <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Available Amount</dt>
-                  <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-surface ">
-                    {budget?.cost ? formatFilsToAed(fundingCapacity) : 'Not calculated'}
-                  </dd>
-                </div>
-
-                <Button variant="outline" size='sm' data-testid="edit-brief-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(3)}>
-                  <Edit2 aria-hidden="true" size="4" /> Edit
-                </Button>
-              </div>
-              <div className="relative w-full flex-4">
-                <div className="relative flex flex-col  gap-2 overflow-hidden rounded-2xl bg-surface to-accent p-5 text-white shadow-lg">
-
-                  <Icon
-                    icon="solar:wallet-money-bold-duotone"
-                    className="size-8 text-primary"
-                  />
-
-                  {/* Title */}
-                  <span className="mt-1 text-lg font-normal tracking-wide text-secondary">
-                    Budget
-                  </span>
-
-                  {/* Progress */}
-                  <div className=" flex flex-col gap-1">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary/30">
-                      <div
-                        className={cn("h-full rounded-full  transition-all duration-500",
-                          coveragePct < 80
-                            ? "bg-success"
-                            : coveragePct <= 100
-                              ? "bg-primary"
-                              : "bg-red-500"
-                        )}
-                        style={{
-                          width: `${Math.min(100, Math.max(0, coveragePct))}%`,
-                        }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold tabular-nums text-secondary">
-                        {coveragePctDisplay}
-                      </span>
-
-                      <span className="text-xs font-medium text-secondary/80">
-                        100%
-                      </span>
-                    </div>
+              <div className='relative w-full flex-2 flex flex-col lg:flex-row gap-4 bg-secondary p-4 rounded-2xl'>
+                <div className='flex-5 flex flex-col gap-4'>
+                  <div className='w-full'>
+                    <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Estimated cost</dt>
+                    <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-primary">
+                      {budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'}
+                    </dd>
+                    <dt className='w-full whitespace-nowrap text-xs lg:text-[13px]! text-surface/75 '>
+                      {durationDisplay} -month total estimate
+                    </dt>
+                  </div>
+                  <div className='w-full flex-1/5 flex-col'>
+                    <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Available Amount</dt>
+                    <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-surface ">
+                      {budget?.cost ? formatFilsToAed(fundingCapacity) : 'Not calculated'}
+                    </dd>
                   </div>
 
+                  <Button variant="outline" size='sm' data-testid="edit-budget-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(3)}>
+                    <Edit2 aria-hidden="true" size="4" /> Edit
+                  </Button>
                 </div>
-                <div className="absolute top-0 right-0 flex h-28 w-28 items-start justify-end overflow-hidden
+                <div className="relative w-full flex-4 print:hidden">
+                  <div className="relative flex flex-col  gap-2 overflow-hidden rounded-2xl bg-surface to-accent p-5 text-white shadow-lg">
+
+                    <Icon
+                      icon="solar:wallet-money-bold-duotone"
+                      className="size-8 text-primary"
+                    />
+
+                    {/* Title */}
+                    <span className="mt-1 text-lg font-normal tracking-wide text-secondary">
+                      Budget
+                    </span>
+
+                    {/* Progress */}
+                    <div className=" flex flex-col gap-1">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-secondary/30">
+                        <div
+                          className={cn("h-full rounded-full  transition-all duration-500",
+                            coveragePct < 80
+                              ? "bg-success"
+                              : coveragePct <= 100
+                                ? "bg-primary"
+                                : "bg-red-500"
+                          )}
+                          style={{
+                            width: `${Math.min(100, Math.max(0, coveragePct))}%`,
+                          }}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold tabular-nums text-secondary">
+                          {coveragePctDisplay}
+                        </span>
+
+                        <span className="text-xs font-medium text-secondary/80">
+                          100%
+                        </span>
+                      </div>
+                    </div>
+
+                  </div>
+                  <div className="absolute top-0 right-0 flex h-28 w-28 items-start justify-end overflow-hidden
   rounded-bl-[100%] bg-primary/20">
 
-                  <span className="relative z-10 pr-5 pt-6 text-2xl font-bold tabular-nums text-primary">
-                    {coveragePct.toFixed(1)}%
-                  </span>
+                    <span className="relative z-10 pr-5 pt-6 text-2xl font-bold tabular-nums text-primary">
+                      {coveragePct.toFixed(1)}%
+                    </span>
 
+                  </div>
                 </div>
               </div>
+            </dl>
+            <div className="grid min-w-0 gap-4">
+              {advicePanel}
+
+              {advicePanel && (
+                <section
+                  aria-labelledby="review-readiness"
+                  data-testid="ready-for-advice-checklist"
+                  className="min-w-0 space-y-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="review-readiness" className="font-semibold text-foreground">
+                      Review readiness
+                    </h2>
+                    {!loading && !reviewFailure && items.length === 0 && !hasUnavailable && (
+                      <p
+                        data-testid="ready-for-advice-valid"
+                        className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-medium ${styles.ready}`}
+                      >
+                        <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                        Ready for FLEXIS advice
+                      </p>
+                    )}
+                  </div>
+                  {loading ? (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      Checking the request…
+                    </p>
+                  ) : reviewFailure ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
+                        {reviewFailure}
+                      </p>
+                      <Button type="button" variant="outline" size="sm" onClick={onRetryReview}>
+                        Retry review
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      {items.length > 0 && (
+                        <div data-testid="missing-items-box" className="space-y-1">
+                          <p className="flex items-center gap-2 text-xs font-medium text-destructive">
+                            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                            Resolve before getting advice
+                          </p>
+                          <ul className="divide-y divide-border">
+                            {items.map((item, index) => (
+                              <li
+                                key={`${item.question}-${index}`}
+                                data-testid={`missing-item-${item.step}`}
+                                className="flex flex-wrap items-center justify-between gap-x-3 py-1.5 text-xs"
+                              >
+                                <span className="min-w-0 break-words">{item.message}</span>
+                                <Button
+                                  variant="link"
+                                  type="button"
+                                  data-testid={`jump-to-step-${item.step}`}
+                                  onClick={() => onEditStep(item.step)}
+                                  className={`min-h-8 px-0 text-xs ${styles.accentLink}`}
+                                >
+                                  Edit {WIZARD_STEPS[item.step - 1]?.label.toLowerCase() ?? `step ${item.step}`}
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {hasUnavailable && (
+                        <div className="flex flex-wrap items-center gap-x-3 text-xs">
+                          <p className="text-destructive">An answer is no longer available.</p>
+                          <Button
+                            variant="link"
+                            type="button"
+                            data-testid="jump-to-unavailable"
+                            className={`min-h-8 px-0 text-xs ${styles.accentLink}`}
+                            onClick={() => onEditStep(2)}
+                          >
+                            Edit Brain answers
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+              )}
+
+              <ReviewSummaryCards
+                displayRoleName={displayRoleName}
+                roleBadgeLabel={roleBadgeLabel}
+                functionalAreaName={functionalAreaName}
+                resources={resources}
+                gradeCodesSummary={gradeCodesSummary}
+                gradesFormatted={gradesFormatted}
+                workArrangement={workArrangement}
+                jd={jd}
+                description={description}
+                scoring={activeScoring}
+                fallbackScoringPanel={!advicePanel ? scoringPanel : null}
+                budget={budget}
+                linesList={linesList}
+                requestedAmountMinor={requestedAmountMinor}
+                shortfallMinor={shortfallMinor}
+                timeToStart={timeToStart}
+                brainItems={brainItems}
+                onEditStep={onEditStep}
+              />
             </div>
-          </dl>
-          <div className="grid min-w-0 gap-4">
-
-                        {/* code here */}
-            {advicePanel}
-
-            {!advicePanel && scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
-            {!advicePanel && referenceDisclosures}
-          </div>
-        </>
-
-      }
-    />
+          </>
+        }
+      />
+    </div>
   );
 }
