@@ -454,16 +454,33 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
       )}
 
       {route && lines.length > 0 && (
-        <p className="flex items-center gap-2 rounded-lg bg-muted p-3 text-sm" data-testid={isB17Mismatch ? 'budget-lines-warning' : 'budget-lines-match'}>
-          {isB17Mismatch ? <AlertTriangle aria-hidden="true" /> : <Check aria-hidden="true" />}
-          {isB17Mismatch ? `A budget line differs from the route funding class (${routeFundingClass}). Approvers will see this advisory note.` : `Budget lines match the route funding class (${routeFundingClass}).`}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs sm:text-sm">
+          <p className="flex items-center gap-2 font-medium text-foreground" data-testid={isB17Mismatch ? 'budget-lines-warning' : 'budget-lines-match'}>
+            {isB17Mismatch ? (
+              <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            ) : (
+              <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            )}
+            <span>
+              {isB17Mismatch
+                ? `A budget line differs from the route funding class (${routeFundingClass}). Approvers will see this advisory note.`
+                : `Budget lines match the route funding class (${routeFundingClass}).`}
+            </span>
+          </p>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Review readiness:</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+              <Check className="size-3" aria-hidden="true" />
+              Ready for FLEXIS advice
+            </span>
+          </span>
+        </div>
       )}
 
       {!advice && route && (
         <section
           data-testid="who-will-approve-section"
-          className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 shadow-xs"
+          className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 shadow-xs print:break-inside-avoid"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
@@ -551,22 +568,30 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
       )}
 
 
-      <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
+      <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-xs print:break-inside-avoid">
         <div className="min-w-0 text-sm">
           {route ? (
-            <p className="font-medium text-foreground [overflow-wrap:anywhere]">
-              Ready to submit via <span className="font-semibold">{route.routeName}</span>
-              {mix?.summary?.costAfterMinor != null ? (
-                <span className="text-muted-foreground tabular-nums"> · {formatFilsToAed(mix.summary.costAfterMinor)}</span>
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground [overflow-wrap:anywhere]">
+                Ready to submit via <span>{route.routeName}</span>
+                {mix?.summary?.costAfterMinor != null ? (
+                  <span className="tabular-nums"> · {formatFilsToAed(mix.summary.costAfterMinor)}</span>
+                ) : null}
+              </p>
+              {mix?.summary?.approvers?.length ? (
+                <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                  {mix.summary.approvers.length}-stage sequential approval ·{' '}
+                  {mix.summary.approvers.map((s) => s.stepName).join(' → ')}
+                </p>
               ) : null}
-            </p>
+            </div>
           ) : (
             <p className="text-muted-foreground">Review your choices before submitting.</p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" className="min-h-11" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
-          <Button type="button" className={`min-h-11 ${styles.action}`} disabled={pending || mixPending || (advice ? !mix?.summary || Boolean(mixError) || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button type="button" variant="outline" className="min-h-11 rounded-xl" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
+          <Button type="button" className={`min-h-11 rounded-xl ${styles.action}`} disabled={pending || mixPending || (advice ? !mix?.summary || Boolean(mixError) || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
             onClick={() => void submit(finalRoute)}>
             {pending ? 'Submitting…' : isSentBack ? 'Resubmit request' : 'Submit request'}
           </Button>

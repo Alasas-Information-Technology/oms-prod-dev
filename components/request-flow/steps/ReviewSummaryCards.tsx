@@ -208,7 +208,7 @@ export function ReviewSummaryCards({
   return (
     <div className="grid min-w-0 gap-4">
       {/* Row 1: Job role & description */}
-      <section className="w-full overflow-hidden rounded-2xl border border-border bg-card">
+      <section className="w-full overflow-hidden rounded-2xl border border-border bg-card print:overflow-visible print:break-inside-avoid">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/10 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Briefcase className="size-4 shrink-0 text-foreground/80" aria-hidden="true" />
@@ -231,7 +231,7 @@ export function ReviewSummaryCards({
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] print:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
           <div className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-border/80 bg-muted/20 p-4">
             <div className="min-w-0">
               <span className="text-xs text-muted-foreground">Job title · Job level</span>
@@ -280,12 +280,12 @@ export function ReviewSummaryCards({
       </section>
 
       {/* Row 2: Scoring weights (left) + Budget details (right) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch print:grid-cols-2 print:items-stretch">
         {/* Left: Scoring weights */}
         <section
           aria-labelledby={scoringHeadingId}
           data-testid="scoring-weights"
-          className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card"
+          className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card print:overflow-visible print:break-inside-avoid"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/10 px-4 py-3 sm:px-5">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -315,7 +315,7 @@ export function ReviewSummaryCards({
             {scoring && scoring.pillars.length > 0 ? (
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                 <ReviewScoringDonut scoring={scoring} />
-                <div className="min-w-0 flex-1 overflow-x-auto">
+                <div className="min-w-0 flex-1 overflow-x-auto print:overflow-visible">
                   <table role="table" className="w-full text-left text-xs tabular-nums">
                     <thead role="rowgroup" className="border-b border-border text-muted-foreground">
                       <tr role="row">
@@ -384,7 +384,7 @@ export function ReviewSummaryCards({
         </section>
 
         {/* Right: Budget details */}
-        <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
+        <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card print:overflow-visible print:break-inside-avoid">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-secondary px-4 py-3 text-white sm:px-5 dark:border-b dark:border-border">
             <div className="flex min-w-0 items-center gap-2">
               <Wallet className="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -523,7 +523,7 @@ export function ReviewSummaryCards({
       </div>
 
       {/* Row 3: Brain parameters & original request */}
-      <section className="w-full overflow-hidden rounded-2xl border border-border bg-card">
+      <section className="w-full overflow-hidden rounded-2xl border border-border bg-card print:overflow-visible print:break-inside-avoid">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/10 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <SlidersHorizontal className="size-4 shrink-0 text-foreground/80" aria-hidden="true" />
@@ -563,7 +563,7 @@ export function ReviewSummaryCards({
             </div>
           </dl>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-2.5">
             {brainItems.map((item) => {
               const ParamIcon = BRAIN_PARAM_ICONS[item.key] ?? SlidersHorizontal;
               return (
