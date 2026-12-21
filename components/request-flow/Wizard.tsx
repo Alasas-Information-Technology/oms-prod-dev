@@ -51,6 +51,15 @@ import styles from './RequestEditor.module.css';
 import { BrainScoringWeights, ScoringWeights } from './ScoringWeights';
 import { StepNeed } from './StepNeed';
 import { StepReview } from './StepReview';
+import { NeedRoleSection } from './steps/NeedRoleSection';
+import { NeedDescriptionSection } from './steps/NeedDescriptionSection';
+import { NeedHeadcountRouteSection } from './steps/NeedHeadcountRouteSection';
+import { Button } from '@/components/ui/button';
+import { RequestVendorNames, RequestVendorsPanel } from './RequestVendors';
+import {
+  getRequestVendors, ignoredVendorText, saveRequestVendors, singleVendorReasonValid, vendorSelectionFrom,
+  type RequestVendors, type VendorSelection,
+} from '@/lib/request-flow/vendors';
 import { WizardRail, WIZARD_STEPS } from './WizardRail';
 import { WizardToolbar } from './WizardToolbar';
 import { useDraftAutosave } from './useDraftAutosave';
@@ -88,6 +97,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const searchParams = useSearchParams();
   const confirm = useConfirm();
   const { catalog, error: catalogError } = useCatalog();
+
+  const [vendorRead, setVendorRead] = useState<RequestVendors>();
+  const [vendorSelection, setVendorSelection] = useState<VendorSelection>();
+  const [vendorLoadingError, setVendorLoadingError] = useState(false);
+  const [vendorRetry, setVendorRetry] = useState(0);
+  const [vendorSaveError, setVendorSaveError] = useState<unknown>();
+  const [vendorSubmitError, setVendorSubmitError] = useState('');
+  const [vendorReviewRoute, setVendorReviewRoute] = useState<string>();
+  const pendingVendors = useRef<VendorSelection | undefined>(undefined);
+  const vendorReviewRow = useRef<HTMLDivElement>(null);
 
   // Core draft identity & navigation state
   const [draftId, setDraftId] = useState<string | null>(initialDraftId ?? null);
@@ -235,7 +254,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   });
 
   const applyPage = useCallback((page: RequestPage) => {
-    if (page.status === 'SENT_BACK') isRevisionRef.current = true;
+    isRevisionRef.current = page.status === 'SENT_BACK';
 
     const savedStep = page.status === 'SENT_BACK' ? 4 : Math.min(4, Math.max(1, page.wizardStep));
     const initialStep = page.durationResetNotice ? Math.min(2, savedStep) : savedStep;
@@ -308,6 +327,26 @@ export function Wizard({ initialDraftId }: WizardProps) {
     isRevision: () => isRevisionRef.current,
     isBlocked: () => !isReady || navigatingRef.current || discardInFlightRef.current,
     getCurrentStep: () => stepRef.current,
+    onAfterSave: async (id) => {
+      const selection = pendingVendors.current;
+      if (!selection) return;
+      if (!singleVendorReasonValid(selection)) return false;
+      try {
+        const saved = await saveRequestVendors(id, {
+          vendorIds: selection.vendorIds,
+          singleSourceReason: selection.vendorIds.length === 1 ? selection.singleSourceReason?.trim() ?? null : null,
+        });
+        setVendorRead(saved);
+        if (pendingVendors.current === selection) {
+          pendingVendors.current = undefined;
+          setVendorSelection(undefined);
+          setVendorSaveError(undefined);
+        }
+      } catch (error) {
+        if (pendingVendors.current === selection) setVendorSaveError(error);
+        throw error;
+      }
+    },
     onBeforeSave: () => {
       resumedReviewPageRef.current = null;
     },
@@ -333,39 +372,46 @@ export function Wizard({ initialDraftId }: WizardProps) {
       };
     },
     onSaveResult: (result: AutosaveDraftResult, sentPayload: AutosaveDraftInput) => {
-      if (result.salaryGradeId !== undefined) {
-        formRef.current.salaryGradeId = result.salaryGradeId;
-        setSalaryGradeId(result.salaryGradeId);
+      const form = formRef.current;
+      const sameProfile =
+        form.jobFamilyId === sentPayload.jobFamilyId &&
+        form.salaryGradeId === (sentPayload.salaryGradeId ?? null) &&
+        (form.designation?.id ?? null) === sentPayload.designationId;
+      if (sameProfile) {
+        if (result.salaryGradeId !== undefined) {
+          formRef.current.salaryGradeId = result.salaryGradeId;
+          setSalaryGradeId(result.salaryGradeId);
+        }
+        if (result.jobProfileSource !== undefined) {
+          setJobProfileSource(result.jobProfileSource);
+        }
+        // First-time profile selection fills designation, level, and location on the backend.
+        if (!sentPayload.salaryGradeId && result.salaryGradeId && result.profile) {
+          const preset = result.profile;
+          const presetDesignation: DesignationSummary = {
+            id: preset.jobLevel.designationId,
+            code: '',
+            name: preset.jobLevel.name,
+            summary: null,
+          };
+          const nextAnswers: AnswersState = {
+            ...formRef.current.answers,
+            level: { value: preset.category.categoryId, label: preset.category.code, source: 'USER' },
+            location: { value: preset.deployment.deploymentId, label: preset.deployment.name, source: 'USER' },
+          };
+          formRef.current.designation = presetDesignation;
+          formRef.current.answers = nextAnswers;
+          setDesignation(presetDesignation);
+          setAnswers(nextAnswers);
+        }
+        if (result.jobProfile !== undefined) setJobProfile(result.jobProfile);
+        if (result.scoring !== undefined) {
+          setScoringLines((lines) =>
+            lines.map((line) => (line.lineId === lineIdRef.current ? { ...line, scoring: result.scoring } : line)),
+          );
+        }
       }
-      if (result.jobProfileSource !== undefined) {
-        setJobProfileSource(result.jobProfileSource);
-      }
-      // First-time profile selection fills designation, level, and location on the backend.
-      if (!sentPayload.salaryGradeId && result.salaryGradeId && result.profile) {
-        const preset = result.profile;
-        const presetDesignation: DesignationSummary = {
-          id: preset.jobLevel.designationId,
-          code: '',
-          name: preset.jobLevel.name,
-          summary: null,
-        };
-        const nextAnswers: AnswersState = {
-          ...formRef.current.answers,
-          level: { value: preset.category.categoryId, label: preset.category.code, source: 'USER' },
-          location: { value: preset.deployment.deploymentId, label: preset.deployment.name, source: 'USER' },
-        };
-        formRef.current.designation = presetDesignation;
-        formRef.current.answers = nextAnswers;
-        setDesignation(presetDesignation);
-        setAnswers(nextAnswers);
-      }
-      if (result.jobProfile !== undefined) setJobProfile(result.jobProfile);
-      if (result.scoring !== undefined) {
-        setScoringLines((lines) =>
-          lines.map((line) => (line.lineId === lineIdRef.current ? { ...line, scoring: result.scoring } : line)),
-        );
-      }
-      if (result.jdNote) setJdNote(result.jdNote);
+      if (result.jdNote && form.jdAdditionalText === sentPayload.jdAdditionalText) setJdNote(result.jdNote);
       if (result.budgetCleared && formRef.current.budgetInput === sentPayload.budget) {
         formRef.current.budgetInput = null;
         setBudgetInput(null);
@@ -388,6 +434,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setVersion(page.version);
     applyPage(page);
   }, [applyPage, setVersion]);
+
+  useEffect(() => {
+    if (!draftId) return;
+    const controller = new AbortController();
+    void getRequestVendors(draftId, controller.signal).then(
+      (data) => { if (!controller.signal.aborted) setVendorRead(data); },
+      () => { if (!controller.signal.aborted) setVendorLoadingError(true); },
+    );
+    return () => controller.abort();
+  }, [draftId, vendorRetry]);
 
   // Pre-fetch the existing draft in parallel with the catalog on mount.
   useEffect(() => {
@@ -456,6 +512,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
       try {
         await enqueueSave(3);
         if (signal.aborted) return;
+        if (!didSaveSucceed()) throw new Error('Could not save the draft.');
+        const budgetAtRead = formRef.current.budgetInput;
         const [options, freshBudget] = await Promise.all([
           getBudgetOptions(draftId, signal),
           getBudget(draftId, signal).catch(() => null),
@@ -464,8 +522,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
         setBudgetOptions(options);
         if (freshBudget) {
           setSavedBudget(freshBudget);
-          formRef.current.budgetInput = null;
-          setBudgetInput(null);
+          if (formRef.current.budgetInput === budgetAtRead) {
+            formRef.current.budgetInput = null;
+            setBudgetInput(null);
+          }
         }
       } catch {
         if (!signal.aborted) setBudgetOptionsError('Could not load grades and budget lines. Please try again.');
@@ -474,7 +534,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       }
     });
     return () => controller.abort();
-  }, [step, draftId, enqueueSave, budgetRetry]);
+  }, [step, draftId, enqueueSave, didSaveSucceed, budgetRetry]);
 
   // Validation & step readiness calculations
   const hasUnavailable = useMemo(() => {
@@ -578,7 +638,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
   // Step 2 uses the engagement slider in place of the catalog duration question.
   const currentProblems = step === 2 ? catalogProblems.filter(({ key }) => key !== 'duration') : catalogProblems;
   const allProblems = [...currentProblems, ...stepSpecificProblems, ...budgetProblems];
-  const currentStepValid = allProblems.length === 0;
+  const vendorReasonIncomplete = vendorSelection != null && !singleVendorReasonValid(vendorSelection);
+  const currentStepValid = allProblems.length === 0 && (step !== 1 || !vendorReasonIncomplete) && (step !== 3 || budgetValidation.complete);
 
   const completedSteps = useMemo(() => {
     const completed = new Set<number>();
@@ -615,13 +676,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
           setReviewFailure('Your changes could not be saved. Retry the review to save and check them.');
           return;
         }
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const message = readApiError(error).message ?? 'Could not check the request. Try again.';
-        reviewFailureRef.current = message;
-        setReviewFailure(message);
-      } finally {
-        if (!controller.signal.aborted) setReviewLoading(false);
       }
       const [page, validation] = await Promise.all([
         resumed ?? getRequestPage(id, controller.signal),
@@ -731,7 +785,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   // Navigation handlers
   function goToStep(nextStep: number) {
-    if (weightsBusy || presetPending || navigatingRef.current || discardInFlightRef.current || nextStep === stepRef.current) {
+    if (weightsBusy || presetPending || (stepRef.current === 1 && vendorReasonIncomplete) || navigatingRef.current || discardInFlightRef.current || nextStep === stepRef.current) {
       return;
     }
     focusOnStepChangeRef.current = true;
@@ -751,7 +805,20 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
     setStep1Error(null);
     clearTimers();
-    if (step === 2 && draftId && !(await checkBrain(draftId, true))) return;
+    if ((step === 1 && pendingVendors.current) || step === 2) {
+      if (navigatingRef.current) return;
+      navigatingRef.current = true;
+      try {
+        if (step === 2 && draftId) {
+          if (!(await checkBrain(draftId, true))) return;
+        } else {
+          await enqueueSave(step);
+          if (!didSaveSucceed()) return;
+        }
+      } finally {
+        navigatingRef.current = false;
+      }
+    }
     if (returnToReview) {
       setReturnToReview(false);
       goToStep(4);
@@ -930,16 +997,21 @@ export function Wizard({ initialDraftId }: WizardProps) {
     const id = draftIdRef.current;
     if (!id) return;
     setAutoRunning(true);
+    clearTimers();
+    const budgetBeforeAuto = formRef.current.budgetInput;
     try {
+      await waitForQueue();
       const nextBudget = await runBudgetAuto(id);
       setSavedBudget(nextBudget);
-      formRef.current.budgetInput = null;
-      setBudgetInput(null);
+      if (formRef.current.budgetInput === budgetBeforeAuto) {
+        formRef.current.budgetInput = null;
+        setBudgetInput(null);
+      }
       setBudgetRetry((v) => v + 1);
     } finally {
       setAutoRunning(false);
     }
-  }, []);
+  }, [clearTimers, waitForQueue]);
 
   const refreshAdviceReview = useCallback(() => {
     setAdviceSession(null);
@@ -1010,18 +1082,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
         await enqueueSave(4);
         if (!didSaveSucceed()) throw new Error('Could not save the draft.');
       }
-      if (reviewFailureRef.current) {
-        setAdviceError(reviewFailureRef.current);
-        return;
-      }
-      if (reviewRef.current?.items.length) {
-        setAdviceError(reviewRef.current.items[0].message);
-        return;
-      }
-
-      await enqueueSave(4);
-      if (!saveSucceeded.current) throw new Error('Could not save the draft.');
-
       setPreparingAdvice('analysing');
       const controller = new AbortController();
       adviceRequestRef.current = controller;
@@ -1165,6 +1225,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
   );
   const brainWeightIssue = brainIssues.find(({ question }) => question === 'scoring');
 
+  const descriptionComplete = Boolean(jd && (!jd.missingText || jdAdditionalText.trim().length >= jd.additionalMinChars));
+  const pickedVendors = vendorSelection ?? (vendorRead && vendorSelectionFrom(vendorRead));
+  const vendorRouteIgnored = vendorReviewRoute
+    ? !['X', 'I', 'L', 'E'].includes(vendorReviewRoute)
+    : vendorRead?.routeUsesVendors === false;
+  const reviewVendors = vendorRead && pickedVendors && {
+    names: [...new Map([...vendorRead.chosen, ...vendorRead.available].map((vendor) => [vendor.vendorId, vendor])).values()]
+      .filter((vendor) => pickedVendors.vendorIds.includes(vendor.vendorId)).map((vendor) => vendor.name),
+    singleSourceReason: pickedVendors.vendorIds.length === 1 ? pickedVendors.singleSourceReason : null,
+    ignoredText: vendorRouteIgnored ? ignoredVendorText : null,
+  };
+
   return (
     <div className="flex min-h-screen flex-col justify-between">
       <div className="mx-auto w-full max-w-[1440px] space-y-5 px-4 py-4 sm:px-6 sm:py-6 pb-28">
@@ -1216,59 +1288,92 @@ export function Wizard({ initialDraftId }: WizardProps) {
             {presetError && <p role="alert" className="text-sm text-destructive">{presetError}</p>}
 
             {step === 1 && (
-              <StepNeed
-                {...presetProps}
-                catalog={catalog}
-                limits={catalog.limits}
-                designation={designation}
-                jobFamilyId={jobFamilyId}
-                functionalAreaSource={functionalAreaSource}
-                jobFamilies={jobFamilies}
-                familyWeightNotice={familyWeightNotice}
-                jobFamiliesLoading={jobFamiliesLoading}
-                jobFamiliesNoneText={jobFamiliesNoneText}
-                jobProfiles={jobProfiles}
-                jobProfilesLoading={jobProfilesLoading}
-                jobProfilesNoneText={jobProfilesNoneText}
-                salaryGradeId={salaryGradeId}
-                jobProfileSource={jobProfileSource}
-                oldDraftProfilePrompt={oldDraftProfilePrompt}
-                jd={jd}
-                jdLoading={jdLoading}
-                jdError={jdError}
-                onRetryJd={retryJd}
-                jdAdditionalText={jdAdditionalText}
-                jdNote={jdNote}
-                clearedRouteNotice={clearedRouteNotice}
-                step1Error={step1Error}
-                resources={resources}
-                preferredRouteCode={preferredRouteCode}
-                suggestedCount={suggestedCount}
-                countTouched={countTouched}
-                advisorName={catalog.advisorName}
-                onPickDesignation={handlePickDesignation}
-                onPickJobProfile={presetPending ? undefined : handlePickJobProfile}
-                onJobFamilyChange={handleJobFamilyChange}
-                onJdAdditionalChange={handleJdAdditionalChange}
-                onResourcesChange={handleResourcesChange}
-                onPreferredRouteChange={handleRouteChange}
-              />
+              <>
+                <StepNeed completedChecks={[jobFamilyId, salaryGradeId, descriptionComplete, preferredRouteCode].filter(Boolean).length}>
+                  <NeedRoleSection
+                    {...presetProps}
+                    designation={designation}
+                    jobFamilyId={jobFamilyId}
+                    functionalAreaSource={functionalAreaSource}
+                    jobFamilies={jobFamilies}
+                    familyWeightNotice={familyWeightNotice}
+                    jobFamiliesLoading={jobFamiliesLoading}
+                    jobFamiliesNoneText={jobFamiliesNoneText}
+                    jobProfiles={jobProfiles}
+                    jobProfilesLoading={jobProfilesLoading}
+                    jobProfilesNoneText={jobProfilesNoneText}
+                    salaryGradeId={salaryGradeId}
+                    jobProfileSource={jobProfileSource}
+                    oldDraftProfilePrompt={oldDraftProfilePrompt}
+                    step1Error={step1Error}
+                    onPickDesignation={handlePickDesignation}
+                    onPickJobProfile={presetPending ? undefined : handlePickJobProfile}
+                    onJobFamilyChange={handleJobFamilyChange}
+                  />
+                  <NeedDescriptionSection
+                    completed={descriptionComplete}
+                    jd={jd}
+                    jdLoading={jdLoading}
+                    jdError={jdError}
+                    onRetryJd={retryJd}
+                    jdAdditionalText={jdAdditionalText}
+                    jdNote={jdNote}
+                    onJdAdditionalChange={handleJdAdditionalChange}
+                  />
+                  {clearedRouteNotice && <p role="status" data-testid="cleared-route-notice" className="text-sm text-muted-foreground">{clearedRouteNotice}</p>}
+                  <NeedHeadcountRouteSection
+                    limits={catalog.limits}
+                    routes={catalog.routes}
+                    disabledRoutes={catalog.disabledRoutes}
+                    resources={resources}
+                    suggestedCount={countTouched ? null : suggestedCount}
+                    preferredRouteCode={preferredRouteCode}
+                    onResourcesChange={handleResourcesChange}
+                    onPreferredRouteChange={handleRouteChange}
+                  />
+                </StepNeed>
+                <RequestVendorsPanel
+                  data={vendorRead}
+                  selection={vendorSelection}
+                  error={vendorSaveError}
+                  loading={!vendorRead && !vendorLoadingError}
+                  unavailable={vendorLoadingError}
+                  onRetry={() => { setVendorLoadingError(false); setVendorRetry((value) => value + 1); }}
+                  onChange={(selection) => {
+                    pendingVendors.current = selection;
+                    setVendorSelection(selection);
+                    setVendorSubmitError('');
+                    setVendorSaveError(undefined);
+                    scheduleSave();
+                  }}
+                />
+              </>
             )}
 
             {step === 2 && (
               <StepCards
-                {...presetProps}
                 catalog={catalog}
-                answers={answers}
-                durationValue={durationValue}
-                durationUnit={durationUnit}
-                durationResetNotice={durationResetNotice}
-                durationSuggestion={durationSuggestion}
-                durationIssue={brainIssues.find(({ question }) => question === 'duration')?.message}
-                scoringPanel={brainScoring}
-                validationIssues={brainIssues.filter(({ question }) => question !== 'duration' && question !== 'scoring')}
-                onSelect={(key, value, label) => updateAnswer(key, value === '' ? null : { value, label, source: 'USER' })}
-                onDurationChange={handleDurationChange}
+                data={{
+                  ...presetProps,
+                  answers,
+                  durationValue,
+                  durationUnit,
+                  durationResetNotice,
+                  durationSuggestion,
+                  durationIssue: brainIssues.find(({ question }) => question === 'duration')?.message,
+                  scoringPanel: brainScoring,
+                  validationIssues: brainIssues.filter(({ question }) => question !== 'duration' && question !== 'scoring'),
+                  step1Summary: {
+                    roleName: designation?.name ?? jobProfile?.profileName ?? null,
+                    resources,
+                    routeName: selectedRouteSummary ?? answers.level?.label ?? null,
+                  },
+                }}
+                actions={{
+                  onReset: handleResetPreset,
+                  onSelect: (key, value, label) => updateAnswer(key, value === '' ? null : { value, label, source: 'USER' }),
+                  onDurationChange: handleDurationChange,
+                }}
               />
             )}
 
@@ -1321,6 +1426,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   requisitionNo={requisitionNo}
                   advice={routeAdvice}
                   scoringPanel={adviceSession ? null : scoringReview}
+                  vendorRow={(reviewVendors || vendorSubmitError) && (
+                    <div ref={vendorReviewRow} tabIndex={-1} aria-label="Vendors" className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t pt-3">
+                      <div className="min-w-0 space-y-1">
+                        {reviewVendors && (reviewVendors.ignoredText
+                          ? <p className="text-sm">{reviewVendors.ignoredText}</p>
+                          : reviewVendors.names.length
+                          ? <RequestVendorNames vendors={reviewVendors} />
+                          : <p className="text-sm"><strong>Vendors:</strong> None selected.</p>)}
+                        {vendorSubmitError && <p role="alert" className="text-sm text-destructive">{vendorSubmitError}</p>}
+                      </div>
+                      {!reviewVendors?.ignoredText && <Button variant="outline" className="min-h-11" onClick={() => handleEditStep(1)}>Change</Button>}
+                    </div>
+                  )}
                   advicePanel={
                     adviceSession && (
                       <AdviceScreen
@@ -1331,6 +1449,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
                         onAdvice={handleAdviceResult}
                         onEdit={handleEditStep}
                         onRefresh={refreshAdviceReview}
+                        onRouteChange={setVendorReviewRoute}
+                        onVendorError={(message) => {
+                          setVendorSubmitError(message);
+                          requestAnimationFrame(() => vendorReviewRow.current?.focus());
+                        }}
                         onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
                       />
                     )
@@ -1373,7 +1496,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
             : !currentStepValid || (step === 2 && Boolean(weightsBusy || brainValidating || brainWeightIssue))
         }
         continueLabel={step === 4 ? 'Get FLEXIS advice' : returnToReview ? 'Update and return to Review' : 'Continue'}
-        validationMessage={step === 4 ? adviceBlocker : allProblems[0]?.message}
+        validationMessage={step === 4 ? adviceBlocker : allProblems[0]?.message ?? (step === 1 && vendorReasonIncomplete ? 'Enter a reason for selecting one vendor.' : undefined)}
         onBack={handleBack}
         onContinue={step === 4 ? (adviceSession ? undefined : handleGetAdvice) : handleContinue}
         onDiscard={() => {
