@@ -53,6 +53,8 @@ export function failure(error: unknown): string {
     LAST_ADMIN:
       "Add another administrator before removing the last active administrator.",
     PASSWORD_POLICY: "The password does not meet the security policy.",
+    CURRENT_PASSWORD_INCORRECT: "The temporary or current password is incorrect.",
+    PASSWORD_REUSED: "Choose a password you have not used recently.",
   };
   return (
     messages[detail?.code] ||
@@ -72,8 +74,11 @@ import type {
 export const policy = async () =>
   (await api.get<{ rules: PasswordRule[] }>("/auth/password-policy")).data
     .rules;
-export async function choosePassword(newPassword: string) {
-  await api.post("/auth/change-password", { newPassword });
+export async function choosePassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  await api.post("/auth/change-password", { currentPassword, newPassword });
   // Replace the limited JWT before routing through the portal selector.
   await api.post("/auth/refresh");
 }
