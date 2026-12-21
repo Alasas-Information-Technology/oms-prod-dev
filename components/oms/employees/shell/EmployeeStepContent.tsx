@@ -106,6 +106,7 @@ function WorkEmailFieldWithAccountPreview({
   onChange,
   disabled,
   readOnly,
+  required = true,
   mode,
   sendInvite,
   onToggleSendInvite,
@@ -115,6 +116,7 @@ function WorkEmailFieldWithAccountPreview({
   onChange: (value: string) => void;
   disabled?: boolean;
   readOnly?: boolean;
+  required?: boolean;
   mode?: string;
   sendInvite: boolean;
   onToggleSendInvite: (val: boolean) => void;
@@ -127,7 +129,7 @@ function WorkEmailFieldWithAccountPreview({
   React.useEffect(() => {
     const trimmed = (value || "").trim().toLowerCase();
     if (!trimmed) {
-      setLiveError("Enter a valid work email.");
+      setLiveError(required ? "Enter a valid work email." : null);
       setIsAvailable(null);
       return;
     }
@@ -169,8 +171,14 @@ function WorkEmailFieldWithAccountPreview({
       <div className="min-w-0 space-y-1.5">
         <label htmlFor="field-workEmail" className="block text-sm font-medium text-slate-800">
           Work email
-          <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
-          <span className="sr-only"> required</span>
+          {required ? (
+            <>
+              <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
+              <span className="sr-only"> required</span>
+            </>
+          ) : (
+            <span className="ml-1.5 text-xs font-normal text-slate-500">(optional for outsourced)</span>
+          )}
         </label>
         <div className="relative">
           <input
@@ -578,6 +586,7 @@ function SectionFields({ section, state, missing, mode }: { section: FormSection
           }}
           disabled={readOnly}
           readOnly={readOnly}
+          required={!employee.outsourced}
           mode={mode}
           sendInvite={get("sendInvitationImmediately") !== "No"}
           onToggleSendInvite={checked => set("sendInvitationImmediately", checked ? "Yes" : "No")}
