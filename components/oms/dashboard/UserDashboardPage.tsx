@@ -53,7 +53,7 @@ export default function UserDashboardPage() {
           ))}
         </div>
       )}
-      {/* {views.length > 1 && <div className="mx-auto flex w-full  justify-end px-4 pt-3 sm:px-6">
+       {views.length > 1 && <div className="mx-auto flex w-full  justify-end px-4 pt-3 sm:px-6">
 
         <DashboardSwitcher
           views={views}
@@ -61,7 +61,7 @@ export default function UserDashboardPage() {
           onChange={setDashboardView}
         />
 
-      </div>} */}
+      </div>}
 
       {dashboardView === "outsource-team" && (
         <OutsourceTeamDashboard />
