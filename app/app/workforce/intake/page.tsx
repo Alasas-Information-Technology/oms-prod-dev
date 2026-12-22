@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import api from "@/lib/api/axios";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { IntakeStatusBadge } from "@/components/intake/IntakeStatusBadge";
+import { IntakeReviewQueue } from "@/components/intake/IntakeReviewQueue";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,8 +20,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  displayOrNotGiven,
-  formatEmiratesIdMask,
   formatIntakeDateDubai,
   formatRelativeDaysDubai,
 } from "@/lib/intake/labels";
@@ -127,8 +127,8 @@ export default function EmployeeIntakePage() {
   const tab = params.get("tab") || "rounds";
 
   const [rounds, setRounds] = useState<IntakeRound[]>([]);
-  const [submissions, setSubmissions] = useState<IntakeSubmission[]>([]);
   const [imports, setImports] = useState<ImportBatch[]>([]);
+  const [showChecks, setShowChecks] = useState(false);
   const [queueCounts, setQueueCounts] = useState<QueueCounts>({ needsReview: 0, all: 0 });
   const [roundFilter, setRoundFilter] = useState<string>("ALL");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -152,13 +152,10 @@ export default function EmployeeIntakePage() {
     setLoading(true);
     setError("");
     try {
-      if (activeTab === "review") {
-        const res = await api.get<{ items: IntakeSubmission[] }>("/intake/submissions");
-        setSubmissions(res.data?.items ?? []);
-      } else if (activeTab === "imports") {
+      if (activeTab === "imports") {
         const res = await api.get<{ items: ImportBatch[] }>("/intake/imports");
         setImports(res.data?.items ?? []);
-      } else {
+      } else if (activeTab !== "review") {
         const res = await api.get<{ items: IntakeRound[] }>("/intake/rounds");
         setRounds(res.data?.items ?? []);
       }
@@ -174,13 +171,10 @@ export default function EmployeeIntakePage() {
     let cancelled = false;
     const run = async () => {
       try {
-        if (tab === "review") {
-          const res = await api.get<{ items: IntakeSubmission[] }>("/intake/submissions");
-          if (!cancelled) setSubmissions(res.data?.items ?? []);
-        } else if (tab === "imports") {
+        if (tab === "imports") {
           const res = await api.get<{ items: ImportBatch[] }>("/intake/imports");
           if (!cancelled) setImports(res.data?.items ?? []);
-        } else {
+        } else if (tab !== "review") {
           const res = await api.get<{ items: IntakeRound[] }>("/intake/rounds");
           if (!cancelled) setRounds(res.data?.items ?? []);
         }
@@ -521,70 +515,21 @@ export default function EmployeeIntakePage() {
       )}
 
       {tab === "review" && (
-        <section role="tabpanel" aria-label="Review queue" className="space-y-4">
-          {loading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
-          ) : submissions.length === 0 ? (
-            <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
-              No employee submissions yet.
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-md border border-border">
-              <table className="w-full text-start text-sm">
-                <thead className="bg-muted/50 text-muted-foreground">
-                  <tr>
-                    <th className="p-3 text-start font-medium">Name</th>
-                    <th className="p-3 text-start font-medium">Vendor</th>
-                    <th className="p-3 text-start font-medium">Staff no.</th>
-                    <th className="p-3 text-start font-medium">Status</th>
-                    <th className="p-3 text-start font-medium">Emirates ID</th>
-                    <th className="p-3 text-start font-medium">Match</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {submissions.map((s) => (
-                    <tr key={s.submission_id} className="border-t border-border hover:bg-muted/30">
-                      <td className="p-3 font-medium">
-                        <Link
-                          href={`/app/workforce/intake/submissions/${encodeURIComponent(s.submission_id)}`}
-                          className="text-foreground underline-offset-4 hover:text-secondary hover:underline dark:hover:text-primary"
-                        >
-                          <bdi>{s.full_name || "Draft"}</bdi>
-                        </Link>
-                      </td>
-                      <td className="p-3"><bdi>{s.vendor_name}</bdi></td>
-                      <td className="p-3"><bdi>{displayOrNotGiven(s.vendor_staff_no)}</bdi></td>
-                      <td className="p-3">
-                        <IntakeStatusBadge kind="entry" code={s.status} />
-                      </td>
-                      <td className="p-3 font-mono text-xs">{formatEmiratesIdMask(s.eidMasked)}</td>
-                      <td className="p-3">
-                        {s.match_result && s.match_result !== "NONE" ? (
-                          <IntakeStatusBadge kind="match" code={s.match_result} />
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <IntakeReviewQueue onCountsChange={() => void loadCounts()} />
       )}
 
       {tab === "imports" && (
         <section role="tabpanel" aria-label="Imports" className="space-y-4">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-foreground">
+            <Checkbox checked={showChecks} onCheckedChange={(v) => setShowChecks(Boolean(v))} />
+            Show checks too
+          </label>
           {loading ? (
             <div className="space-y-2">
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
-          ) : imports.length === 0 ? (
+          ) : imports.filter((b) => showChecks || b.mode !== "DRY_RUN").length === 0 ? (
             <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
               No import batches yet.
             </div>
@@ -602,18 +547,25 @@ export default function EmployeeIntakePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {imports.map((b) => (
-                    <tr key={b.batchId} className="border-t border-border hover:bg-muted/30">
-                      <td className="p-3 font-medium">
-                        {b.mode === "DRY_RUN" ? "Check only" : "Import"}
-                      </td>
-                      <td className="p-3">{b.rowsSelected}</td>
-                      <td className="p-3 text-emerald-700 dark:text-emerald-300">{b.rowsCreated}</td>
-                      <td className="p-3 text-sky-700 dark:text-sky-300">{b.rowsLinked}</td>
-                      <td className="p-3 text-destructive">{b.rowsFailed}</td>
-                      <td className="p-3">{formatIntakeDateDubai(b.startedAt)}</td>
-                    </tr>
-                  ))}
+                  {imports
+                    .filter((b) => showChecks || b.mode !== "DRY_RUN")
+                    .map((b) => (
+                      <tr key={b.batchId} className="border-t border-border hover:bg-muted/30">
+                        <td className="p-3 font-medium">
+                          <Link
+                            href={`/app/workforce/intake/imports/${encodeURIComponent(b.batchId)}`}
+                            className="text-foreground underline-offset-4 hover:text-secondary hover:underline dark:hover:text-primary"
+                          >
+                            {b.mode === "DRY_RUN" ? "Check only" : "Import"}
+                          </Link>
+                        </td>
+                        <td className="p-3">{b.rowsSelected}</td>
+                        <td className="p-3 text-emerald-700 dark:text-emerald-300">{b.rowsCreated}</td>
+                        <td className="p-3 text-sky-700 dark:text-sky-300">{b.rowsLinked}</td>
+                        <td className="p-3 text-destructive">{b.rowsFailed}</td>
+                        <td className="p-3">{formatIntakeDateDubai(b.startedAt)}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
