@@ -551,7 +551,7 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
       />
     </div>
   ) : null;
-  const approvals = Boolean(route.length || myTask || page.approvalSummary || subjectApproval);
+  const approvals = Boolean(approvalRead !== 'ready' || route.length || myTask || page.approvalSummary || subjectApproval);
   const sections = [
     { id: 'overview', label: 'Overview' },
     ...(approvals ? [{ id: 'approvals', label: 'Approvals' }] : []),

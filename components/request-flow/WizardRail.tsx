@@ -26,6 +26,8 @@ interface WizardRailProps {
   completedSteps: Set<number>;
   onStepClick: (step: number) => void;
   answers?: Record<AnswerKey, ChosenAnswer | null>;
+  durationValue?: number | null;
+  durationUnit?: 'WEEK' | 'MONTH' | null;
   onSubrouteClick?: (key: AnswerKey) => void;
   budgetStatus?: {
     gradesDone?: boolean;
@@ -44,6 +46,8 @@ export function WizardRail({
   completedSteps,
   onStepClick,
   answers,
+  durationValue,
+  durationUnit,
   onSubrouteClick,
   budgetStatus,
   summary,
@@ -126,35 +130,45 @@ export function WizardRail({
   };
 
   const isReviewDashboard = currentStep === 4;
-  const hasSnapshot = Boolean(summary?.roleName || summary?.routeName || summary?.durationLabel);
 
   return (
     <aside
       className={cn(
-        "w-full overflow-hidden rounded-2xl border border-primary/40 bg-primary/10 dark:border-border dark:bg-card lg:max-w-65.5",
+        "w-full overflow-hidden rounded-2xl border dark:border-border dark:bg-card print:hidden",
         isReviewDashboard
-          ? "lg:px-3 lg:py-2.5"
-          : "lg:sticky lg:top-5 lg:w-72 lg:shrink-0",
+          ? "lg:p-2 bg-surface border-border"
+          : "lg:sticky lg:top-5 lg:w-72 lg:shrink-0  border-primary/40 bg-primary/10 lg:max-w-65.5",
       )}
     >
       <nav
         aria-label="Wizard Steps"
-        className="min-w-0 select-none w-full"
+        className={cn("min-w-0 select-none w-full",
+          isReviewDashboard
+          ? "flex w-full justify-center xl:justify-start gap-x-4 items-center"
+          : ""
+  )}
       >
-        {!isReviewDashboard && (
-          <div className="w-full flex flex-col items-start bg-secondary rounded-t-2xl py-4 px-5 gap-1">
-            <h2 className="hidden font-semibold uppercase tracking-wider text-white/90 lg:block text-sm lg:text-lg">
+
+          <div className={cn(" hidden xl:flex flex-row items-center justify-between gap-2 bg-secondary lg:items-start lg:gap-1",
+            isReviewDashboard
+            ? " w-max h-min rounded-xl px-4 py-2 items-center"
+            : "w-full rounded-t-2xl lg:flex-col py-2.5 px-4 lg:px-5 lg:py-4"
+          )}>
+            <h2 className={cn("font-semibold uppercase tracking-wider text-white/90 ",
+              isReviewDashboard
+              ? "text-xs"
+              : " text-sm lg:text-lg"
+            )}>
               Requisition
             </h2>
-            <span className="bg-primary rounded-full px-2.5 py-0.5 text-secondary text-xs font-medium">
+            <span className="bg-primary shrink-0 rounded-full px-2.5 py-0.5 text-secondary text-xs font-medium">
               Step {currentStep} of 4
             </span>
           </div>
-        )}
         <ol
           className={cn(
             "grid grid-cols-4 gap-1 p-1.5",
-            isReviewDashboard ? "lg:grid-cols-4 lg:gap-2 lg:p-0" : "lg:flex lg:flex-col lg:gap-0 lg:px-5 lg:py-5",
+            isReviewDashboard ? "lg:grid-cols-4 lg:gap-2 p-2 lg:p-0" : "lg:flex lg:flex-col lg:gap-0 lg:px-5 lg:py-5",
           )}
         >
           {WIZARD_STEPS.map((step, stepIndex) => {
@@ -233,7 +247,7 @@ export function WizardRail({
 
                 <div
                   className={cn(
-                    "min-w-0 flex-1",
+                    "min-w-0 flex-1 bg-inherit",
                     !isReviewDashboard && !isLast && "lg:pb-5",
                   )}
                 >
@@ -244,58 +258,81 @@ export function WizardRail({
                     aria-current={isCurrent ? 'step' : undefined}
                     aria-label={step.label}
                     className={cn(
-                      "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative flex flex-col gap-y-[2px] sm:flex-row min-h-11 w-full items-center lg:items-start justify-start sm:gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-inherit dark:bg-card",
                       isReviewDashboard
                         ? cn(
-                            "lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm",
-                            isCurrent
-                              ? "bg-primary/15 text-foreground font-semibold ring-1 ring-primary/40"
-                              : isCompleted
-                                ? "text-foreground hover:bg-muted font-medium"
-                                : "text-foreground cursor-not-allowed",
-                          )
+                          "lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm",
+                          isCurrent
+                            ? "text-secondary font-semibold"
+                            : isCompleted
+                              ? "text-foreground hover:bg-muted font-medium"
+                              : "text-foreground cursor-not-allowed",
+                        )
                         : cn(
-                            "lg:min-h-8 lg:items-start lg:justify-between lg:px-0 lg:py-0.5 lg:text-left lg:text-sm",
-                            isCurrent
-                              ? "max-lg:bg-primary-tint text-foreground font-semibold"
-                              : isCompleted
-                                ? "text-foreground font-medium max-lg:hover:bg-muted lg:hover:opacity-80"
-                                : "text-foreground cursor-not-allowed",
-                          ),
+                          "lg:min-h-8 lg:items-start lg:justify-between lg:px-0 lg:py-0.5 lg:text-left lg:text-sm",
+                          isCurrent
+                            ? "max-lg:bg-primary-tint text-foreground font-semibold"
+                            : isCompleted
+                              ? "text-foreground font-medium max-lg:hover:bg-muted lg:hover:opacity-80"
+                              : "text-foreground cursor-not-allowed",
+                        ),
                     )}
                   >
                     {isReviewDashboard && (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0 transition-colors",
-                          isCurrent
-                            ? "bg-primary text-secondary shadow-xs"
-                            : isCompleted
-                              ? "bg-emerald-700 dark:bg-emerald-600 text-white"
-                              : "bg-muted text-foreground",
-                        )}
-                      >
-                        {isCompleted && !isCurrent ? (
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        ) : step?.icon ? (
-                          <step.icon className="size-3.5" />
-                        ) : (
-                          step.number
-                        )}
+                      <span className="relative inline-flex shrink-0 bg-inherit">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "relative z-10 flex size-4 lg:size-7 items-center justify-center rounded-full text-xs font-bold transition-colors",
+                            isCurrent
+                              ? "bg-primary text-secondary shadow-xs ring-4 ring-primary/45"
+                              : isCompleted
+                                ? "bg-emerald-700 dark:bg-emerald-600 text-white"
+                                : "bg-muted text-foreground",
+                          )}
+                        >
+                          {isCompleted && !isCurrent ? (
+                            <Check className="size-2 lg:size-3.5 stroke-[3]" />
+                          ) : step.icon ? (
+                            <step.icon
+                              className={cn(
+                                "size-2 lg:size-3.5",
+                                isCurrent ? "text-secondary" : "text-muted-foreground"
+                              )}
+                            />
+                          ) : (
+                            step.number
+                          )}
+                        </span>
                       </span>
                     )}
 
-                    <span className="lg:hidden">{step.shortName}</span>
+                    {isReviewDashboard && !isLast &&  (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute z-8 right-[-40%] -translate-x-1/2 top-1/2 w-[calc(40%-2px)] sm:-translate-x-full sm:w-[calc(38%-2px)] border-t-2 border-dashed lg:w-[34%] lg:-translate-y-1/2",
+                          isCompleted
+                            ? "border-emerald-700/60 dark:border-emerald-500/50"
+                            : "border-border",
+                        )}
+                      />
+                    )}
+                    <span className="relative z-20 truncate lg:hidden bg-inherit">{step.shortName}</span>
 
                     {isReviewDashboard ? (
                       <>
-                        <span className="hidden truncate lg:inline">{step.label}</span>
-                        {isCompleted && !isCurrent && (
+                        <span className="hidden min-w-0 flex-1 lg:block">
+                          <span className="block truncate">{step.label}</span>
+                          <span className="mt-0.5 block truncate text-xs font-normal text-foreground/75">
+                            {stepSubtitle}
+                          </span>
+                        </span>
+                        {/* {isCompleted && !isCurrent && (
                           <span className="ms-auto hidden text-[11px] font-medium text-emerald-700 dark:text-emerald-400 xl:inline">
                             Done
                           </span>
-                        )}
+                        )} */}
                       </>
                     ) : (
                       <span className="hidden min-w-0 flex-1 lg:block">
@@ -333,7 +370,10 @@ export function WizardRail({
                       className="mt-2 hidden space-y-1 lg:block animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none"
                     >
                       {BRAIN_QUESTIONS.map((key, idx) => {
-                        const isAnswered = Boolean(answers?.[key]?.value);
+                        const isAnswered =
+                          key === 'duration'
+                            ? durationValue != null && durationUnit != null
+                            : Boolean(answers?.[key]?.value);
                         const isActive = (activeSubroute ?? 'workType') === key;
 
                         return (

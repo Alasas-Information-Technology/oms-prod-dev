@@ -2,7 +2,7 @@
 
 import type { AnswerKey, ChosenAnswer, JobProfileSummary, PresetField, RequestCatalog } from '@/lib/request-flow/types';
 import { DurationQuestion, type DurationQuestionProps } from './BrainDurationQuestion';
-import { BrainSection } from './BrainSection';
+import { StepSection } from './StepSection';
 import { HoursQuestion } from './HoursQuestion';
 import { LevelQuestion } from './LevelQuestion';
 import { LocationQuestion } from './LocationQuestion';
@@ -46,46 +46,54 @@ export function BrainQuestions({ catalog, data, actions, answered }: {
 
   return (
     <>
-      <BrainSection
+      <StepSection
         step={1}
+        idPrefix="brain-section"
         title="Work Scope & Profile Defaults"
-        highlighted
-        {...sectionProgress(answered, ['workType', 'level', 'location'])}
+        bgHighliteClass='border-primary/75 bg-primary/10'
+        borderHighliteClass = ' border-primary/75'
+      {...sectionProgress(answered, ['workType', 'level', 'location'])}
       >
-        <WorkTypeQuestion catalog={catalog} chosen={answers.workType} onSelect={onSelect} />
-        <LevelQuestion
-          catalog={catalog}
-          chosen={answers.level}
-          onSelect={onSelect}
-          profile={profile}
-          resetting={resetting}
-          onReset={onReset}
-        />
-        <LocationQuestion
-          catalog={catalog}
-          chosen={answers.location}
-          onSelect={onSelect}
-          profile={profile}
-          resetting={resetting}
-          onReset={onReset}
-        />
-      </BrainSection>
-      <BrainSection
+      <WorkTypeQuestion catalog={catalog} chosen={answers.workType} onSelect={onSelect} />
+      <LevelQuestion
+        catalog={catalog}
+        chosen={answers.level}
+        onSelect={onSelect}
+        profile={profile}
+        resetting={resetting}
+        onReset={onReset}
+      />
+      <LocationQuestion
+        catalog={catalog}
+        chosen={answers.location}
+        onSelect={onSelect}
+        profile={profile}
+        resetting={resetting}
+        onReset={onReset}
+      />
+    </StepSection >
+      <StepSection
         step={2}
+        idPrefix="brain-section"
         title="Timing & Schedule"
+         bgHighliteClass='border-secondary/30 bg-secondary/10'
+        borderHighliteClass = ' border-secondary/30'
         {...sectionProgress(answered, ['speed', 'hours'])}
       >
         <SpeedQuestion catalog={catalog} chosen={answers.speed} onSelect={onSelect} />
         <HoursQuestion catalog={catalog} chosen={answers.hours} onSelect={onSelect} />
-      </BrainSection>
-      <BrainSection
+      </StepSection>
+      <StepSection
         step={3}
+        idPrefix="brain-section"
         title="Context & Engagement Period"
+         bgHighliteClass='border-accent/30 bg-accent/10'
+        borderHighliteClass = ' border-secondary/30'
         {...sectionProgress(answered, ['situation', 'duration'])}
       >
         <SituationQuestion catalog={catalog} chosen={answers.situation} onSelect={onSelect} />
         <DurationQuestion catalog={catalog} {...duration} onDurationChange={onDurationChange} />
-      </BrainSection>
+      </StepSection>
     </>
   );
 }

@@ -35,6 +35,7 @@ import { FlexisResultChoices } from './FlexisResultChoices';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import styles from './ReviewAdvice.module.css';
 import { personDisplayName, STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
+import { Input } from '@/components/ui/input';
 import { formatFilsToAed, parseAedToFils } from '@/lib/request-flow/budget-cost';
 
 type RouteScreen = 'analysing' | 'advice' | 'unavailable' | 'error';
@@ -59,7 +60,7 @@ function FourFacts({
   return (
     <dl
       data-testid="advice-four-facts"
-      className="grid grid-cols-2 gap-3 text-sm bg-muted/40 p-4 rounded-xl border border-border"
+      className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 text-sm bg-muted/40 p-4 rounded-xl border border-border"
     >
       {entries.map(([label, value]) => (
         <div key={label} className="min-w-0">
@@ -85,9 +86,9 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
   onAdvice: (result: RouteAdvice) => void;
   onEdit: (step: number) => void;
   onRefresh: () => void;
-  onSelectAutomaticallyAgain?: () => Promise<void>;
   onRouteChange?: (route: string) => void;
   onVendorError?: (message: string) => void;
+  onSelectAutomaticallyAgain?: () => Promise<void>;
 }) {
   const router = useRouter();
   const id = draft.id;
@@ -482,18 +483,35 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
       )}
 
       {route && lines.length > 0 && (
-        <p className="flex items-center gap-2 rounded-lg bg-muted p-3 text-sm" data-testid={isB17Mismatch ? 'budget-lines-warning' : 'budget-lines-match'}>
-          {isB17Mismatch ? <AlertTriangle aria-hidden="true" /> : <Check aria-hidden="true" />}
-          {isB17Mismatch ? `A budget line differs from the route funding class (${routeFundingClass}). Approvers will see this advisory note.` : `Budget lines match the route funding class (${routeFundingClass}).`}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs sm:text-sm">
+          <p className="flex items-center gap-2 font-medium text-foreground" data-testid={isB17Mismatch ? 'budget-lines-warning' : 'budget-lines-match'}>
+            {isB17Mismatch ? (
+              <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            ) : (
+              <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            )}
+            <span>
+              {isB17Mismatch
+                ? `A budget line differs from the route funding class (${routeFundingClass}). Approvers will see this advisory note.`
+                : `Budget lines match the route funding class (${routeFundingClass}).`}
+            </span>
+          </p>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Review readiness:</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+              <Check className="size-3" aria-hidden="true" />
+              Ready for FLEXIS advice
+            </span>
+          </span>
+        </div>
       )}
 
       {!advice && route && (
         <section
           data-testid="who-will-approve-section"
-          className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs"
+          className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 shadow-xs print:break-inside-avoid"
         >
-          <div className="flex items-center justify-between border-b border-border pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
               Who Will Approve
             </h2>
@@ -542,7 +560,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
                               data-testid={`preview-step-${st.stepKey}`}
                               className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1.5 text-xs"
                             >
-                              <div className="flex items-center justify-between text-muted-foreground font-semibold">
+                              <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-semibold">
                                 <span className="font-bold text-foreground text-sm">{st.name}</span>
                                 {isFinance && shortfallMinor > 0 && (
                                   <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
@@ -586,7 +604,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
           {split.map(({ line, value, valid }) => (
             <label key={line.budgetLineId} className="flex flex-wrap items-center justify-between gap-2">
               <span>{line.code} · {line.name} · Maximum {formatFilsToAed(line.allocatedMinor)}</span>
-              <input aria-label={line.code + ' (AED)'} inputMode="decimal" value={value}
+              <Input aria-label={line.code + ' (AED)'} inputMode="decimal" value={value}
                 aria-invalid={!valid} className="min-h-11 w-40 rounded-md border bg-background px-3 text-right tabular-nums aria-invalid:border-destructive"
                 onChange={event => setAmounts({ ...amounts, [line.budgetLineId]: event.target.value })} />
             </label>
@@ -600,22 +618,30 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
         </fieldset>
       )}
 
-      <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
+      <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-xs print:break-inside-avoid">
         <div className="min-w-0 text-sm">
           {route ? (
-            <p className="font-medium text-foreground [overflow-wrap:anywhere]">
-              Ready to submit via <span className="font-semibold">{route.routeName}</span>
-              {mix?.summary?.costAfterMinor != null ? (
-                <span className="text-muted-foreground tabular-nums"> · {formatFilsToAed(mix.summary.costAfterMinor)}</span>
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground [overflow-wrap:anywhere]">
+                Ready to submit via <span>{route.routeName}</span>
+                {mix?.summary?.costAfterMinor != null ? (
+                  <span className="tabular-nums"> · {formatFilsToAed(mix.summary.costAfterMinor)}</span>
+                ) : null}
+              </p>
+              {mix?.summary?.approvers?.length ? (
+                <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                  {mix.summary.approvers.length}-stage sequential approval ·{' '}
+                  {mix.summary.approvers.map((s) => s.stepName).join(' → ')}
+                </p>
               ) : null}
-            </p>
+            </div>
           ) : (
             <p className="text-muted-foreground">Review your choices before submitting.</p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" className="min-h-11" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
-          <Button type="button" className={`min-h-11 ${styles.action}`} disabled={invalidSplit || pending || mixPending || (advice ? !mix?.summary || Boolean(mixError) || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button type="button" variant="outline" className="min-h-11 rounded-xl" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
+          <Button type="button" className={`min-h-11 rounded-xl ${styles.action}`} disabled={invalidSplit || pending || mixPending || (advice ? !mix?.summary || Boolean(mixError) || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
             onClick={() => void submit(finalRoute)}>
             {pending ? 'Submitting…' : isSentBack ? 'Resubmit request' : 'Submit request'}
           </Button>

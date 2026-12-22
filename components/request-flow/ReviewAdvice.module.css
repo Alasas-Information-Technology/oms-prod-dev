@@ -211,3 +211,21 @@ details[open] > .disclosure > svg { transform: rotate(180deg); }
   .analysisTitle { font-size: 1rem; }
   .activeLabel { display: none; }
 }
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+  .review,
+  .reviewHeader,
+  .decisionDashboard {
+    contain: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .review * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

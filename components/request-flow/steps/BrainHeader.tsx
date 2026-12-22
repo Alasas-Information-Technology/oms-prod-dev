@@ -9,7 +9,18 @@ export interface BrainNeedSummary {
   routeName?: string | null;
 }
 
+export function getSummary(summary?: BrainNeedSummary) {
+  const resources = summary?.resources;
+  const headcount =
+    resources == null
+      ? null
+      : `${resources} ${resources === 1 ? 'person' : 'people'}`;
+
+  return [summary?.roleName, headcount, summary?.routeName].filter(Boolean);
+}
+
 interface BrainHeaderProps {
+  checks?: boolean[];
   answeredCount: number;
   totalQuestions: number;
   summary?: BrainNeedSummary;
@@ -17,13 +28,14 @@ interface BrainHeaderProps {
 
 /** Step 2 header banner showing the Step 1 context pill and 7-question completion bar. */
 export function BrainHeader({
+  checks,
   answeredCount,
   totalQuestions,
   summary,
 }: BrainHeaderProps) {
-  const resources = summary?.resources;
-  const headcount = resources == null ? null : `${resources} ${resources === 1 ? 'person' : 'people'}`;
-  const summaryParts = [summary?.roleName, headcount, summary?.routeName].filter(Boolean);
+  const orderedChecks =
+    checks ?? Array.from({ length: totalQuestions }, (_, index) => index < answeredCount);
+  const summaryParts = getSummary(summary);
   const allDone = answeredCount === totalQuestions;
 
   return (
@@ -60,13 +72,14 @@ export function BrainHeader({
         <span className="font-medium tabular-nums text-surface text-xs">
           {answeredCount} of {totalQuestions} {allDone ? 'Completed' : 'Required Answered'}
         </span>
-        <div className="flex gap-1" aria-hidden="true">
-          {Array.from({ length: totalQuestions }).map((_, index) => (
+        <div className="flex gap-1" aria-hidden="true" data-testid="brain-progress-bars">
+          {orderedChecks.map((isDone, index) => (
             <div
               key={index}
+              data-complete={isDone ? 'true' : 'false'}
               className={cn(
                 'h-1.5 flex-1 rounded-full',
-                index < answeredCount ? 'bg-primary' : 'bg-muted-foreground/30',
+                isDone ? 'bg-primary' : 'bg-muted-foreground/30',
               )}
             />
           ))}
