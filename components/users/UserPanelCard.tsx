@@ -6,11 +6,15 @@ import { Card } from "@/components/ui/card";
 
 export interface UserPanelCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
+  description?: string;
+  icon?: React.ReactNode;
   headerAction?: React.ReactNode;
 }
 
 export function UserPanelCard({
   title,
+  description,
+  icon,
   headerAction,
   className,
   children,
@@ -19,15 +23,29 @@ export function UserPanelCard({
   return (
     <Card
       surface="solid"
-      className={cn("flex flex-col", className)}
+      className={cn("flex flex-col overflow-hidden rounded-xl border-border/70 shadow-xs", className)}
       {...props}
     >
-      <div className="flex h-14 items-center justify-between px-6 border-b border-border/50 shrink-0">
-        <h3 className="text-[15px] font-semibold font-display text-foreground">
-          {title}
-        </h3>
+      <div className="flex min-h-14 items-center justify-between gap-3 px-5 py-3 border-b border-border/60 bg-muted/20 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          {icon && (
+            <div className="shrink-0">
+              {icon}
+            </div>
+          )}
+          <div className="min-w-0">
+            <h3 className="text-[15px] font-semibold font-display text-foreground tracking-tight truncate">
+              {title}
+            </h3>
+            {description && (
+              <p className="text-xs text-muted-foreground truncate">
+                {description}
+              </p>
+            )}
+          </div>
+        </div>
         {headerAction && (
-          <div className="flex items-center text-sm">
+          <div className="flex items-center text-sm shrink-0">
             {headerAction}
           </div>
         )}
@@ -47,7 +65,7 @@ export function UserPanelRow({ className, children, ...props }: UserPanelRowProp
   return (
     <div
       className={cn(
-        "min-h-14 py-3 px-6 flex items-center justify-between text-[15px]",
+        "min-h-12 py-3 px-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-1 text-sm transition-colors hover:bg-muted/20 min-w-0",
         className
       )}
       {...props}

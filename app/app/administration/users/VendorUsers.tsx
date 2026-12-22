@@ -13,14 +13,16 @@ import {
 } from "@/components/ui/table";
 import {
   AlertTriangle,
+  ExternalLink,
   RefreshCw,
   Search,
   Store,
-
-  UserX
+  UserX,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
+import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/users2/UserAvatar";
 
 
 import {
@@ -47,9 +49,11 @@ import { toast } from "sonner";
 
 export default function VendorUsersPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { can } = usePermission();
 
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [vendorFilter, setVendorFilter] = React.useState(searchParams.get("vendorId") || "");
   const [vendorToDeactivate, setVendorToDeactivate] = React.useState<{ vendorId: string; vendorName: string } | null>(null);
   const [userToDeactivate, setUserToDeactivate] = React.useState<VendorUserDto | null>(null);
 
@@ -58,25 +62,55 @@ export default function VendorUsersPage() {
   const deactivateUserMutation = useDeactivateVendorUser();
   const deactivateVendorAllMutation = useDeactivateVendorAll();
 
-  const filteredUsers = React.useMemo<VendorUserDto[]>(() => {
+  const allVendorUsers = React.useMemo<VendorUserDto[]>(() => {
     const result = vendorUsers as unknown as { data?: VendorUserDto[]; items?: VendorUserDto[] };
-    const list: VendorUserDto[] = Array.isArray(vendorUsers)
+    return Array.isArray(vendorUsers)
       ? vendorUsers
       : Array.isArray(result?.data)
         ? result.data!
         : Array.isArray(result?.items)
           ? result.items!
           : [];
-    return list.filter((u) => {
-      const match =
-        !searchTerm ||
-        u.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        u.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        u.profile?.displayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        u.vendorId?.toLowerCase().includes(searchTerm.toLowerCase());
-      return match;
+  }, [vendorUsers]);
+
+  const vendorOptions = React.useMemo(() => {
+    const map = new Map<string, { vendorId: string; label: string; count: number }>();
+    for (const u of allVendorUsers) {
+      if (!u.vendorId) continue;
+      const existing = map.get(u.vendorId);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        const label = u.vendorName
+          ? `${u.vendorName}${u.vendorCode ? ` (${u.vendorCode})` : ""}`
+          : u.vendorCode || "Unnamed vendor";
+        map.set(u.vendorId, { vendorId: u.vendorId, label, count: 1 });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
+  }, [allVendorUsers]);
+
+  const activeVendorUsersCount = allVendorUsers.filter((u) => u.isActive).length;
+  const inactiveVendorUsersCount = allVendorUsers.length - activeVendorUsersCount;
+
+  const filteredUsers = React.useMemo<VendorUserDto[]>(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return allVendorUsers.filter((u) => {
+      if (vendorFilter && u.vendorId?.toLowerCase() !== vendorFilter.toLowerCase()) return false;
+      if (!q) return true;
+      const fullName =
+        u.displayName ||
+        u.profile?.displayName ||
+        `${u.firstName || ""} ${u.lastName || ""}`.trim();
+      return (
+        u.username?.toLowerCase().includes(q) ||
+        u.email?.toLowerCase().includes(q) ||
+        fullName.toLowerCase().includes(q) ||
+        u.vendorName?.toLowerCase().includes(q) ||
+        u.vendorCode?.toLowerCase().includes(q)
+      );
     });
-  }, [vendorUsers, searchTerm]);
+  }, [allVendorUsers, searchTerm, vendorFilter]);
 
   if (!can("VENDORUSER.MANAGE")) {
     return (
@@ -124,7 +158,7 @@ export default function VendorUsersPage() {
   };
 
   return (
-    <div className="p-6 space-y-6 w-full">
+    <div className="mx-auto flex w-full min-w-0 flex-col gap-4 p-4 sm:p-6">
       <PageBarBreadcrumbs
         crumbs={[
           { label: "Administration", href: "/app/administration/users" },
@@ -132,47 +166,126 @@ export default function VendorUsersPage() {
           { label: "Vendor Users", isCurrent: true },
         ]}
       />
-      {/* Unified Single-Row Action Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full border-b border-border/80 pb-4">
-        <h1 className="text-2xl font-semibold">Vendor users</h1>
-        {/* Right: Search & Actions */}
-        <div className="flex flex-wrap items-end gap-2 w-full lg:w-auto lg:ml-auto">
-          <div className="w-full sm:w-[240px] xl:w-[280px]">
-            <Input
-              label="Search Vendor Users"
-              placeholder="Search vendor user, email, vendor ID..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              startIcon={<Search className="size-4" />}
-            />
-          </div>
 
-          <div className="flex items-center gap-2 pb-1">
-            <Button
-              variant="ghost"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className="p-0 shrink-0 text-muted-foreground"
-              aria-label="Refresh vendor users"
-              tooltip="Refresh vendor users"
-            >
-              <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
-            </Button>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">Vendor Users</h1>
+          <p className="text-sm text-muted-foreground">
+            External supplier accounts linked to individual vendors. Click any vendor to manage its portal users.
+          </p>
+        </div>
+        <Button asChild variant="outline" className="min-h-9 shrink-0">
+          <Link href="/app/vendors">
+            <Store className="size-4" aria-hidden="true" />
+            Open Vendors
+          </Link>
+        </Button>
+      </header>
 
-
-          </div>
+      {/* Live Vendor KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Vendor user totals">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <p className="text-xs font-medium text-muted-foreground">Total Vendor Users</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{isLoading ? "—" : allVendorUsers.length}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <p className="text-xs font-medium text-muted-foreground">Active</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-300">{isLoading ? "—" : activeVendorUsersCount}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <p className="text-xs font-medium text-muted-foreground">Vendors Represented</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-secondary dark:text-primary">{isLoading ? "—" : vendorOptions.length}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <p className="text-xs font-medium text-muted-foreground">Inactive</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-muted-foreground">{isLoading ? "—" : inactiveVendorUsersCount}</p>
         </div>
       </div>
 
-      {/* Vendor Users Table */}
-      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
+      {/* Unified Workspace Card */}
+      <div className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs">
+        {/* Search + Filter + Quick Vendor Chips */}
+        <div className="space-y-3 border-b border-border/80 p-3.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-[200px] flex-1 sm:max-w-sm">
+              <Input
+                placeholder="Search name, email, vendor…"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                startIcon={<Search className="size-4 text-muted-foreground" />}
+                className="h-9"
+                aria-label="Search vendor users"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filter by vendor"
+                value={vendorFilter}
+                onChange={(e) => setVendorFilter(e.target.value)}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              >
+                <option value="">All vendors ({vendorOptions.length})</option>
+                {vendorOptions.map((v) => (
+                  <option key={v.vendorId} value={v.vendorId}>
+                    {v.label} ({v.count})
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                className="size-9 shrink-0"
+                aria-label="Refresh vendor users"
+                tooltip="Refresh vendor users"
+              >
+                <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
+              </Button>
+            </div>
+          </div>
+
+          {vendorOptions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by individual vendor">
+              <button
+                type="button"
+                onClick={() => setVendorFilter("")}
+                className={`h-7 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                  !vendorFilter
+                    ? "border-secondary bg-secondary text-white dark:border-primary dark:bg-primary dark:text-secondary"
+                    : "border-border bg-background text-foreground hover:bg-muted/60"
+                }`}
+              >
+                All vendors
+              </button>
+              {vendorOptions.slice(0, 8).map((v) => {
+                const active = vendorFilter.toLowerCase() === v.vendorId.toLowerCase();
+                return (
+                  <button
+                    key={v.vendorId}
+                    type="button"
+                    onClick={() => setVendorFilter(active ? "" : v.vendorId)}
+                    className={`h-7 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-secondary bg-secondary text-white dark:border-primary dark:bg-primary dark:text-secondary"
+                        : "border-border bg-background text-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    <bdi>{v.label}</bdi> <span className="opacity-70">{v.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
                 <TableHead className="py-3.5 pl-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Vendor User</TableHead>
                 <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Email</TableHead>
-                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Vendor ID Reference</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Vendor</TableHead>
                 <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Status</TableHead>
                 <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Joined</TableHead>
                 <TableHead className="py-3.5 pr-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground text-right">Actions</TableHead>
@@ -194,20 +307,31 @@ export default function VendorUsersPage() {
                       </div>
                       <p className="font-semibold text-foreground text-sm">No vendor users found</p>
                       <p className="text-xs text-muted-foreground max-w-sm">
-                        Click &quot;New Vendor User&quot; to register an external supplier representative.
+                        Open a vendor in <Link href="/app/vendors" className="underline text-secondary dark:text-primary">Vendors</Link> to invite a portal user.
                       </p>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredUsers.map((user) => (
+                filteredUsers.map((user) => {
+                  const fullName =
+                    user.displayName ||
+                    user.profile?.displayName ||
+                    `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+                    user.username;
+                  return (
                   <TableRow key={user.userId} className="hover:bg-muted/30 transition-colors border-b border-border/60">
                     <TableCell className="pl-6 py-3.5">
-                      <div>
-                        <span className="font-semibold text-foreground text-sm">
-                          {<bdi>{user.profile?.displayName}</bdi>}
-                        </span>
-                        {user.vendorId && can("VENDOR_MANAGE") && <Link className="inline-flex min-h-11 items-center underline" href={"/app/vendors/"+encodeURIComponent(user.vendorId)+"?tab=users"}>Add vendor user</Link>}
+                      <div className="flex items-center gap-3">
+                        <UserAvatar name={fullName} username={user.username} email={user.email} size={36} />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-foreground text-sm">
+                            <bdi>{fullName}</bdi>
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            <bdi>@{user.username}</bdi>
+                          </div>
+                        </div>
                       </div>
                     </TableCell>
 
@@ -216,25 +340,38 @@ export default function VendorUsersPage() {
                     </TableCell>
 
                     <TableCell className="px-4 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <code className="text-xs px-2 py-0.5 bg-muted rounded text-foreground font-mono">
-                          {user.vendorId}
-                        </code>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            setVendorToDeactivate({
-                              vendorId: user.vendorId,
-                              vendorName: `Vendor (${user.vendorId.substring(0, 8)}...)`,
-                            })
-                          }
-                          className="h-6 px-1.5 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                          title="Deactivate all accounts for this vendor"
-                        >
-                          Deactivate All
-                        </Button>
-                      </div>
+                      {user.vendorId ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/app/vendors/${encodeURIComponent(user.vendorId)}?tab=users`}
+                            className="inline-flex items-center gap-1.5 font-medium text-sm text-secondary underline-offset-4 hover:underline dark:text-primary"
+                          >
+                            <bdi>{user.vendorName || user.vendorCode || "Open vendor"}</bdi>
+                            <ExternalLink className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                          </Link>
+                          {user.vendorCode && (
+                            <Badge tone="neutral" className="font-mono text-[11px]">
+                              {user.vendorCode}
+                            </Badge>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setVendorToDeactivate({
+                                vendorId: user.vendorId,
+                                vendorName: user.vendorName || user.vendorCode || "Vendor",
+                              })
+                            }
+                            className="h-6 px-1.5 text-xs text-rose-700 hover:text-rose-800 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                            title="Deactivate all accounts for this vendor"
+                          >
+                            Deactivate all
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No vendor linked</span>
+                      )}
                     </TableCell>
 
                     <TableCell className="px-4 py-3.5">
@@ -251,15 +388,17 @@ export default function VendorUsersPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDeactivateSingle(user)}
-                          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 size-8 p-0"
+                          className="text-rose-700 hover:text-rose-800 hover:bg-rose-50 size-8 p-0 dark:text-rose-300 dark:hover:bg-rose-950/40"
                           title="Deactivate User"
+                          aria-label={`Deactivate ${fullName}`}
                         >
                           <UserX className="size-4" />
                         </Button>
                       )}
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
