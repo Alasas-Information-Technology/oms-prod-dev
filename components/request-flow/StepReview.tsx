@@ -608,7 +608,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
             <div className="grid min-w-0 gap-4">
               {advicePanel}
 
-              {!advicePanel && (
+              {/* {!advicePanel && (
                 <section
                   aria-labelledby="review-readiness"
                   data-testid="ready-for-advice-checklist"
@@ -688,7 +688,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
                     </>
                   )}
                 </section>
-              )}
+              )} */}
 
               <ReviewSummaryCards
                 displayRoleName={displayRoleName}

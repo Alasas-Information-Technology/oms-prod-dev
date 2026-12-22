@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateWizardBudget } from './wizard-budget-validation';
+import { resolveSelectedBudgetGrades, validateWizardBudget } from './wizard-budget-validation';
 
 describe('validateWizardBudget', () => {
   it('stays incomplete and reports missing grades when no grades are available', () => {
@@ -91,5 +91,59 @@ describe('validateWizardBudget', () => {
 
     expect(result.complete).toBe(true);
     expect(result.problems).toEqual([]);
+  });
+
+  it('resolves the profile grade when savedBudget has empty grade arrays unless draftGrades explicitly clears it', () => {
+    const options = {
+      months: 6,
+      fullCostMonths: 6,
+      reserveMonths: 6,
+      resources: 2,
+      grades: [
+        {
+          gradeId: 'grade-osr5',
+          salaryGradeId: 'salary-grade-osr5',
+          code: 'OS&R5',
+          name: 'Executive / Accountant / Equivalent',
+          minSalaryMinor: 1500100,
+          maxSalaryMinor: 2000000,
+          isProfileGrade: true,
+        },
+      ],
+      fiscalYear: 'FY2026',
+      lines: [],
+    };
+    const emptySaved = {
+      fundingType: null,
+      additionalBudgetReason: null,
+      covered: false,
+      grades: [],
+      lines: [],
+      cost: {
+        fullCostMonths: 6,
+        reserveMonths: 6,
+        fullCostMinMinor: 0,
+        fullCostMaxMinor: 0,
+        requestedAmountMinor: 0,
+        grades: [],
+      },
+    };
+
+    expect(
+      resolveSelectedBudgetGrades({
+        savedBudget: emptySaved,
+        options,
+        resources: 2,
+      }),
+    ).toEqual([{ gradeId: 'grade-osr5', resources: 2 }]);
+
+    expect(
+      resolveSelectedBudgetGrades({
+        draftGrades: [],
+        savedBudget: emptySaved,
+        options,
+        resources: 2,
+      }),
+    ).toEqual([]);
   });
 });

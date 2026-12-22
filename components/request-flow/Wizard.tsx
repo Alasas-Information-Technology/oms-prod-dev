@@ -34,7 +34,7 @@ import {
   stepProblems,
   type AnswersState,
 } from '@/lib/request-flow/answers';
-import { validateWizardBudget } from '@/lib/request-flow/wizard-budget-validation';
+import { resolveSelectedBudgetGrades } from '@/lib/request-flow/wizard-budget-validation';
 import SidebarInsetLoader from '../ui/sidebarinsetloader';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import styles from './RequestEditor.module.css';
@@ -315,47 +315,50 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [state.answers, state.designation, state.resources, state.salaryGradeId, catalog]);
 
   const currentFunding = state.budgetInput?.fundingType ?? state.savedBudget?.fundingType;
-  const currentGrades = useMemo(() => {
-    const rawGrades =
-      state.budgetInput?.grades ??
-      state.savedBudget?.grades ??
-      state.savedBudget?.cost?.grades
-        ?.filter((grade) => Boolean(grade.gradeId))
-        .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources }));
-    const availableIds = state.budgetOptions
-      ? new Set(state.budgetOptions.grades.map((grade) => grade.gradeId))
-      : null;
-    if (rawGrades) {
-      return availableIds ? rawGrades.filter((grade) => availableIds.has(grade.gradeId)) : rawGrades;
-    }
-    const profileGrade = state.budgetOptions?.grades.find((grade) => grade.isProfileGrade);
-    return profileGrade && !state.jobProfile?.changed?.includes('GRADE')
-      ? [{ gradeId: profileGrade.gradeId, resources: state.resources }]
-      : [];
-  }, [state.budgetInput?.grades, state.savedBudget, state.budgetOptions, state.jobProfile, state.resources]);
-
-  const currentLineId =
-    state.budgetInput?.selectedBudgetLineId !== undefined
-      ? state.budgetInput.selectedBudgetLineId
-      : state.savedBudget?.lines.length === 1
-        ? state.savedBudget.lines[0].budgetLineId
-        : null;
-  const currentReason = state.budgetInput?.additionalBudgetReason ?? state.savedBudget?.additionalBudgetReason ?? '';
-
-  const budgetValidation = useMemo(
+  const currentGrades = useMemo(
     () =>
-      validateWizardBudget({
+      resolveSelectedBudgetGrades({
+        draftGrades: state.budgetInput?.grades,
+        savedBudget: state.savedBudget,
         options: state.budgetOptions,
-        grades: currentGrades,
+        profile: state.jobProfile,
         resources: state.resources,
-        fundingType: currentFunding,
-        selectedLineId: currentLineId,
-        savedLines: state.savedBudget?.lines,
-        reason: currentReason,
       }),
-    [state.budgetOptions, currentGrades, state.resources, currentFunding, currentLineId, state.savedBudget?.lines, currentReason],
+    [state.budgetInput?.grades, state.savedBudget, state.budgetOptions, state.jobProfile, state.resources],
   );
-  const budgetProblems = state.step === 3 ? budgetValidation.problems : [];
+
+  const budgetOptionsReady = !state.budgetOptionsLoading && !state.budgetOptionsError;
+  const budgetGradesDone =
+    (state.budgetOptions
+      ? budgetOptionsReady && state.budgetOptions.grades.length > 0
+      : currentGrades.length > 0) && currentGrades.length > 0;
+  const budgetFundingDone = Boolean(currentFunding);
+  const budgetStepComplete = budgetGradesDone && budgetFundingDone;
+
+  const budgetProblems = useMemo(() => {
+    if (state.step !== 3) return [];
+    const issues: Array<{ key: string; message: string }> = [];
+    if (state.budgetOptionsError) {
+      issues.push({ key: 'grades', message: state.budgetOptionsError });
+    } else if (state.budgetOptionsLoading) {
+      issues.push({ key: 'grades', message: 'Loading budget options…' });
+    } else if (state.budgetOptions && state.budgetOptions.grades.length === 0) {
+      issues.push({ key: 'grades', message: 'No grades are available for this selection.' });
+    } else if (!budgetGradesDone) {
+      issues.push({ key: 'grades', message: 'Select at least one grade.' });
+    }
+    if (!budgetFundingDone) {
+      issues.push({ key: 'fundingType', message: 'Choose a funding type.' });
+    }
+    return issues;
+  }, [
+    state.step,
+    state.budgetOptionsError,
+    state.budgetOptionsLoading,
+    state.budgetOptions,
+    budgetGradesDone,
+    budgetFundingDone,
+  ]);
 
   const isDescriptionRequired = Boolean(jd && !jd.standard && jd.additionalMinChars > 0);
   const descriptionInputValid =
@@ -366,7 +369,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   );
   const routeSelectedValid = Boolean(
     state.preferredRouteCode &&
-      (state.preferredRouteCode === 'NOT_SURE' || !disabledRouteSet.has(state.preferredRouteCode.toUpperCase())),
+    (state.preferredRouteCode === 'NOT_SURE' || !disabledRouteSet.has(state.preferredRouteCode.toUpperCase())),
   );
 
   const stepSpecificProblems = useMemo(() => {
@@ -415,30 +418,30 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   const step1Complete = Boolean(
     catalog &&
-      problemsByStep[0]?.length === 0 &&
-      state.jobFamilyId &&
-      state.salaryGradeId &&
-      descriptionInputValid &&
-      routeSelectedValid,
+    problemsByStep[0]?.length === 0 &&
+    state.jobFamilyId &&
+    state.salaryGradeId &&
+    descriptionInputValid &&
+    routeSelectedValid,
   );
   const step2CatalogProblems = (problemsByStep[1] ?? []).filter(({ key }) => key !== 'duration');
   const step2Complete = Boolean(
     catalog &&
-      step2CatalogProblems.length === 0 &&
-      state.durationValue != null &&
-      state.durationUnit != null &&
-      !hasInvalidScoringTotal &&
-      !brainWeightIssue &&
-      !weightsBusy,
+    step2CatalogProblems.length === 0 &&
+    state.durationValue != null &&
+    state.durationUnit != null &&
+    !hasInvalidScoringTotal &&
+    !brainWeightIssue &&
+    !weightsBusy,
   );
 
   const completedSteps = useMemo(() => {
     const completed = new Set<number>();
     if (step1Complete) completed.add(1);
     if (step2Complete) completed.add(2);
-    if (budgetValidation.complete) completed.add(3);
+    if (budgetStepComplete) completed.add(3);
     return completed;
-  }, [step1Complete, step2Complete, budgetValidation.complete]);
+  }, [step1Complete, step2Complete, budgetStepComplete]);
 
   // Step 4: Load validation issues (and reuse resumed Step 4 draft without a redundant write).
   const loadReview = useCallback(async () => {
@@ -451,7 +454,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
     const resumed =
       !hasSaveTimer() &&
-      resumedReviewPageRef.current?.version === getVersion()
+        resumedReviewPageRef.current?.version === getVersion()
         ? resumedReviewPageRef.current
         : null;
     clearTimers();
@@ -612,6 +615,21 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
     dispatch({ type: 'SET_STEP1_ERROR', message: null });
     clearTimers();
+    if (
+      state.step === 3 &&
+      currentGrades.length > 0 &&
+      state.budgetInput?.grades === undefined &&
+      !state.savedBudget?.grades?.length &&
+      !state.savedBudget?.cost?.grades?.some((g) => Boolean(g.gradeId))
+    ) {
+      dispatch({
+        type: 'CHANGE_BUDGET',
+        budget: {
+          ...(state.budgetInput ?? {}),
+          grades: currentGrades,
+        },
+      });
+    }
     if (state.step === 2 && state.draftId && !(await checkBrain(state.draftId, true))) return;
     if (state.returnToReview) {
       goToStep(4, true);
@@ -941,11 +959,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   const descriptionComplete = Boolean(
     state.jobFamilyId &&
-      jd &&
-      !jdLoading &&
-      (isDescriptionRequired
-        ? state.jdAdditionalText.trim().length >= jd.additionalMinChars
-        : Boolean(jd.standard || state.jdAdditionalText.trim().length > 0)),
+    jd &&
+    !jdLoading &&
+    (isDescriptionRequired
+      ? state.jdAdditionalText.trim().length >= jd.additionalMinChars
+      : Boolean(jd.standard || state.jdAdditionalText.trim().length > 0)),
   );
   const headcountValid = Boolean(
     state.resources >= 1 && (!catalog || state.resources <= catalog.limits.maxResources),
@@ -985,15 +1003,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
             durationValue={state.durationValue}
             durationUnit={state.durationUnit}
             budgetStatus={{
-              gradesDone:
-                (state.budgetOptions ? state.budgetOptions.grades.length > 0 : currentGrades.length > 0) &&
-                currentGrades.length > 0 &&
-                !budgetValidation.problems.some((p) => p.key === 'grades'),
-              fundingDone:
-                Boolean(currentFunding) &&
-                !budgetValidation.problems.some(
-                  (p) => p.key === 'fundingType' || p.key === 'reason' || p.key === 'lines',
-                ),
+              gradesDone: budgetGradesDone,
+              fundingDone: budgetFundingDone,
             }}
             summary={{
               roleName: state.designation?.name ?? null,
@@ -1080,9 +1091,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   scoringSummary:
                     activeScoringTotal != null
                       ? {
-                          totalPct: activeScoringTotal,
-                          balanced: Math.abs(activeScoringTotal - 100) < 0.01,
-                        }
+                        totalPct: activeScoringTotal,
+                        balanced: Math.abs(activeScoringTotal - 100) < 0.01,
+                      }
                       : null,
                   scoringPanel: state.scoringLines.map(
                     (line) =>
@@ -1175,8 +1186,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     roleBadgeLabel:
                       (state.salaryGradeId
                         ? jobProfiles.find(
-                            (p) => p.salaryGradeId.toLowerCase() === state.salaryGradeId?.toLowerCase(),
-                          )?.category.code
+                          (p) => p.salaryGradeId.toLowerCase() === state.salaryGradeId?.toLowerCase(),
+                        )?.category.code
                         : null) ??
                       state.jobProfile?.profileCode ??
                       null,
@@ -1196,20 +1207,20 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     scoringPanel: state.adviceSession
                       ? null
                       : state.scoringLines.map(
-                          (line) =>
-                            line.scoring && (
-                              <ScoringWeights
-                                key={line.lineId}
-                                role={state.scoringLines.length > 1 ? line.roleName : null}
-                                scoring={line.scoring}
-                                review
-                                onEdit={() => {
-                                  focusBrainWeightsRef.current = true;
-                                  handleEditStep(2);
-                                }}
-                              />
-                            ),
-                        ),
+                        (line) =>
+                          line.scoring && (
+                            <ScoringWeights
+                              key={line.lineId}
+                              role={state.scoringLines.length > 1 ? line.roleName : null}
+                              scoring={line.scoring}
+                              review
+                              onEdit={() => {
+                                focusBrainWeightsRef.current = true;
+                                handleEditStep(2);
+                              }}
+                            />
+                          ),
+                      ),
                     advicePanel: state.adviceSession && (
                       <AdviceScreen
                         draft={state.adviceSession}

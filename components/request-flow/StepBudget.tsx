@@ -21,7 +21,7 @@ import type {
   PresetField,
   SavedBudgetDetail,
 } from '@/lib/request-flow/types';
-import { validateWizardBudget } from '@/lib/request-flow/wizard-budget-validation';
+import { resolveSelectedBudgetGrades } from '@/lib/request-flow/wizard-budget-validation';
 import styles from './BudgetStep.module.css';
 import { BudgetAnalysisCard } from './steps/BudgetAnalysisCard';
 import { BudgetHeader } from './steps/BudgetHeader';
@@ -83,24 +83,32 @@ export function StepBudget({ data, actions }: StepBudgetProps) {
     draftBudget && (draftBudget.selectedBudgetLineId !== undefined || draftBudget.lines !== undefined),
   );
 
-  const profileGradeId = options?.grades.find((grade) => grade.isProfileGrade)?.gradeId;
-  const presetGrades = useMemo(
+  const dataReady = !optionsLoading && !optionsError;
+  const noGradesAvailable = !options?.grades || options.grades.length === 0;
+
+  const hasSavedMatchingGrades = useMemo(() => {
+    const availableIds = options ? new Set(options.grades.map((grade) => grade.gradeId)) : null;
+    const savedRaw = savedBudget?.grades?.length
+      ? savedBudget.grades
+      : savedBudget?.cost?.grades?.filter((g) => Boolean(g.gradeId)) ?? [];
+    return savedRaw.some(
+      (g) => Boolean(g.gradeId) && g.resources > 0 && (!availableIds || availableIds.has(g.gradeId!)),
+    );
+  }, [options, savedBudget]);
+
+  const grades = useMemo(
     () =>
-      profileGradeId && !profile?.changed?.includes('GRADE')
-        ? [{ gradeId: profileGradeId, resources }]
-        : undefined,
-    [profileGradeId, profile, resources],
+      resolveSelectedBudgetGrades({
+        draftGrades: draftBudget?.grades,
+        savedBudget,
+        options: dataReady ? options : null,
+        profile,
+        resources,
+      }),
+    [draftBudget?.grades, savedBudget, dataReady, options, profile, resources],
   );
-  const grades =
-    draftBudget?.grades ??
-    savedBudget?.grades ??
-    (savedBudget?.cost?.grades?.length
-      ? savedBudget.cost.grades
-          .filter((g) => Boolean(g.gradeId))
-          .map((g) => ({ gradeId: g.gradeId!, resources: g.resources }))
-      : presetGrades);
   const selectedGrades = useMemo(
-    () => Object.fromEntries((grades ?? []).map(({ gradeId, resources: count }) => [gradeId, count])),
+    () => Object.fromEntries(grades.map(({ gradeId, resources: count }) => [gradeId, count])),
     [grades],
   );
 
@@ -185,7 +193,9 @@ export function StepBudget({ data, actions }: StepBudgetProps) {
     onBudgetChange({
       fundingType: nextFunding,
       additionalBudgetReason: isShort ? nextReason : null,
-      ...(editGrades || gradesTouched ? { grades: gradesPayload } : {}),
+      ...(editGrades || gradesTouched || (!hasSavedMatchingGrades && gradesPayload.length > 0)
+        ? { grades: gradesPayload }
+        : {}),
       selectedBudgetLineId: nextFunding === 'UNBUDGETED' ? null : nextLineId || null,
     });
   };
@@ -211,40 +221,18 @@ export function StepBudget({ data, actions }: StepBudgetProps) {
     emitChange(selectedGrades, ft, reason, nextLineId);
   };
 
-  const dataReady = !optionsLoading && !optionsError;
-  const noGradesAvailable = !options?.grades || options.grades.length === 0;
-
   const validGradesForCheck = useMemo(() => {
     if (!dataReady || noGradesAvailable) return [];
     const availableIds = new Set(options?.grades.map((grade) => grade.gradeId) ?? []);
-    return (grades ?? []).filter((grade) => availableIds.has(grade.gradeId) && grade.resources > 0);
+    return grades.filter((grade) => availableIds.has(grade.gradeId) && grade.resources > 0);
   }, [dataReady, noGradesAvailable, options?.grades, grades]);
-
-  const budgetCheck = useMemo(
-    () =>
-      validateWizardBudget({
-        options,
-        grades: validGradesForCheck,
-        resources,
-        fundingType,
-        selectedLineId: selectedLineId || null,
-        savedLines: savedBudget?.lines,
-        reason,
-      }),
-    [options, validGradesForCheck, resources, fundingType, selectedLineId, savedBudget?.lines, reason],
-  );
 
   const hasValidGrades =
     dataReady &&
     !noGradesAvailable &&
-    validGradesForCheck.length > 0 &&
-    !budgetCheck.problems.some((problem) => problem.key === 'grades');
+    validGradesForCheck.length > 0;
 
-  const hasValidFunding =
-    Boolean(fundingType) &&
-    !budgetCheck.problems.some(
-      (problem) => problem.key === 'fundingType' || problem.key === 'lines' || problem.key === 'reason',
-    );
+  const hasValidFunding = Boolean(fundingType);
 
   return (
     <StepCard

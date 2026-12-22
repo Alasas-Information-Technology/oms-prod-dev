@@ -150,5 +150,134 @@ describe('Wizard step completion indicators', () => {
     expect(within(gradeCard).getByText('Max Budget (6 mos)')).toBeInTheDocument();
     expect(within(gradeCard).getByText('AED 180,012.00')).toBeInTheDocument();
     expect(within(gradeCard).getByText('AED 240,000.00')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 Required Answered')).toBeInTheDocument();
+    const bars = Array.from(screen.getByTestId('step-budget-progress-bars').children);
+    expect(bars.map((el) => el.getAttribute('data-complete'))).toEqual(['true', 'false']);
+  });
+
+  it('tracks all 6 grade + funding combinations for StepBudget progress indicators', () => {
+    const grade1 = {
+      gradeId: 'grade-osr5',
+      salaryGradeId: 'salary-grade-osr5',
+      code: 'OS&R5',
+      name: 'Executive / Accountant / Equivalent',
+      minSalaryMinor: 1500100,
+      maxSalaryMinor: 2000000,
+      isProfileGrade: true,
+    };
+    const grade2 = {
+      gradeId: 'grade-osr6',
+      salaryGradeId: 'salary-grade-osr6',
+      code: 'OS&R6',
+      name: 'Manager / Equivalent',
+      minSalaryMinor: 2000100,
+      maxSalaryMinor: 2500000,
+    };
+    const baseOptions = {
+      months: 6,
+      fullCostMonths: 6,
+      reserveMonths: 6,
+      resources: 2,
+      grades: [grade1, grade2],
+      fiscalYear: 'FY2026',
+      lines: [],
+    };
+    const emptySavedBudget = {
+      fundingType: null,
+      additionalBudgetReason: null,
+      covered: false,
+      shortfallMinor: 0,
+      grades: [],
+      lines: [],
+      cost: {
+        fullCostMonths: 6,
+        reserveMonths: 6,
+        fullCostMinMinor: 0,
+        fullCostMaxMinor: 0,
+        requestedAmountMinor: 0,
+        grades: [],
+      },
+    };
+
+    const combinations = [
+      {
+        name: 'None + Not selected',
+        draftBudget: { grades: [], fundingType: null },
+        expectedText: '0 of 2 Required Answered',
+        expectedBars: ['false', 'false'],
+      },
+      {
+        name: '1 grade (default with empty savedBudget) + Not selected',
+        draftBudget: null,
+        expectedText: '1 of 2 Required Answered',
+        expectedBars: ['true', 'false'],
+      },
+      {
+        name: 'Multiple grades + Not selected',
+        draftBudget: {
+          grades: [
+            { gradeId: 'grade-osr5', resources: 2 },
+            { gradeId: 'grade-osr6', resources: 1 },
+          ],
+          fundingType: null,
+        },
+        expectedText: '1 of 2 Required Answered',
+        expectedBars: ['true', 'false'],
+      },
+      {
+        name: '1 grade + 1 option selected',
+        draftBudget: {
+          grades: [{ gradeId: 'grade-osr5', resources: 1 }],
+          fundingType: 'BUDGETED' as const,
+        },
+        expectedText: '2 of 2 Completed',
+        expectedBars: ['true', 'true'],
+      },
+      {
+        name: 'Multiple grades + 1 option selected',
+        draftBudget: {
+          grades: [
+            { gradeId: 'grade-osr5', resources: 1 },
+            { gradeId: 'grade-osr6', resources: 1 },
+          ],
+          fundingType: 'UNBUDGETED' as const,
+        },
+        expectedText: '2 of 2 Completed',
+        expectedBars: ['true', 'true'],
+      },
+      {
+        name: 'None + 1 option selected',
+        draftBudget: {
+          grades: [],
+          fundingType: 'BUDGETED' as const,
+        },
+        expectedText: '1 of 2 Required Answered',
+        expectedBars: ['false', 'true'],
+      },
+    ];
+
+    for (const row of combinations) {
+      cleanup();
+      render(
+        <StepBudget
+          data={{
+            resources: 2,
+            options: baseOptions,
+            optionsLoading: false,
+            optionsError: null,
+            savedBudget: emptySavedBudget,
+            draftBudget: row.draftBudget,
+          }}
+          actions={{ onBudgetChange: vi.fn() }}
+        />,
+      );
+
+      expect(screen.getByText(row.expectedText), row.name).toBeInTheDocument();
+      const bars = Array.from(screen.getByTestId('step-budget-progress-bars').children);
+      expect(
+        bars.map((el) => el.getAttribute('data-complete')),
+        row.name,
+      ).toEqual(row.expectedBars);
+    }
   });
 });
