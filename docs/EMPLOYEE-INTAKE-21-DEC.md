@@ -25,6 +25,7 @@
 | I14 | **The client's Personal Information Form is the field set.** Every field on it is captured (section 2a). Names are stored in capital letters, as the form asks |
 | I15 | **The client's checklist is the required documents** (section 2a, `intake.tbl_Required_Document`). The signed Personal Information Form is one of them: OMS fills it in from the entry as a PDF for the employee to sign, and the vendor uploads the signed copy |
 | I16 | **HR checks what a file can't prove.** Before approving: the photo meets the client's criteria (latest, white background, formal attire for expats), and for the attested marriage and educational certificates, HR records that the attested original was seen. Approve stays disabled until both are ticked |
+| I17 | **Work email is optional for outsourced employees** (21 Dec, 17:55). Employee create (and edit) accepts no work email when the employee is outsourced; when one is given it must still be unique. Internal employees keep the rule. At intake, HR's work email field is optional, prefilled from the template's Email ID |
 | I9 | **Personal data is kept only as long as needed.** Emirates ID, passport and visa numbers are encrypted, with a keyed hash used for duplicate checks. After a round closes plus its retention days (default 90), the personal columns are blanked and the files deleted. The row skeleton, events and import results stay |
 
 ---
@@ -373,7 +374,7 @@ English for now. The layout works right to left too, so Arabic can be added late
 ## 7. Open items
 
 1. **Employee number:** does employee create generate it, or does HR type it? The build checks. If HR types it, the HR fields include it, as they do now.
-2. **Work email:** employee create requires one. If outsourced staff don't have a DIEZ email, we need a decision: either HR enters a placeholder rule, or the create rule is relaxed for outsourced staff.
+2. **Work email:** decided (I17): optional for outsourced employees, unique when given.
 3. **Mail sender in production:** links and codes need it working. Without it, rounds can't open.
 4. **Which vendors:** the real vendors must exist in the vendor master first (DIEZ creates them, M4).
 5. **Required fields:** section 2a marks what the client's forms imply; the client's forms don't say which fields are optional. Confirm with the client, especially Religion, Father and Mother name and the home-country emergency contact.
