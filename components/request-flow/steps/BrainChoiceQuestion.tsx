@@ -6,6 +6,7 @@ import type { AnswerKey, ChosenAnswer, RequestCatalog } from '@/lib/request-flow
 import { CardRadioGroup, type CardOption, type CardOptionRenderState } from '../CardRadioGroup';
 import type { ProfilePresetProps } from '../ProfilePreset';
 import { BrainOptionCard } from './BrainOptionCard';
+import { cn } from '@/lib/utils';
 
 export interface ChoiceAnswerProps {
   catalog: RequestCatalog;
@@ -18,6 +19,7 @@ export type PresetChoiceAnswerProps = ChoiceAnswerProps & ProfilePresetProps;
 interface ChoiceQuestionProps extends ChoiceAnswerProps {
   questionKey: AnswerKey;
   gridClassName: string;
+  groupClassName?: string;
   optionClassName: string;
   browseCatalog?: boolean;
   headerAside?: ReactNode;
@@ -32,6 +34,7 @@ export function BrainChoiceQuestion({
   chosen,
   onSelect,
   gridClassName,
+  groupClassName,
   optionClassName,
   browseCatalog,
   headerAside,
@@ -73,7 +76,7 @@ export function BrainChoiceQuestion({
     <section
       id={`question-group-${questionKey}`}
       data-testid={`question-group-${questionKey}`}
-      className="space-y-3 pt-1 scroll-mt-6"
+      className="space-y-3 croll-mt-6 pb-5 pt-0!"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -86,7 +89,7 @@ export function BrainChoiceQuestion({
         {headerAside}
       </div>
 
-      <div className="relative">
+      <div className={cn("relative", groupClassName)}>
         {beforeOptions?.(options.length)}
         <CardRadioGroup
           ariaLabel={label}
