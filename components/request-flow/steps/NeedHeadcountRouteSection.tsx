@@ -19,6 +19,7 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
       hint: route.startText
         ? `${route.tagline ? `${route.tagline} · ` : ''}Starts in ${route.startText}`
         : route.tagline,
+      meta: route.startText,
       testId: `preferred-route-${route.routeCode}`,
       disabled: isDisabled,
       disabledReason: isDisabled ? 'Not available here' : null,
@@ -28,6 +29,7 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
     value: 'NOT_SURE',
     label: 'Not sure',
     hint: null,
+    meta: null,
     testId: 'preferred-route-not-sure',
     disabled: false,
     disabledReason: null,

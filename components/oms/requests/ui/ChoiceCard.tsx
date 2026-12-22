@@ -46,6 +46,7 @@ export interface ChoiceCardProps {
   hideIntials?: boolean;
   onClick?: () => void;
   badge?: React.ReactNode;
+  trailingTag?: string;
   layout?: "trailing-indicator" | "stacked";
   buttonProps?: Omit<React.ComponentPropsWithRef<"button">, "children" | "onClick" | "disabled"> & {
     "data-testid"?: string;
@@ -62,6 +63,7 @@ export function ChoiceCard({
   className,
   onClick,
   badge,
+  trailingTag,
   layout,
   buttonProps,
   hideIntials,
@@ -112,7 +114,7 @@ export function ChoiceCard({
           </>
         )}
         <div className={cn("flex-1 min-w-0", layout && "[overflow-wrap:anywhere]")}>
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between gap-2">
             <div className={cn(
               "flex flex-col items-start gap-4.5 font-semibold text-sm",
               layout === "stacked" && "font-bold",
@@ -130,13 +132,14 @@ export function ChoiceCard({
               {title}
               {badge}
             </div>
-            <div className={cn("text-xs text-foreground font-normal py-[2px] px-2 rounded-full",
-              selected
-                ? "bg-surface"
-                : "bg-transparent"
-            )}>
-              1 - 5 Days
-            </div>
+            {trailingTag && (
+              <div className={cn(
+                "shrink-0 text-xs text-foreground font-normal py-[2px] px-2 rounded-full",
+                selected ? "bg-surface" : "bg-transparent"
+              )}>
+                {trailingTag}
+              </div>
+            )}
           </div>
           {caption && (
             <div className={cn(

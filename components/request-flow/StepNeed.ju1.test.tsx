@@ -231,7 +231,10 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(onResourcesChange).toHaveBeenCalledExactlyOnceWith(4);
 
-    fireEvent.click(screen.getByTestId('preferred-route-S'));
+    const routeCard = screen.getByTestId('preferred-route-S');
+    expect(routeCard.textContent).toContain('1-2 weeks');
+    expect(routeCard.textContent).not.toContain('1 - 5 Days');
+    fireEvent.click(routeCard);
     expect(onPreferredRouteChange).toHaveBeenCalledExactlyOnceWith('S');
     fireEvent.change(screen.getByTestId('jd-additional-input'), { target: { value: 'Project coverage' } });
     expect(onJdAdditionalChange).toHaveBeenCalledExactlyOnceWith('Project coverage');
