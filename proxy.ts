@@ -58,7 +58,9 @@ export async function proxy(request: NextRequest) {
         pathname === '/api/authorization/invitations/validate' ||
         pathname === '/api/auth/login' ||
         pathname === '/api/auth/refresh' ||
-        pathname === '/api/auth/logout'
+        pathname === '/api/auth/logout' ||
+        pathname.startsWith('/api/intake/link/') ||
+        pathname.startsWith('/api/intake/vendor/')
     ) {
         return NextResponse.next();
     }
