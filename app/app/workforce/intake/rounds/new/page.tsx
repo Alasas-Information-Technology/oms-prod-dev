@@ -99,16 +99,16 @@ export default function NewIntakeRoundPage() {
       </div>
 
       {/* Stepper */}
-      <ol className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 sm:gap-4" aria-label="Progress">
+      <ol className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 bg-card p-3.5 shadow-xs sm:gap-6" aria-label="Progress">
         {STEPS.map((s) => {
           const active = step === s.id;
           const done = step > s.id;
           return (
-            <li key={s.id} className="flex items-center gap-2">
+            <li key={s.id} className="flex items-center gap-2.5">
               <span
-                className={`inline-flex size-7 items-center justify-center rounded-full text-xs font-semibold ${
+                className={`inline-flex size-8 items-center justify-center rounded-lg text-xs font-semibold transition-colors ${
                   done
-                    ? "bg-emerald-700 text-white"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                     : active
                       ? "bg-secondary text-white dark:bg-primary dark:text-secondary"
                       : "bg-muted text-muted-foreground"
@@ -132,7 +132,7 @@ export default function NewIntakeRoundPage() {
 
       {/* Step 1: Details */}
       {step === 1 && (
-        <section className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6">
+        <section className="space-y-5 rounded-xl border border-border/70 bg-card p-5 shadow-xs sm:p-6">
           <div className="space-y-1.5">
             <Label htmlFor="round-name">Round name</Label>
             <Input
@@ -204,10 +204,10 @@ export default function NewIntakeRoundPage() {
 
       {/* Step 2: Vendors */}
       {step === 2 && (
-        <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-6">
+        <section className="space-y-4 rounded-xl border border-border/70 bg-card p-5 shadow-xs sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-foreground">Select vendors to invite</h2>
-            <span className="text-sm font-medium text-secondary dark:text-primary">
+            <h2 className="text-base font-semibold font-display text-foreground">Select vendors to invite</h2>
+            <span className="rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold tabular-nums text-secondary dark:bg-primary/15 dark:text-primary">
               {vendorIds.length} selected
             </span>
           </div>
@@ -217,30 +217,30 @@ export default function NewIntakeRoundPage() {
 
       {/* Step 3: Check and create */}
       {step === 3 && (
-        <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-6">
-          <h2 className="text-base font-semibold text-foreground">Check and create</h2>
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <div>
+        <section className="space-y-4 rounded-xl border border-border/70 bg-card p-5 shadow-xs sm:p-6">
+          <h2 className="text-base font-semibold font-display text-foreground">Check and create</h2>
+          <dl className="grid gap-3.5 text-sm sm:grid-cols-2">
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
               <dt className="text-xs font-medium text-muted-foreground">Round name</dt>
-              <dd className="mt-1 font-medium text-foreground"><bdi>{name}</bdi></dd>
+              <dd className="mt-1 font-semibold text-foreground"><bdi>{name}</bdi></dd>
             </div>
-            <div>
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
               <dt className="text-xs font-medium text-muted-foreground">Closing date</dt>
-              <dd className="mt-1 font-medium text-foreground">
+              <dd className="mt-1 font-semibold text-foreground">
                 {formatIntakeDateDubai(closesIso)} ({formatRelativeDaysDubai(closesIso)})
               </dd>
             </div>
-            <div>
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
               <dt className="text-xs font-medium text-muted-foreground">Vendors invited</dt>
-              <dd className="mt-1 font-medium text-foreground">{vendorIds.length}</dd>
+              <dd className="mt-1 text-lg font-bold tabular-nums text-secondary dark:text-primary">{vendorIds.length}</dd>
             </div>
-            <div>
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
               <dt className="text-xs font-medium text-muted-foreground">Retention</dt>
-              <dd className="mt-1 font-medium text-foreground">{retentionDays} days after closing</dd>
+              <dd className="mt-1 font-semibold text-foreground tabular-nums">{retentionDays} days after closing</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="text-xs font-medium text-muted-foreground">Message to vendors</dt>
-              <dd className="mt-1 whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-3 text-foreground">
+              <dd className="mt-1.5 whitespace-pre-wrap rounded-lg border border-border/60 bg-muted/20 p-3.5 text-foreground">
                 {instructions || "No message set."}
               </dd>
             </div>

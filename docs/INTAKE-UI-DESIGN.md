@@ -1,4 +1,4 @@
-# Employee intake: screen design (22 Dec 2026)
+# Employee data collection (intake): screen design (22 Dec 2026, updated 23 Dec)
 
 **Why:** the four screens built so far are thin and hard to follow (screenshots of 22 Dec):
 - Raw codes are shown instead of words (OPEN, LINKED, NOT_CHECKED).
@@ -13,6 +13,24 @@ This document is the screen contract for the rebuild. The data rules stay in `EM
 **Where vendors come from:** vendors are created in **Vendors › Vendors › New vendor** (`/app/vendors/new`, built in the vendor series). Intake only *invites* existing vendors to a round. The round's vendor picker links there ("Vendor not listed? Create it in Vendors") and refuses vendors without a contact email, saying why.
 
 ---
+
+## 0. Changes from the client's feedback of 23 Dec (these win over the sections below)
+
+- **Names:** the menu entry is **Employee data collection**; "round" is **batch** everywhere a person reads it: tab "Batches", "New batch", "Batch page", "Send links to all not sent in this batch", the vendor pages ("Staff details for DIEZ, batch <name>"), emails, Excel and PDFs. URLs and code keep `intake` and `rounds`.
+- **Import is switched off** until the two-approval step exists (spec I26). The queue's "Import…" and the import sheet are built but hidden while `INTAKE_IMPORT_ENABLED` is false; the Imports tab then says "Import opens once the approval step is ready."
+- **Vendor form (replaces the eight steps of 3.5): six steps** (spec section 0b for the exact fields):
+  1. **Personal:** salutation, first, middle and last name (Title case as they type), gender, date of birth with the age shown beside it ("38 years"), nationality, marital status, religion (Other → a text box).
+  2. **Work at DIEZ:** **Onshore or offshore** (two large choices with one line each: "Works in the UAE, has an Emirates ID" / "Works outside the UAE"), date of joining, contract end, business unit, department, section, position, reporting line, work email, work mobile, work phone.
+  3. **Contact and education:** personal email; emergency contact name, relation (list), mobile; highest qualification, university (for a degree), completion date.
+  4. **IDs:** passport number, country and expiry, with the passport copy; then, by the step 2 choice, **"Emirates ID"** (onshore: number, expiry, front and back; residence visa unless UAE national) or **"National ID"** (offshore: number, expiry if any, copy; Emirates ID optional underneath).
+  5. **Other documents:** the remaining checklist cards (photo, contract, education certificate(s), police clearance, marriage certificate when married, the Personal Information Form card), then "Add another document".
+  6. **Check and submit.**
+  Start from documents and OCR stay as designed (passport first; then Emirates ID or national ID by the choice).
+- **Required marks:** every required field has an asterisk and the label "Required" for screen readers; a line at the top of each step: "Fields marked * are required."
+- **No staff number, no employee number anywhere on the vendor side.** The vendor's list identifies people by name and the masked passport number (`•••••567`). Excel and zip match on the passport number: zip names `<passport number>_<document type>.<ext>`.
+- **Excel template:** James's columns in his order without Employee Id, then Passport Number, Onshore/Offshore, Religion (if Other), Emergency Contact Name, Emergency Contact Relation, Emergency Contact Mobile, Education Completion Date. Required headers carry an asterisk; the instructions sheet has the legend and the lists. Age is ignored on upload (warning if it differs).
+- **HR entry page (2.5):** sections follow the six vendor steps; the badge "Onshore" or "Offshore" sits beside the name in the header and in the queue.
+- **Product name:** every page title, the vendor shell and emails use `APP_DISPLAY_NAME`.
 
 ## 1. Principles for every intake screen
 

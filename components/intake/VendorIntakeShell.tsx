@@ -46,9 +46,9 @@ export function VendorIntakeShell({
   const rel = closesAt ? formatRelativeDaysDubai(closesAt) : "";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-muted/20 dark:bg-background text-foreground">
       <header className="border-b border-border bg-secondary text-white">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="space-y-0.5">
             <Link
               href={`/intake/${encodeURIComponent(token)}/employees`}
@@ -104,14 +104,14 @@ export function VendorIntakeShell({
 
       {helpOpen && (
         <div className="border-b border-border bg-muted/40 px-4 py-3 text-sm">
-          <div className="mx-auto max-w-4xl">
+          <div className="mx-auto max-w-5xl">
             Need help with this intake link? Contact DIEZ HR Operations at{" "}
             <span className="font-medium">hr-support@diez.ae</span> and quote your company name.
           </div>
         </div>
       )}
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">{children}</main>
     </div>
   );
 }

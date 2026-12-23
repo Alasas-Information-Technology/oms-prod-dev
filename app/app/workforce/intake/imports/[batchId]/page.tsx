@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Link2, Users } from "lucide-react";
 import api from "@/lib/api/axios";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Badge } from "@/components/ui/badge";
@@ -87,16 +87,56 @@ export default function IntakeImportBatchPage() {
             { label: batch?.mode === "DRY_RUN" ? "Check report" : "Import batch" },
           ]}
         />
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight font-display text-foreground">
           {batch?.mode === "DRY_RUN" ? "Import check report" : "Import batch report"}
         </h1>
         {batch && (
           <p className="text-sm text-muted-foreground">
-            Run on {formatIntakeDateDubai(batch.startedAt)} · {batch.rowsSelected} selected ·{" "}
-            {batch.rowsCreated} created · {batch.rowsLinked} linked · {batch.rowsFailed} failed
+            Run on {formatIntakeDateDubai(batch.startedAt)}
           </p>
         )}
       </div>
+
+      {batch && (
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Selected</span>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-secondary/10 text-secondary dark:text-primary">
+                <Users className="size-4" aria-hidden="true" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-2xl font-bold font-display tabular-nums text-foreground">{batch.rowsSelected}</p>
+          </div>
+          <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Created</span>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-2xl font-bold font-display tabular-nums text-emerald-700 dark:text-emerald-300">{batch.rowsCreated}</p>
+          </div>
+          <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Linked</span>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <Link2 className="size-4" aria-hidden="true" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-2xl font-bold font-display tabular-nums text-sky-700 dark:text-sky-300">{batch.rowsLinked}</p>
+          </div>
+          <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Failed</span>
+              <span className={`flex size-8 items-center justify-center rounded-lg ${batch.rowsFailed > 0 ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
+                <AlertTriangle className="size-4" aria-hidden="true" />
+              </span>
+            </div>
+            <p className={`mt-2.5 text-2xl font-bold font-display tabular-nums ${batch.rowsFailed > 0 ? "text-rose-700 dark:text-rose-300" : "text-foreground"}`}>{batch.rowsFailed}</p>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
@@ -111,23 +151,23 @@ export default function IntakeImportBatchPage() {
           No rows recorded for this batch.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-xs">
           <table className="w-full text-start text-sm">
-            <thead className="bg-muted/50 text-muted-foreground">
+            <thead className="border-b border-border/60 bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th className="p-3 text-start font-medium">Result</th>
-                <th className="p-3 text-start font-medium">Details</th>
-                <th className="p-3 text-end font-medium">Links</th>
+                <th className="px-4 py-3 text-start font-semibold">Result</th>
+                <th className="px-4 py-3 text-start font-semibold">Details</th>
+                <th className="px-4 py-3 text-end font-semibold">Links</th>
               </tr>
             </thead>
             <tbody>
               {batch.rows.map((r) => (
-                <tr key={r.importRowId} className="border-t border-border">
-                  <td className="p-3 align-top">
+                <tr key={r.importRowId} className="border-t border-border/50 transition-colors hover:bg-muted/20">
+                  <td className="px-4 py-3 align-top">
                     <Badge tone={rowTone(r.result)}>{rowWord(r.result)}</Badge>
                   </td>
-                  <td className="p-3 align-top text-foreground">{r.message}</td>
-                  <td className="p-3 text-end align-top">
+                  <td className="px-4 py-3 align-top text-foreground">{r.message}</td>
+                  <td className="px-4 py-3 text-end align-top">
                     <div className="inline-flex flex-wrap items-center justify-end gap-3 text-xs">
                       <Link
                         href={`/app/workforce/intake/submissions/${encodeURIComponent(r.submissionId)}`}

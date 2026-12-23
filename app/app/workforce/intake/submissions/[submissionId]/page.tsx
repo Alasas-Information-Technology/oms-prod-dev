@@ -26,6 +26,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -371,12 +378,12 @@ export default function IntakeSubmissionDetailPage() {
     rows: Array<{ label: string; value: string; warning?: string | null }>,
     editFields: Record<string, string | null | undefined>,
   ) => (
-    <section className="rounded-lg border border-border bg-card">
-      <div className="flex items-center justify-between gap-2 p-4">
+    <section className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">
+      <div className="flex items-center justify-between gap-2 bg-muted/20 px-4 py-3">
         <button
           type="button"
           onClick={() => toggleSection(key)}
-          className="flex flex-1 items-center gap-2 text-start text-sm font-semibold text-foreground"
+          className="flex flex-1 items-center gap-2 text-start text-sm font-semibold font-display text-foreground cursor-pointer"
           aria-expanded={openSections[key]}
         >
           {openSections[key] ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
@@ -388,7 +395,7 @@ export default function IntakeSubmissionDetailPage() {
         </Button>
       </div>
       {openSections[key] && (
-        <div className="border-t border-border p-4">
+        <div className="border-t border-border/60 p-4">
           {editingSection === key ? (
             <form onSubmit={saveSectionEdit} className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -583,8 +590,8 @@ export default function IntakeSubmissionDetailPage() {
           )}
 
           {/* Documents cards */}
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold text-foreground">
+          <section className="space-y-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+            <h2 className="text-sm font-semibold font-display text-foreground">
               Documents ({(sub.files ?? []).length})
             </h2>
             {(sub.files ?? []).length === 0 ? (
@@ -599,17 +606,19 @@ export default function IntakeSubmissionDetailPage() {
                       setZoom(1);
                       setPreviewFile(f);
                     }}
-                    className="flex flex-col items-start gap-1.5 rounded-md border border-border bg-background p-3 text-start transition-colors hover:border-secondary/40 hover:bg-muted/30"
+                    className="flex flex-col items-start gap-1.5 rounded-xl border border-border/70 bg-muted/15 p-3 text-start transition-all hover:border-secondary/40 hover:bg-secondary/5 cursor-pointer"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <FileText className="size-4 text-secondary dark:text-primary" />
+                      <span className="flex size-8 items-center justify-center rounded-lg bg-secondary/10 text-secondary dark:text-primary">
+                        <FileText className="size-4" />
+                      </span>
                       {f.isAttested && (
                         <Badge tone={f.originalSightedAt ? "success" : "warning"}>
                           {f.originalSightedAt ? "Original seen" : "Needs check"}
                         </Badge>
                       )}
                     </div>
-                    <span className="text-sm font-medium text-foreground">
+                    <span className="text-sm font-semibold text-foreground">
                       {DOC_WORD[f.docTypeCode] || f.docTypeCode.replace(/_/g, " ")}
                     </span>
                     <span className="line-clamp-1 text-xs text-muted-foreground">
@@ -622,8 +631,8 @@ export default function IntakeSubmissionDetailPage() {
           </section>
 
           {/* History timeline */}
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold text-foreground">History</h2>
+          <section className="space-y-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+            <h2 className="text-sm font-semibold font-display text-foreground">History</h2>
             {(sub.events ?? []).length === 0 ? (
               <p className="text-sm text-muted-foreground">No history recorded yet.</p>
             ) : (
@@ -632,11 +641,12 @@ export default function IntakeSubmissionDetailPage() {
                   const et = ev.eventType || ev.event_type || "";
                   const ca = ev.createdAt || ev.created_at || "";
                   return (
-                    <li key={`${et}-${i}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2 last:border-0 last:pb-0">
-                      <span className="text-foreground">
+                    <li key={`${et}-${i}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2 last:border-0 last:pb-0">
+                      <span className="inline-flex items-center gap-2 text-foreground">
+                        <span className="size-1.5 rounded-full bg-secondary/70 dark:bg-primary" aria-hidden="true" />
                         {EVENT_WORD[et] || et.replace(/_/g, " ").toLowerCase()}
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {ca ? formatIntakeDateDubai(ca) : ""}
                       </span>
                     </li>
@@ -649,7 +659,7 @@ export default function IntakeSubmissionDetailPage() {
 
         {/* Right: Sticky HR panel */}
         <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-          <section className="space-y-4 rounded-lg border border-border bg-card p-4">
+          <section className="space-y-4 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-foreground">Complete for DIEZ</h2>
               <span className="text-xs text-muted-foreground">
@@ -723,25 +733,28 @@ export default function IntakeSubmissionDetailPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="hr-arrangement" className="text-xs">Work arrangement</Label>
-              <select
-                id="hr-arrangement"
+              <Select
                 value={hrArrangement}
-                onChange={(e) => {
-                  setHrArrangement(e.target.value);
-                  void saveHr({ hrWorkArrangement: e.target.value });
+                onValueChange={(value) => {
+                  setHrArrangement(value);
+                  void saveHr({ hrWorkArrangement: value });
                 }}
-                className="min-h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
               >
-                <option value="ONSITE">On site</option>
-                <option value="HYBRID">Hybrid</option>
-                <option value="REMOTE">Remote</option>
-              </select>
+                <SelectTrigger id="hr-arrangement" size="md" className="h-10 w-full text-sm">
+                  <SelectValue placeholder="Select arrangement…" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ONSITE">On site</SelectItem>
+                  <SelectItem value="HYBRID">Hybrid</SelectItem>
+                  <SelectItem value="REMOTE">Remote</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </section>
 
           {/* Checks */}
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold text-foreground">Checks</h2>
+          <section className="space-y-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+            <h2 className="text-sm font-semibold font-display text-foreground">Checks</h2>
             <label className="flex cursor-pointer items-center gap-2.5 text-sm">
               <Checkbox
                 id="check-photo-criteria"
@@ -774,11 +787,11 @@ export default function IntakeSubmissionDetailPage() {
           </section>
 
           {/* Decision (desktop card; mobile sticky bottom bar below) */}
-          <section className="hidden space-y-3 rounded-lg border border-border bg-card p-4 lg:block">
-            <h2 className="text-sm font-semibold text-foreground">Decision</h2>
+          <section className="hidden space-y-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs lg:block">
+            <h2 className="text-sm font-semibold font-display text-foreground">Decision</h2>
             <Button
               type="button"
-              className="min-h-11 w-full text-secondary"
+              className="h-10 w-full rounded-lg bg-emerald-600 font-semibold text-white hover:bg-emerald-700"
               disabled={!canApprove || busy}
               onClick={() => void decide("APPROVE")}
             >

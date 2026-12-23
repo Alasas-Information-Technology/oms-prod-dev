@@ -1,6 +1,6 @@
 # Employee intake: vendors send data of their outsourced staff already at DIEZ (21 Dec 2026)
 
-**Status:** agreed 21 Dec 2026 (section 0); I10 to I12 (supporting documents, their folder, OCR) added 16:50; **hardened with the client's own forms 17:10 (I13 to I16, section 2a)**: `Outsourced_Employee_Data_Template.xls`, `DIEZ - Outsourced Employees Required Documents Check List.docx`, `DIEZ - Outsource Personal Information Form.docx` (copies in `docs/client/`). **SQL:** `intake-01-tables.sql`, then `qa-03-e2e-purge-v3.sql`. **Prompts:** `EMPLOYEE-INTAKE-PROMPTS.md`.
+**Status:** agreed 21 Dec 2026 (section 0); **client feedback of 23 Dec in section 0b wins where it differs**; I10 to I12 (supporting documents, their folder, OCR) added 16:50; **hardened with the client's own forms 17:10 (I13 to I16, section 2a)**: `Outsourced_Employee_Data_Template.xls`, `DIEZ - Outsourced Employees Required Documents Check List.docx`, `DIEZ - Outsource Personal Information Form.docx` (copies in `docs/client/`). **SQL:** `intake-01-tables.sql`, then `qa-03-e2e-purge-v3.sql`. **Prompts:** `EMPLOYEE-INTAKE-PROMPTS.md`.
 
 **Why:** the outsourced people already working at DIEZ aren't in OMS yet. Each vendor fills in its own staff, HR checks and completes each entry, and HR imports the approved ones as employees. This is one-off onboarding of the current workforce. New hires keep going through requisition, sourcing and selection.
 
@@ -29,6 +29,26 @@
 | I9 | **Personal data is kept only as long as needed.** Emirates ID, passport and visa numbers are encrypted, with a keyed hash used for duplicate checks. After a round closes plus its retention days (default 90), the personal columns are blanked and the files deleted. The row skeleton, events and import results stay |
 
 ---
+
+## 0b. Client feedback of 23 Dec 2026 (this section wins over anything below that it contradicts)
+
+| # | Decision |
+| :--- | :--- |
+| I18 | **Names:** the menu and every screen, email, Excel and PDF say **"Employee data collection"**, and a round is a **"batch"**. Code, routes and tables keep "intake" and "round" |
+| I19 | **Field set = James's data template.** Vendors fill in the template's columns (except Employee Id and Age, see I20 and I23), plus only what the client asked for on 23 Dec: onshore or offshore (I21), religion "Other" text, one emergency contact (name, relation from a list, mobile), and the education completion date. **Dropped from the vendor form:** father and mother name, place and country of birth, the home-country emergency contact, relative in DIEZ, address, marriage date. (Columns stay in the database, unused.) The signed Personal Information Form is still a required document; its PDF is filled in with what we have, and the rest is filled in by hand before signing |
+| I20 | **No employee number from vendors.** DIEZ is deciding a number series; the Employee Id column is not in the vendor's Excel or form. The employee number is set when the person is imported (Phase 2): from DIEZ's series once decided (a setting), or typed by HR until then. **Vendor staff number is removed** from the form and Excel |
+| I21 | **Onshore or offshore, chosen per person.** Onshore: Emirates ID required (number, expiry, front and back), residence visa required unless UAE national. Offshore: **national ID required** (number, expiry if any, copy), Emirates ID optional, **no visa and no labour card**. All other checklist documents are required for both. The ID section is titled "Emirates ID" for onshore and "National ID" for offshore |
+| I22 | **Excel rows are matched on the passport number** (everyone has one): a row whose passport number is already in this vendor's batch updates that entry. The Excel template adds one column, Passport Number, to James's columns; ID numbers and expiry dates for the other documents are entered with each document. Zip file names use the passport number: `<passport number>_<document type>.<pdf|jpg|png>` |
+| I23 | **Age is never typed:** worked out from the date of birth and shown beside it. A sheet's Age column is ignored (with a warning if it differs) |
+| I24 | **Names in Title case** ("Tariq Mansoor"), replacing I14's capitals. Stored and shown that way; the vendor may type in any case |
+| I25 | **Required fields are marked** in the form (an asterisk and "Required" for screen readers) and in the Excel template (header note and a legend on the instructions sheet) |
+| I26 | **Two approvals before import** (Phase 2): after HR approves, the entry goes through two more approvals on the existing approval engine; import only after the second. Until that exists, **import is switched off** by a setting (`INTAKE_IMPORT_ENABLED=false`); vendors fill in and HR reviews |
+| I27 | **Production in the UAE** (confirmed 23 Dec) takes the vendors' real data from **Monday 28 Dec**. The vendor list comes from DIEZ; each vendor is created in Vendors with a contact email before its link is sent |
+| I28 | **The product name is one setting** (`APP_DISPLAY_NAME`, front and back end), used in the title bar, login, emails, PDFs and the vendor pages; DIEZ will choose the name |
+
+**Vendor form fields after I19 (R = required):** Salutation R · First, Middle, Last name (R, O, R; Title case) · Email ID (work email, O) · Gender R · Date of birth R (age shown) · Date of joining R · Marital status R · Religion R (Other → text R) · Highest qualification R · University C (degree) · Education completion date R · Nationality R · Onshore or offshore R · Reporting line O · Business unit R · Department R · Section O · Position R · Contract end date O · Work mobile O · Work phone O · Personal email R · Emergency contact: name R, relation R (Father, Mother, Spouse, Brother, Sister, Son, Daughter, Friend, Other), mobile R · Passport number R (the row key).
+
+**Documents after I21:** photo, passport, employment contract, educational certificate(s) (attested), police clearance, signed Personal Information Form: always. Emirates ID (two sides): onshore required, offshore optional. National ID: offshore required. Residence visa: onshore, not UAE national. Marriage certificate (attested): married. Labour card: never required.
 
 ## 1. The flow
 

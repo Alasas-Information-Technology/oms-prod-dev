@@ -2,31 +2,34 @@
 
 **Builds everything first, then proves it.** It replaces the order in `INTAKE-FINISH-PROMPTS.md`; the task texts for F1, F2, F4 and F5 stay there and this runbook points to them. The screens follow `INTAKE-UI-DESIGN.md`.
 
-**The order:**
+**The order (updated 23 Dec for the client's feedback and Monday's go-live):** the vendor side comes before the HR review screens, because vendors start on Monday 28 Dec and HR reviews later in the week.
 
-| # | Task | What |
-| :--- | :--- | :--- |
-| 1 | F1 | Import into employees: clean-up, fixes, real import (`INTAKE-FINISH-PROMPTS.md`) |
-| 2 | F2 | Zip, OCR, Start from documents, back end (`INTAKE-FINISH-PROMPTS.md`) |
-| 3 | U0 | The API the screens need (design section 6) and the shared words-and-colours mapping (design section 7) |
-| 4 | U1 | HR: module home, Rounds tab, New round (design 2.1, 2.2) |
-| 5 | U2 | HR: round page, add vendors, sending links (design 2.3) |
-| 6 | U3 | HR: review queue, import flow, Imports tab and batch page (design 2.4, 2.6, 2.7) |
-| 7 | U4 | HR: entry page (design 2.5) |
-| 8 | U5 | Vendor: shell, sign-in, home, Excel upload, zip upload (design 3.1 to 3.4) |
-| 9 | U6 | Vendor: the employee form, documents, OCR, the form to sign (design 3.5) |
-| 10 | F4 | All intake tests, including the browser flow (`INTAKE-FINISH-PROMPTS.md`) |
-| 11 | F5 | The full back-end suite, then the IA9a and VMX proofs (`INTAKE-FINISH-PROMPTS.md`) |
+| # | Task | What | Needed by |
+| :--- | :--- | :--- | :--- |
+| 1 | F1 | Import into employees: clean-up, fixes, real import (`INTAKE-FINISH-PROMPTS.md`) | — (import stays off until Phase 2) |
+| 2 | F2 | Zip, OCR, Start from documents, back end (`INTAKE-FINISH-PROMPTS.md`) | Monday |
+| 3 | FB1 | The client's feedback of 23 Dec, back end (below) | Monday |
+| 4 | U0 | The API the screens need, and the shared words-and-colours mapping | Monday |
+| 5 | U1 | HR: module home, batch cards, New batch | Monday |
+| 6 | U2 | HR: batch page, add vendors, send links | Monday |
+| 7 | U5 | Vendor: shell, sign-in, home, Excel and zip upload | Monday |
+| 8 | U6 | Vendor: the employee form (six steps), documents, OCR | Monday |
+| 9 | U3 | HR: review queue (import hidden while switched off), Imports tab | Wed 30 Dec |
+| 10 | U4 | HR: entry page | Wed 30 Dec |
+| 11 | F4 | All intake tests, including the browser flow | Wed 30 Dec |
+| 12 | F5 | The full back-end suite, then the IA9a and VMX proofs | Before UAT |
+
+**What the screens follow:** U0 to U6 follow `INTAKE-UI-DESIGN.md`, including its section 0 (the 23 Dec changes). The rules are in `EMPLOYEE-INTAKE-21-DEC.md` section 0b (I18 to I28).
 
 ## Before the first paste (you)
 
-1. **Files:** put `INTAKE-BUILD-RUNBOOK.md`, `INTAKE-UI-DESIGN.md` and the latest `INTAKE-FINISH-PROMPTS.md` into `docs/` in both repos. Put `qa-04-e2e-purge-v4.sql` and `intake-02-fixes.sql` into `oms-backend/docs/sql/`. Commit.
+1. **Files:** put `INTAKE-BUILD-RUNBOOK.md`, `INTAKE-UI-DESIGN.md`, `EMPLOYEE-INTAKE-21-DEC.md` and the latest `INTAKE-FINISH-PROMPTS.md` into `docs/` in both repos. Put `qa-04-e2e-purge-v4.sql`, `intake-02-fixes.sql` and `intake-03-feedback.sql` into `oms-backend/docs/sql/`. Commit.
 2. **Servers:** both dev servers must be startable. Antigravity restarts them when a task needs it.
 
 ## The one line to paste (a new Antigravity conversation each time)
 
 ````
-Read docs/INTAKE-BUILD-RUNBOOK.md. Take the first task in its order table whose report (docs/reports/<task>-report.md) is missing, doesn't say PASS on its first line, or doesn't contain every line of that task's REQUIRED EVIDENCE with real values from a real run. Run that one task exactly as written (for F1, F2, F4 and F5 the text is in docs/INTAKE-FINISH-PROMPTS.md; for U0 to U6 it is below in this runbook), then put PASS or FAIL as the report's first line and add a line to docs/reports/INTAKE-PROGRESS.md (task, PASS or FAIL, commit, date). If every task already passes, reply "Intake built and proven" and do nothing else. Then stop.
+Read docs/INTAKE-BUILD-RUNBOOK.md. Take the first task in its order table whose report (docs/reports/<task>-report.md) is missing, doesn't say PASS on its first line, or doesn't contain every line of that task's REQUIRED EVIDENCE with real values from a real run. Run that one task exactly as written (for F1, F2, F4 and F5 the text is in docs/INTAKE-FINISH-PROMPTS.md; for FB1 and U0 to U6 it is below in this runbook), then put PASS or FAIL as the report's first line and add a line to docs/reports/INTAKE-PROGRESS.md (task, PASS or FAIL, commit, date). If every task already passes, reply "Intake built and proven" and do nothing else. Then stop.
 ````
 
 Paste it again, each time in a new conversation, until it replies "Intake built and proven". Send me any report that says FAIL twice.
@@ -46,6 +49,30 @@ Paste it again, each time in a new conversation, until it replies "Intake built 
   - Purge after every task, even on failure. The REPORT must then say "No test data found".
 - **Checks:** lint on changed files: 0 errors. No sideways scroll at 390 px. Axe on each new page: 0 serious, 0 critical.
 - **Finishing:** "DEFERRED" only for something outside the code, with the blocker named. Never for time or size: if a task is long, keep going.
+
+## FB1. The client's feedback of 23 Dec, back end
+
+````
+TASK FB1. Read docs/EMPLOYEE-INTAKE-21-DEC.md section 0b (I18 to I28) and docs/INTAKE-UI-DESIGN.md section 0. BACKEND RULES and FAST TESTS of docs/REQUISITION-FLOW-REVISION-4-PROMPTS.md and the ALWAYS rules of docs/MASTER-PROMPT-21-DEC.md apply. Print DB_NAME() first.
+0. Run oms-backend/docs/sql/intake-03-feedback.sql exactly as written (the author's file; no other schema change). Grids into the report.
+1. Field set (I19): validation, the vendor submission API and the HR view follow section 0b's field list: the dropped fields are no longer required or returned to the vendor; religion Other requires religion_other; education_completion_date required (not in the future, not before the date of birth + 15 years); emergency contact relation from the list; location_type required.
+2. Onshore and offshore (I21): the checklist rules IF_ONSHORE, IF_OFFSHORE and IF_ONSHORE_NOT_UAE drive the required documents; the national ID number is encrypted with a keyed hash like the Emirates ID and used in the duplicate checks; offshore entries need no visa and no labour card.
+3. Keys (I20, I22): vendor_staff_no and the Employee Id column are gone from the vendor API, the Excel template and the upload; Excel rows and zip files match on the passport number (update the entry with the same passport number in this vendor's batch; zip names <passport number>_<type>.<ext>); the template is James's columns in his order without Employee Id, then the added columns of design section 0, required headers marked, the instructions sheet with the legend and lists; the client's own .xls still uploads (its Employee Id column ignored with a note).
+4. Names and age (I23, I24): names stored in Title case (handling Mc/Mac, hyphens and apostrophes sensibly: "Al-Mansoori", "O'Brien"); age never stored, worked out in responses; the sheet's Age column only produces a warning when it differs.
+5. Words (I18): every text the back end produces (emails, the vendor link email, PDFs, Excel sheet names and headers, error messages) says "Employee data collection" and "batch".
+6. Switches: INTAKE_IMPORT_ENABLED (default false) makes POST /intake/import answer 409 INTAKE_IMPORT_OFF with a message in words; APP_DISPLAY_NAME used in emails, PDFs and the vendor pages (also add NEXT_PUBLIC_APP_DISPLAY_NAME in oms-prod-dev and use it in the app title, login and vendor shell). Both in .env.example.
+7. Tests against the real database: an onshore entry needs the Emirates ID and visa, an offshore one the national ID and no visa; Other religion needs its text; a second Excel upload with the same passport number updates, not duplicates; the client's .xls uploads with Employee Id ignored; names come back in Title case; import answers 409 while switched off. Purge at the end.
+DONE WHEN those tests pass. Commit "data collection: client feedback 23 Dec". Report docs/reports/FB1-report.md, PASS or FAIL on the first line.
+REQUIRED EVIDENCE:
+  SQL: intake-03-feedback.sql grids (the checklist with the new rules and NATIONAL_ID)
+  ONSHORE: required documents = <list>
+  OFFSHORE: required documents = <list> (no visa, no labour card)
+  EXCEL: second upload with the same passport number: updated=1 created=0
+  CLIENT XLS: uploaded, Employee Id ignored (note shown)
+  NAMES: "tARIQ al-mansoori" came back as "<result>"
+  IMPORT SWITCH: POST /intake/import → 409 INTAKE_IMPORT_OFF
+  POST-PURGE REPORT: No test data found
+````
 
 ## U0. The API the screens need, and the shared mapping
 
@@ -141,15 +168,15 @@ REQUIRED EVIDENCE:
 ## U6. Vendor: the employee form
 
 ````
-TASK U6. Rules for U0 to U6 apply. Build docs/INTAKE-UI-DESIGN.md section 3.5 at /intake/[token]/employees/new and /[submissionId].
+TASK U6. Rules for U0 to U6 apply. Build docs/INTAKE-UI-DESIGN.md section 3.5 as changed by its section 0 (six steps, onshore/offshore, required marks, Title case, age shown) at /intake/[token]/employees/new and /[submissionId].
 - Start choice: Start from documents (passport and Emirates ID → form with suggestions) or Type everything.
-- The eight-step stepper with autosave per step ("Saved 10:42"), names forced to capitals, conditional fields (marriage date, university and country, relative details, visa unless UAE), the client's field set exactly as spec section 2a.
+- The six-step stepper of design section 0 with autosave per step ("Saved 10:42"), names forced to capitals, conditional fields (marriage date, university and country, relative details, visa unless UAE), the client's field set exactly as spec section 2a.
 - Documents step: the client's checklist cards with notes, dropzones with preview, number and dates per the type's rules, two Emirates ID sides, photo criteria, Add another document, the Personal Information Form card (Download to sign, signed upload, signed-on date).
 - OCR suggestion chips with Use / Ignore, never silent; low-confidence message.
 - Check and submit: what's missing with links to the step; Submit to DIEZ; Save and finish later. Locked and sent-back states.
 DONE WHEN, in the browser on a 390 px viewport, an entry is started from a generated passport and Emirates ID image, suggestions are used, every step is completed, the form PDF is downloaded and the signed copy uploaded, and the entry is submitted; and a sent-back entry shows HR's note on the right step and can be resubmitted.
 REQUIRED EVIDENCE:
-  SCREENS: start choice, each of the eight steps, OCR chips, documents step with the PIF card, check-and-submit with missing items, locked entry, sent-back entry — 390 and 1440 paths
+  SCREENS: start choice, each of the six steps (step 4 once onshore and once offshore), OCR chips, documents step with the PIF card, check-and-submit with missing items, locked entry, sent-back entry — 390 and 1440 paths
   FLOW: started from documents (<n> suggestions used); PDF downloaded (<bytes>); submitted; sent back and resubmitted
   AXE: 0 serious, 0 critical · LINT: 0 errors
   POST-PURGE REPORT: No test data found

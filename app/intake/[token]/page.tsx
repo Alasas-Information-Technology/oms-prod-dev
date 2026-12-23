@@ -141,28 +141,37 @@ export default function VendorIntakeSignInPage() {
       {loading ? (
         <Skeleton className="mx-auto h-64 max-w-md rounded-xl" />
       ) : invalid ? (
-        <section className="mx-auto max-w-md space-y-3 rounded-xl border border-border bg-card p-6 text-center">
-          <Lock className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-          <h1 className="text-xl font-semibold text-foreground">This link no longer works</h1>
+        <section className="mx-auto max-w-md space-y-3 rounded-xl border border-rose-200/80 bg-card p-6 text-center shadow-xs dark:border-rose-900/60">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
+            <Lock className="size-6" aria-hidden="true" />
+          </span>
+          <h1 className="text-xl font-semibold font-display text-foreground">This link no longer works</h1>
           <p className="text-sm text-muted-foreground">
-            This link no longer works. Ask DIEZ for a new one.
+            This link has expired or been replaced. Ask DIEZ HR for a new one.
           </p>
         </section>
       ) : info?.locked ? (
-        <section className="mx-auto max-w-md space-y-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-6 text-center">
-          <Lock className="mx-auto size-8 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-          <h1 className="text-xl font-semibold text-foreground">Too many tries</h1>
+        <section className="mx-auto max-w-md space-y-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-6 text-center shadow-xs">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
+            <Lock className="size-6" aria-hidden="true" />
+          </span>
+          <h1 className="text-xl font-semibold font-display text-foreground">Too many tries</h1>
           <p className="text-sm text-muted-foreground">
-            Too many tries. This link is locked for 30 minutes — please try again later.
+            This link is locked for 30 minutes — please try again later.
           </p>
         </section>
       ) : (
-        <section className="mx-auto max-w-md space-y-5 rounded-xl border border-border bg-card p-6 shadow-2xs">
-          <div className="space-y-1.5">
-            <h1 className="text-xl font-semibold text-foreground">Sign in with an email code</h1>
-            <p className="text-sm text-muted-foreground">
-              We&rsquo;ll email a 6-digit code to <strong className="text-foreground"><bdi>{info?.maskedEmail}</bdi></strong>.
-            </p>
+        <section className="mx-auto max-w-md space-y-5 rounded-xl border border-border/70 bg-card p-6 shadow-xs">
+          <div className="flex items-start gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary dark:bg-primary/15 dark:text-primary">
+              <Mail className="size-5" aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <h1 className="text-xl font-semibold font-display text-foreground">Sign in with an email code</h1>
+              <p className="text-sm text-muted-foreground">
+                We&rsquo;ll email a 6-digit code to <strong className="text-foreground"><bdi>{info?.maskedEmail}</bdi></strong>.
+              </p>
+            </div>
           </div>
 
           {error && (
@@ -174,12 +183,12 @@ export default function VendorIntakeSignInPage() {
           {!codeSent ? (
             <Button
               type="button"
-              className="min-h-12 w-full text-secondary"
+              className="h-11 w-full rounded-lg bg-secondary font-semibold text-white hover:bg-secondary/90"
               disabled={busy}
               onClick={() => void sendCode()}
             >
               <Mail className="size-4" aria-hidden="true" />
-              Send code
+              Send verification code
             </Button>
           ) : (
             <form onSubmit={verify} className="space-y-4">

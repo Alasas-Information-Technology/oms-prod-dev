@@ -205,7 +205,12 @@ export default function IntakeRoundDetailPage() {
     setBusyKey(`send:${vendor.roundVendorId}`);
     setConfirmResendId(null);
     try {
-      const res = await api.post<{ link: string }>(
+      const res = await api.post<{
+        link: string;
+        emailSent?: boolean;
+        emailError?: string;
+        maskedEmail?: string;
+      }>(
         `/intake/round-vendors/${encodeURIComponent(vendor.roundVendorId)}/send-link`,
       );
       const rawPath = res.data?.link || "";
@@ -215,11 +220,17 @@ export default function IntakeRoundDetailPage() {
           : rawPath;
       setIssuedLink({
         vendorName: vendor.vendorName,
-        maskedEmail: vendor.maskedEmail || "the vendor contact",
+        maskedEmail: res.data?.maskedEmail || vendor.maskedEmail || "the vendor contact",
         url: fullUrl,
       });
       setCopied(false);
-      toast.success(`Link sent to ${vendor.maskedEmail || vendor.vendorName}.`);
+      if (res.data?.emailSent === false) {
+        toast.warning(
+          `Link created, but email was not sent: ${res.data.emailError || "check email settings."}`,
+        );
+      } else {
+        toast.success(`Link sent to ${res.data?.maskedEmail || vendor.maskedEmail || vendor.vendorName}.`);
+      }
       await reload();
     } catch {
       toast.error("Could not send the vendor link.");
@@ -238,11 +249,22 @@ export default function IntakeRoundDetailPage() {
     setBusyKey("send-all");
     try {
       let sent = 0;
+      let failed = 0;
       for (const v of unsent) {
-        await api.post(`/intake/round-vendors/${encodeURIComponent(v.roundVendorId)}/send-link`);
-        sent++;
+        const res = await api.post<{ emailSent?: boolean }>(
+          `/intake/round-vendors/${encodeURIComponent(v.roundVendorId)}/send-link`,
+        );
+        if (res.data?.emailSent === false) {
+          failed++;
+        } else {
+          sent++;
+        }
       }
-      toast.success(`Sent ${sent} ${sent === 1 ? "link" : "links"}.`);
+      if (failed > 0) {
+        toast.warning(`Created ${sent + failed} link(s): ${sent} emailed, ${failed} not emailed.`);
+      } else {
+        toast.success(`Sent ${sent} ${sent === 1 ? "link" : "links"}.`);
+      }
       await reload();
     } catch {
       toast.error("Could not send all pending links.");
@@ -392,12 +414,12 @@ export default function IntakeRoundDetailPage() {
   const unsentCount = round.vendors.filter((v) => v.linkState === "NOT_SENT" && v.hasEmail).length;
   const rel = formatRelativeDaysDubai(round.closesAt);
   const tiles = [
-    { label: "Invited", value: summary.invited, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}`, tone: "text-foreground" },
-    { label: "Opened", value: summary.opened, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}`, tone: "text-emerald-700 dark:text-emerald-300" },
-    { label: "Submitted", value: summary.submitted, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=SUBMITTED`, tone: "text-sky-700 dark:text-sky-300" },
-    { label: "To review", value: summary.toReview, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=NEEDS_REVIEW`, tone: "text-sky-700 dark:text-sky-300" },
-    { label: "Approved", value: summary.approved, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=APPROVED`, tone: "text-emerald-700 dark:text-emerald-300" },
-    { label: "Imported", value: summary.imported, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=IMPORTED`, tone: "text-emerald-800 dark:text-emerald-200" },
+    { label: "Invited", value: summary.invited, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}`, tone: "text-foreground", bar: "bg-secondary/70" },
+    { label: "Opened", value: summary.opened, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}`, tone: "text-emerald-700 dark:text-emerald-300", bar: "bg-emerald-500" },
+    { label: "Submitted", value: summary.submitted, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=SUBMITTED`, tone: "text-sky-700 dark:text-sky-300", bar: "bg-sky-500" },
+    { label: "To review", value: summary.toReview, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=NEEDS_REVIEW`, tone: "text-amber-700 dark:text-amber-300", bar: "bg-amber-500" },
+    { label: "Approved", value: summary.approved, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=APPROVED`, tone: "text-emerald-700 dark:text-emerald-300", bar: "bg-emerald-400" },
+    { label: "Imported", value: summary.imported, href: `/app/workforce/intake?tab=review&roundId=${encodeURIComponent(round.roundId)}&status=IMPORTED`, tone: "text-emerald-800 dark:text-emerald-200", bar: "bg-emerald-700" },
   ];
 
   return (
@@ -483,7 +505,7 @@ export default function IntakeRoundDetailPage() {
       )}
 
       {/* Message to vendors */}
-      <section className="rounded-lg border border-border bg-card p-4">
+      <section className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -592,10 +614,13 @@ export default function IntakeRoundDetailPage() {
           <Link
             key={t.label}
             href={t.href}
-            className="rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-secondary/40 hover:bg-muted/30"
+            className="group rounded-xl border border-border/70 bg-card p-3.5 shadow-xs transition-all hover:border-secondary/40 hover:shadow-sm"
           >
-            <p className="text-xs font-medium text-muted-foreground">{t.label}</p>
-            <p className={`mt-1 text-2xl font-semibold ${t.tone}`}>{t.value}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-muted-foreground">{t.label}</p>
+              <span className={`size-2 rounded-full ${t.bar}`} aria-hidden="true" />
+            </div>
+            <p className={`mt-2 text-2xl font-bold font-display tabular-nums ${t.tone}`}>{t.value}</p>
           </Link>
         ))}
       </section>
@@ -619,15 +644,15 @@ export default function IntakeRoundDetailPage() {
             No vendors invited yet. Add vendors to send intake links.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-xs">
             <table className="w-full text-start text-sm">
-              <thead className="bg-muted/50 text-muted-foreground">
+              <thead className="border-b border-border/60 bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="p-3 text-start font-medium">Vendor</th>
-                  <th className="p-3 text-start font-medium">Contact</th>
-                  <th className="p-3 text-start font-medium">Link state</th>
-                  <th className="p-3 text-start font-medium">Entries</th>
-                  <th className="p-3 text-end font-medium">Actions</th>
+                  <th className="px-4 py-3 text-start font-semibold">Vendor</th>
+                  <th className="px-4 py-3 text-start font-semibold">Contact</th>
+                  <th className="px-4 py-3 text-start font-semibold">Link state</th>
+                  <th className="px-4 py-3 text-start font-semibold">Entries</th>
+                  <th className="px-4 py-3 text-end font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
