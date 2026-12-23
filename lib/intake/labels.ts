@@ -41,6 +41,43 @@ export const MATCH_RESULT_LABELS: Record<string, IntakeLabelSpec> = {
   NOT_CHECKED: { hrLabel: "Not checked yet", vendorLabel: "", tone: "neutral" },
 };
 
+export const LOCATION_TYPE_LABELS: Record<string, IntakeLabelSpec> = {
+  ONSHORE: { hrLabel: "Onshore", vendorLabel: "Onshore", tone: "info" },
+  OFFSHORE: { hrLabel: "Offshore", vendorLabel: "Offshore", tone: "neutral" },
+};
+
+export function getLocationTypeLabel(code?: string | null): IntakeLabelSpec {
+  const key = String(code || "ONSHORE").toUpperCase();
+  return LOCATION_TYPE_LABELS[key] ?? LOCATION_TYPE_LABELS.ONSHORE;
+}
+
+export function getAppDisplayName(): string {
+  return (process.env.NEXT_PUBLIC_APP_DISPLAY_NAME || "DIEZ OMS").trim() || "DIEZ OMS";
+}
+
+export function formatPassportMask(value?: string | null): string {
+  if (!value) return "Not given";
+  const clean = String(value).replace(/\s+/g, "");
+  if (!clean) return "Not given";
+  if (clean.length <= 3) return "•••••";
+  return `•••••${clean.slice(-3)}`;
+}
+
+export function titleCaseName(value: string): string {
+  const cap = (seg: string): string => {
+    if (!seg) return seg;
+    const lower = seg.toLowerCase();
+    if (/^mc[a-z]{2,}$/.test(lower)) return "Mc" + lower[2].toUpperCase() + lower.slice(3);
+    if (/^mac[bcdfghjklmnpqrstvwxyz][a-z]{2,}$/.test(lower)) return "Mac" + lower[3].toUpperCase() + lower.slice(4);
+    return lower[0].toUpperCase() + lower.slice(1);
+  };
+  return value
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map((w) => w.split("-").map((p) => p.split("'").map(cap).join("'")).join("-"))
+    .join(" ");
+}
+
 export function getEntryStatusLabel(code?: string | null, isReady?: boolean): IntakeLabelSpec {
   const key = String(code || "DRAFT").toUpperCase();
   if (key === "DRAFT" && isReady) return ENTRY_STATUS_LABELS.READY;

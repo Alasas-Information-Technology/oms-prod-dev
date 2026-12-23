@@ -275,22 +275,22 @@ export default function EmployeeIntakePage() {
         <Breadcrumb
           items={[
             { label: "Workforce", href: "/app/employees" },
-            { label: "Employee intake" },
+            { label: "Employee data collection" },
           ]}
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight font-display text-foreground">
-              Employee intake
+              Employee data collection
             </h1>
             <p className="text-sm text-muted-foreground">
-              Collect outsourced staff from vendors, review documents, and import ready employees.
+              Collect outsourced staff from vendors, review documents, and prepare employee records.
             </p>
           </div>
           <Button asChild className="h-10 shrink-0 rounded-lg font-medium text-secondary">
             <Link href="/app/workforce/intake/rounds/new">
               <Plus className="size-4" aria-hidden="true" />
-              New round
+              New batch
             </Link>
           </Button>
         </div>
@@ -307,7 +307,7 @@ export default function EmployeeIntakePage() {
           className="group min-w-0 rounded-xl border border-border/70 bg-card p-4 text-start shadow-xs transition-all hover:border-emerald-500/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground truncate">Open rounds</span>
+            <span className="text-xs font-medium text-muted-foreground truncate">Open batches</span>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <FolderOpen className="size-4" aria-hidden="true" />
             </span>
@@ -406,7 +406,7 @@ export default function EmployeeIntakePage() {
           }`}
         >
           <FolderOpen className="size-4" aria-hidden="true" />
-          Rounds
+          Batches
         </button>
         <button
           role="tab"
@@ -632,12 +632,12 @@ export default function EmployeeIntakePage() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem asChild>
                                 <Link href={`/app/workforce/intake/rounds/${encodeURIComponent(r.roundId)}`}>
-                                  Edit round
+                                  Edit batch
                                 </Link>
                               </DropdownMenuItem>
                               {r.status !== "CLOSED" && (
                                 <DropdownMenuItem onClick={() => void closeRound(r)}>
-                                  Close round
+                                  Close batch
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem asChild>
@@ -652,7 +652,7 @@ export default function EmployeeIntakePage() {
                                     className="text-destructive focus:text-destructive"
                                     onClick={() => setConfirmDeleteId(r.roundId)}
                                   >
-                                    Delete empty round
+                                    Delete empty batch
                                   </DropdownMenuItem>
                                 </>
                               )}

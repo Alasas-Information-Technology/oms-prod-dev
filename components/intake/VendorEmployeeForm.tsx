@@ -7,9 +7,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Building2,
   Check,
   Download,
   FileUp,
+  Globe2,
   Lock,
   Send,
   Sparkles,
@@ -46,13 +48,12 @@ import {
   EDUCATION_LEVEL_OPTIONS,
   GENDER_OPTIONS,
   MARITAL_STATUS_OPTIONS,
-  RELATION_OPTIONS,
   RELIGION_OPTIONS,
   SALUTATION_OPTIONS,
-  UAE_EMIRATE_OPTIONS,
   type SelectOption,
 } from "@/lib/intake/options";
-import { validateVendorForm } from "@/lib/intake/validation";
+import { calculateAgeYears, validateVendorForm } from "@/lib/intake/validation";
+import { titleCaseName } from "@/lib/intake/labels";
 
 export interface OcrChip {
   field: string;
@@ -70,27 +71,34 @@ interface UploadedFile {
   extractStatus?: string | null;
 }
 
+const EMERGENCY_RELATION_OPTIONS: SelectOption[] = [
+  { value: "Father", label: "Father" },
+  { value: "Mother", label: "Mother" },
+  { value: "Spouse", label: "Spouse" },
+  { value: "Brother", label: "Brother" },
+  { value: "Sister", label: "Sister" },
+  { value: "Son", label: "Son" },
+  { value: "Daughter", label: "Daughter" },
+  { value: "Friend", label: "Friend" },
+  { value: "Other", label: "Other" },
+];
+
 const STEPS = [
   { id: 1, title: "Personal" },
-  { id: 2, title: "Contact" },
-  { id: 3, title: "Relative in DIEZ" },
-  { id: 4, title: "Education" },
-  { id: 5, title: "Work at DIEZ" },
-  { id: 6, title: "IDs" },
-  { id: 7, title: "Documents" },
-  { id: 8, title: "Check and submit" },
+  { id: 2, title: "Work at DIEZ" },
+  { id: 3, title: "Contact & education" },
+  { id: 4, title: "IDs" },
+  { id: 5, title: "Other documents" },
+  { id: 6, title: "Check & submit" },
 ] as const;
 
-const CHECKLIST = [
-  { code: "PHOTO", label: "Passport-size photo", note: "White background, face centred, no sunglasses." },
-  { code: "PASSPORT", label: "Passport copy", note: "Clear photo page with at least 6 months validity." },
-  { code: "EMIRATES_ID", label: "Emirates ID (front and back)", note: "Upload both front and back sides." },
-  { code: "RESIDENCY_VISA", label: "Residency visa", note: "Required unless UAE national." },
-  { code: "EMPLOYMENT_CONTRACT", label: "Employment contract", note: "Signed copy from vendor." },
-  { code: "EDUCATION_CERTIFICATE", label: "Education certificate", note: "Attested copy for degree holders." },
-  { code: "POLICE_CLEARANCE", label: "Police clearance", note: "Issued within the last 6 months." },
-  { code: "MARRIAGE_CERTIFICATE", label: "Marriage certificate", note: "Required if married." },
-  { code: "PERSONAL_INFO_FORM", label: "Signed Personal Information Form", note: "Download below, have the employee sign it, then upload." },
+const OTHER_DOCS_CHECKLIST = [
+  { code: "PHOTO", label: "Passport-size photo", note: "White background, face centred, formal attire.", rule: "ALWAYS" },
+  { code: "EMPLOYMENT_CONTRACT", label: "Employment contract", note: "Signed copy from vendor.", rule: "ALWAYS" },
+  { code: "EDUCATION_CERTIFICATE", label: "Educational certificate(s)", note: "Original attested copy.", rule: "ALWAYS" },
+  { code: "POLICE_CLEARANCE", label: "Police clearance certificate", note: "Copy issued within 6 months.", rule: "ALWAYS" },
+  { code: "MARRIAGE_CERTIFICATE", label: "Marriage certificate", note: "Attested copy (if married).", rule: "IF_MARRIED" },
+  { code: "PERSONAL_INFO_FORM", label: "Signed Personal Information Form", note: "Download below, sign, and upload.", rule: "ALWAYS" },
 ];
 
 interface VendorEmployeeFormProps {
@@ -119,10 +127,9 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
 
   // Start from documents inputs
   const [startPassport, setStartPassport] = useState<File | null>(null);
-  const [startEid, setStartEid] = useState<File | null>(null);
+  const [startSecondary, setStartSecondary] = useState<File | null>(null);
   const [isScanningDocs, setIsScanningDocs] = useState(false);
 
-  // Form fields (section 2a)
   const [form, setForm] = useState<Record<string, string | boolean>>({
     title_code: "MR",
     first_name: "",
@@ -132,32 +139,9 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     date_of_birth: "",
     nationality_code: "",
     marital_status: "SINGLE",
-    marriage_date: "",
     religion_code: "",
-    place_of_birth: "",
-    country_of_birth_code: "",
-    father_name: "",
-    mother_name: "",
-    mobile: "",
-    personal_email: "",
-    work_mobile: "",
-    work_phone: "",
-    work_email: "",
-    emergency_name: "",
-    emergency_relation: "",
-    emergency_mobile: "",
-    emergency_emirate: "DUBAI",
-    home_emergency_name: "",
-    home_emergency_relation: "",
-    home_emergency_mobile: "",
-    has_relative_in_diez: false,
-    relative_name: "",
-    relative_relation: "",
-    education_level: "",
-    university_name: "",
-    country_of_education_code: "",
-    vendor_staff_no: "",
-    diez_employee_no: "",
+    religion_other: "",
+    location_type: "ONSHORE",
     deployment_date: "",
     contract_end_date: "",
     business_unit_text: "",
@@ -165,18 +149,32 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     section_text: "",
     job_title_vendor: "",
     supervisor_text: "",
-    eid_number: "",
-    eid_expiry: "",
+    work_email: "",
+    work_mobile: "",
+    work_phone: "",
+    personal_email: "",
+    emergency_name: "",
+    emergency_relation: "",
+    emergency_mobile: "",
+    education_level: "",
+    university_name: "",
+    education_completion_date: "",
     passport_number: "",
     passport_country_code: "",
     passport_expiry: "",
+    eid_number: "",
+    eid_expiry: "",
     visa_number: "",
     visa_expiry: "",
-    declaration_signed: false,
-    declaration_date: "",
+    national_id_number: "",
+    national_id_country_code: "",
+    national_id_expiry: "",
   });
 
   const locked = !["DRAFT", "SENT_BACK"].includes(status);
+  const isOffshore = String(form.location_type || "ONSHORE").toUpperCase() === "OFFSHORE";
+  const isUaeNat = ["AE", "ARE", "UAE"].includes(String(form.nationality_code || "").toUpperCase());
+  const ageYears = calculateAgeYears(String(form.date_of_birth || ""));
 
   const hydrate = useCallback((d: Record<string, unknown>) => {
     setStatus(String(d.status || "DRAFT"));
@@ -221,10 +219,10 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     };
   }, [initialId, hydrate]);
 
-  const setField = (key: string, val: string | boolean, uppercase = false) => {
+  const setField = (key: string, val: string | boolean, titleCase = false) => {
     setForm((prev) => ({
       ...prev,
-      [key]: uppercase && typeof val === "string" ? val.toUpperCase() : val,
+      [key]: titleCase && typeof val === "string" ? titleCaseName(val) : val,
     }));
   };
 
@@ -232,12 +230,11 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     if (locked) return subId;
     setSaving(true);
     setError("");
-    const payload = { ...form, ...(override || {}) };
-    if (!payload.full_name && (payload.first_name || payload.last_name)) {
+    const payload: Record<string, unknown> = { ...form, ...(override || {}) };
+    if (payload.first_name || payload.last_name) {
       payload.full_name = [payload.first_name, payload.middle_name, payload.last_name]
         .filter(Boolean)
-        .join(" ")
-        .toUpperCase();
+        .join(" ");
     }
     try {
       let id = subId;
@@ -271,8 +268,8 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
   };
 
   const startFromDocs = async () => {
-    if (!startPassport && !startEid) {
-      setError("Upload a passport or Emirates ID to start.");
+    if (!startPassport && !startSecondary) {
+      setError("Upload a passport or ID document to start.");
       return;
     }
     setBusy(true);
@@ -281,7 +278,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     try {
       const fd = new FormData();
       if (startPassport) fd.append("passport", startPassport);
-      if (startEid) fd.append("emiratesId", startEid);
+      if (startSecondary) fd.append("emiratesId", startSecondary);
       const res = await fetch("/api/intake/vendor/start-from-documents", { method: "POST", body: fd });
       if (!res.ok) throw new Error("Could not read documents.");
       const data = await res.json();
@@ -338,7 +335,8 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
   };
 
   const applySuggestion = (chip: OcrChip) => {
-    setField(chip.field, chip.value, ["first_name", "last_name"].includes(chip.field));
+    const isName = ["first_name", "middle_name", "last_name"].includes(chip.field);
+    setField(chip.field, chip.value, isName);
     setSuggestions((prev) => prev.filter((c) => !(c.field === chip.field && c.value === chip.value)));
   };
 
@@ -347,8 +345,8 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     setForm((prev) => {
       const next = { ...prev };
       for (const chip of suggestions) {
-        next[chip.field] = ["first_name", "last_name"].includes(chip.field)
-          ? chip.value.toUpperCase()
+        next[chip.field] = ["first_name", "middle_name", "last_name"].includes(chip.field)
+          ? titleCaseName(chip.value)
           : chip.value;
       }
       return next;
@@ -356,6 +354,10 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     const count = suggestions.length;
     setSuggestions([]);
     toast.success(`Applied ${count} document ${count === 1 ? "suggestion" : "suggestions"}.`);
+  };
+
+  const ignoreSuggestion = (chip: OcrChip) => {
+    setSuggestions((prev) => prev.filter((c) => !(c.field === chip.field && c.value === chip.value)));
   };
 
   const deleteDraft = async () => {
@@ -380,20 +382,15 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     }
   };
 
-  const ignoreSuggestion = (chip: OcrChip) => {
-    setSuggestions((prev) => prev.filter((c) => !(c.field === chip.field && c.value === chip.value)));
-  };
-
   const goToStep = async (next: number) => {
     if (started && !locked) await persistDraft();
-    setStep(Math.max(1, Math.min(8, next)));
+    setStep(Math.max(1, Math.min(6, next)));
   };
 
   const validation = useMemo(() => validateVendorForm(form), [form]);
   const fieldError = (key: string) =>
     showAllErrors || touched[key] ? validation.errors[key] : undefined;
   const fieldWarning = (key: string) => validation.warnings[key];
-
   const markTouched = (key: string) =>
     setTouched((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
 
@@ -422,7 +419,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
         return;
       }
       setStatus("SUBMITTED");
-      toast.success("Submitted to DIEZ for review.");
+      toast.success("Submitted for review.");
     } catch {
       setError("Could not submit this entry.");
     } finally {
@@ -451,33 +448,49 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     );
   };
 
-  const renderInput = (key: string, label: string, opts?: { type?: string; upper?: boolean; placeholder?: string }) => {
+  const renderLabel = (htmlFor: string, label: string, required?: boolean) => (
+    <Label htmlFor={htmlFor} className="text-sm">
+      {label}
+      {required && (
+        <>
+          <span className="ms-0.5 text-rose-600 dark:text-rose-400" aria-hidden="true">*</span>
+          <span className="sr-only"> (Required)</span>
+        </>
+      )}
+    </Label>
+  );
+
+  const renderInput = (
+    key: string,
+    label: string,
+    opts?: { type?: string; titleCase?: boolean; required?: boolean; placeholder?: string; hint?: string },
+  ) => {
     const errText = fieldError(key);
     const warnText = fieldWarning(key);
     return (
       <div className="space-y-1">
-        <Label htmlFor={`vf-${key}`} className="text-sm">{label}</Label>
+        {renderLabel(`vf-${key}`, label, opts?.required)}
         <Input
           id={`vf-${key}`}
           type={opts?.type || "text"}
           disabled={locked}
+          required={opts?.required}
           aria-invalid={Boolean(errText)}
           aria-describedby={errText ? `vf-err-${key}` : warnText ? `vf-warn-${key}` : undefined}
           value={String(form[key] ?? "")}
           placeholder={opts?.placeholder}
-          onChange={(e) => setField(key, e.target.value, opts?.upper)}
+          onChange={(e) => setField(key, e.target.value, opts?.titleCase)}
           onBlur={() => markTouched(key)}
           className="min-h-11"
         />
+        {opts?.hint && !errText && !warnText && (
+          <p className="text-xs text-muted-foreground">{opts.hint}</p>
+        )}
         {errText && (
-          <p id={`vf-err-${key}`} className="text-xs font-medium text-destructive">
-            {errText}
-          </p>
+          <p id={`vf-err-${key}`} className="text-xs font-medium text-destructive">{errText}</p>
         )}
         {!errText && warnText && (
-          <p id={`vf-warn-${key}`} className="text-xs font-medium text-amber-700 dark:text-amber-400">
-            {warnText}
-          </p>
+          <p id={`vf-warn-${key}`} className="text-xs font-medium text-amber-700 dark:text-amber-400">{warnText}</p>
         )}
         {renderChip(key)}
       </div>
@@ -488,14 +501,14 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
     key: string,
     label: string,
     options: SelectOption[],
-    placeholder = "Select…",
+    opts?: { placeholder?: string; required?: boolean },
   ) => {
     const current = String(form[key] ?? "");
     const hasCurrent = !current || options.some((o) => o.value === current);
     const errText = fieldError(key);
     return (
       <div className="space-y-1">
-        <Label htmlFor={`vf-${key}`} className="text-sm">{label}</Label>
+        {renderLabel(`vf-${key}`, label, opts?.required)}
         <Select
           value={current || undefined}
           onValueChange={(value) => {
@@ -504,46 +517,75 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
           }}
           disabled={locked}
         >
-          <SelectTrigger
-            id={`vf-${key}`}
-            size="lg"
-            aria-invalid={Boolean(errText)}
-            className="w-full text-sm"
-          >
-            <SelectValue placeholder={placeholder} />
+          <SelectTrigger id={`vf-${key}`} size="lg" aria-invalid={Boolean(errText)} className="w-full text-sm">
+            <SelectValue placeholder={opts?.placeholder || "Select…"} />
           </SelectTrigger>
           <SelectContent className="max-h-72">
-            {!hasCurrent && (
-              <SelectItem value={current}>{current}</SelectItem>
-            )}
+            {!hasCurrent && <SelectItem value={current}>{current}</SelectItem>}
             {options.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
+              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
-        {errText && (
-          <p className="text-xs font-medium text-destructive">
-            {errText}
-          </p>
-        )}
+        {errText && <p className="text-xs font-medium text-destructive">{errText}</p>}
         {renderChip(key)}
       </div>
     );
   };
 
-  const missingSummary = validation.missing;
+  const renderDocSlot = (code: string, label: string, note: string) => {
+    const uploaded = files.filter((f) => f.docTypeCode === code || f.requirementCode === code);
+    return (
+      <div key={code} className="space-y-2 rounded-lg border border-border/70 bg-muted/10 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-semibold text-foreground">{label}</p>
+            <p className="text-xs text-muted-foreground">{note}</p>
+          </div>
+          {uploaded.length > 0 && (
+            <Badge tone="success">
+              <Check className="size-3" />
+              {uploaded.length} uploaded
+            </Badge>
+          )}
+        </div>
+        {code === "PERSONAL_INFO_FORM" && subId && (
+          <a
+            href={`/api/intake/vendor/submissions/${encodeURIComponent(subId)}/form.pdf`}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-secondary hover:bg-muted/50 dark:text-primary"
+          >
+            <Download className="size-3.5" />
+            Download to sign (PDF)
+          </a>
+        )}
+        {!locked && (
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-muted/40">
+            <FileUp className="size-3.5" />
+            Upload file
+            <input
+              type="file"
+              className="sr-only"
+              accept=".pdf,image/png,image/jpeg"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void uploadDoc(code, f);
+              }}
+            />
+          </label>
+        )}
+      </div>
+    );
+  };
 
-  const isUaeNat = ["AE", "ARE", "UAE"].includes(String(form.nationality_code || "").toUpperCase());
+  const missingSummary = validation.missing;
   const totalCheckpoints =
-    25 +
-    (String(form.marital_status).toUpperCase() === "MARRIED" ? 1 : 0) +
-    (/(BACHELOR|MASTER|PHD|DOCTOR|DEGREE)/.test(String(form.education_level || "").toUpperCase()) ? 2 : 0) +
-    (Boolean(form.has_relative_in_diez) ? 2 : 0) +
-    (isUaeNat ? 0 : 2);
+    19 +
+    (String(form.religion_code).toUpperCase() === "OTHER" ? 1 : 0) +
+    (/(BACHELOR|MASTER|PHD|DOCTOR|DEGREE)/.test(String(form.education_level || "").toUpperCase()) ? 1 : 0) +
+    (isOffshore ? 1 : isUaeNat ? 1 : 2);
   const completedCheckpoints = Math.max(0, totalCheckpoints - missingSummary.length);
   const readinessPct = totalCheckpoints > 0 ? Math.min(100, Math.round((completedCheckpoints / totalCheckpoints) * 100)) : 0;
+
   const fullNameDisplay =
     form.first_name || form.last_name
       ? `${form.first_name} ${form.last_name}`.trim()
@@ -555,16 +597,8 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() || "")
       .join("") || "NE";
-  const stepDone = (id: number) => {
-    if (id === 1) return Boolean(form.first_name && form.last_name && form.date_of_birth);
-    if (id === 2) return Boolean(form.mobile && form.emergency_name);
-    if (id === 3) return true;
-    if (id === 4) return Boolean(form.education_level);
-    if (id === 5) return Boolean(form.vendor_staff_no);
-    if (id === 6) return Boolean(form.eid_number && form.passport_number);
-    if (id === 7) return Boolean(files.length > 0 && form.declaration_signed);
-    return missingSummary.length === 0;
-  };
+
+  const stepDone = (id: number) => !missingSummary.some((m) => m.step === id);
   const ringRadius = 30;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference - (readinessPct / 100) * ringCircumference;
@@ -581,10 +615,13 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
             Back to staff list
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-foreground">
-              {String(form.first_name || form.last_name ? `${form.first_name} ${form.last_name}`.trim() : "New employee")}
+            <h1 className="text-xl font-semibold font-display text-foreground">
+              <bdi>{fullNameDisplay}</bdi>
             </h1>
             <IntakeStatusBadge kind="entry" code={status} audience="vendor" />
+            <Badge tone={isOffshore ? "neutral" : "info"}>
+              {isOffshore ? "Offshore" : "Onshore"}
+            </Badge>
           </div>
         </div>
         {started && !locked && (
@@ -628,9 +665,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
       {status === "SENT_BACK" && decisionNote && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <div>
-            <strong>Sent back by DIEZ:</strong> {decisionNote}
-          </div>
+          <div><strong>Sent back:</strong> {decisionNote}</div>
         </div>
       )}
 
@@ -646,7 +681,6 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
         </div>
       )}
 
-      {/* Start choice */}
       {!started ? (
         <section className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-4 rounded-xl border border-secondary/35 bg-card p-5 shadow-xs">
@@ -657,7 +691,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
               <div>
                 <h2 className="text-base font-semibold font-display text-foreground">Start from documents (faster)</h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Upload passport or Emirates ID and we&rsquo;ll pre-fill details for you to confirm.
+                  Upload passport or Emirates ID / National ID and we&rsquo;ll pre-fill details for you to confirm.
                 </p>
               </div>
             </div>
@@ -667,11 +701,11 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
                 <input id="start-passport" type="file" accept="image/*,.pdf" onChange={(e) => setStartPassport(e.target.files?.[0] ?? null)} className="mt-1.5 block w-full text-xs" />
               </div>
               <div className="rounded-lg border border-dashed border-border bg-muted/20 p-3">
-                <Label htmlFor="start-eid" className="text-xs font-semibold">Emirates ID copy</Label>
-                <input id="start-eid" type="file" accept="image/*,.pdf" onChange={(e) => setStartEid(e.target.files?.[0] ?? null)} className="mt-1.5 block w-full text-xs" />
+                <Label htmlFor="start-secondary" className="text-xs font-semibold">Emirates ID or National ID copy</Label>
+                <input id="start-secondary" type="file" accept="image/*,.pdf" onChange={(e) => setStartSecondary(e.target.files?.[0] ?? null)} className="mt-1.5 block w-full text-xs" />
               </div>
             </div>
-            <Button type="button" className="h-11 w-full rounded-lg bg-secondary font-semibold text-white hover:bg-secondary/90" disabled={busy || (!startPassport && !startEid)} onClick={() => void startFromDocs()}>
+            <Button type="button" className="h-11 w-full rounded-lg bg-secondary font-semibold text-white hover:bg-secondary/90" disabled={busy || (!startPassport && !startSecondary)} onClick={() => void startFromDocs()}>
               {busy ? "Reading documents…" : "Start from documents"}
             </Button>
           </div>
@@ -679,7 +713,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
             <div className="space-y-1.5">
               <h2 className="text-base font-semibold font-display text-foreground">Type everything</h2>
               <p className="text-sm text-muted-foreground">
-                Fill in the 8 short steps manually and upload documents at step 7.
+                Complete the 6 short steps manually and upload documents as you go.
               </p>
             </div>
             <Button type="button" variant="outline" className="h-11 w-full rounded-lg font-medium" onClick={() => setStarted(true)}>
@@ -690,35 +724,29 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_290px] lg:items-start">
           <div className="min-w-0 space-y-4">
-            {/* OCR Accept-All Bar */}
             {suggestions.length > 0 && !locked && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-sm">
                 <span className="inline-flex items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
                   <Sparkles className="size-4 shrink-0" aria-hidden="true" />
                   {suggestions.length} {suggestions.length === 1 ? "suggestion" : "suggestions"} found from your documents
                 </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-8 rounded-lg bg-secondary font-semibold text-white hover:bg-secondary/90"
-                  onClick={applyAllSuggestions}
-                >
+                <Button type="button" size="sm" className="h-8 rounded-lg bg-secondary font-semibold text-white hover:bg-secondary/90" onClick={applyAllSuggestions}>
                   Accept all
                 </Button>
               </div>
             )}
 
-            {/* 8-step completion rail */}
+            {/* 6-step completion rail */}
             <nav aria-label="Form steps" className="flex flex-wrap gap-1.5 rounded-xl border border-border/70 bg-card p-2 shadow-xs">
               {STEPS.map((s) => {
-                const done = stepDone(s.id);
+                const done = s.id < 6 && stepDone(s.id);
                 const active = step === s.id;
                 return (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => void goToStep(s.id)}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-all cursor-pointer ${
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-all cursor-pointer ${
                       active
                         ? "border-secondary bg-secondary text-white shadow-xs dark:border-primary dark:bg-primary dark:text-secondary"
                         : done
@@ -737,246 +765,238 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
               })}
             </nav>
 
-            {/* Step content with smooth transition */}
             <section
               key={step}
               className="space-y-4 rounded-xl border border-border/70 bg-card p-5 shadow-xs animate-in fade-in-30 slide-in-from-right-2 duration-200 motion-reduce:animate-none"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-3">
-                <h2 className="text-base font-semibold font-display text-foreground">
-                  {step}. {STEPS[step - 1].title}
-                </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-3">
+                <div>
+                  <h2 className="text-base font-semibold font-display text-foreground">
+                    {step}. {STEPS[step - 1].title}
+                  </h2>
+                  {step < 6 && (
+                    <p className="text-xs text-muted-foreground">Fields marked * are required.</p>
+                  )}
+                </div>
                 <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                  Step {step} of 8
+                  Step {step} of 6
                 </span>
               </div>
 
-            {step === 1 && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {renderSelect("title_code", "Salutation", SALUTATION_OPTIONS, "Select salutation…")}
-                {renderInput("first_name", "First name (capitals)", { upper: true })}
-                {renderInput("middle_name", "Middle name (capitals)", { upper: true })}
-                {renderInput("last_name", "Last name (capitals)", { upper: true })}
-                {renderSelect("gender", "Gender", GENDER_OPTIONS, "Select gender…")}
-                {renderInput("date_of_birth", "Date of birth", { type: "date" })}
-                {renderSelect("nationality_code", "Nationality", COUNTRY_OPTIONS, "Select country…")}
-                {renderSelect("marital_status", "Marital status", MARITAL_STATUS_OPTIONS, "Select status…")}
-                {String(form.marital_status).toUpperCase() === "MARRIED" &&
-                  renderInput("marriage_date", "Marriage date", { type: "date" })}
-                {renderSelect("religion_code", "Religion", RELIGION_OPTIONS, "Select religion…")}
-                {renderInput("place_of_birth", "Place of birth")}
-                {renderSelect("country_of_birth_code", "Country of birth", COUNTRY_OPTIONS, "Select country…")}
-                {renderInput("father_name", "Father's name (capitals)", { upper: true })}
-                {renderInput("mother_name", "Mother's name (capitals)", { upper: true })}
-              </div>
-            )}
+              {step === 1 && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {renderSelect("title_code", "Salutation", SALUTATION_OPTIONS, { required: true, placeholder: "Select salutation…" })}
+                  {renderInput("first_name", "First name", { titleCase: true, required: true, placeholder: "e.g. Tariq" })}
+                  {renderInput("middle_name", "Middle name", { titleCase: true })}
+                  {renderInput("last_name", "Last name", { titleCase: true, required: true, placeholder: "e.g. Al-Mansoori" })}
+                  {renderSelect("gender", "Gender", GENDER_OPTIONS, { required: true, placeholder: "Select gender…" })}
+                  {renderInput("date_of_birth", "Date of birth", {
+                    type: "date",
+                    required: true,
+                    hint: ageYears !== null && ageYears >= 0 ? `${ageYears} years` : undefined,
+                  })}
+                  {renderSelect("nationality_code", "Nationality", COUNTRY_OPTIONS, { required: true, placeholder: "Select country…" })}
+                  {renderSelect("marital_status", "Marital status", MARITAL_STATUS_OPTIONS, { required: true, placeholder: "Select status…" })}
+                  {renderSelect("religion_code", "Religion", RELIGION_OPTIONS, { required: true, placeholder: "Select religion…" })}
+                  {String(form.religion_code || "").toUpperCase() === "OTHER" &&
+                    renderInput("religion_other", "Please specify religion", { required: true })}
+                </div>
+              )}
 
-            {step === 2 && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {renderInput("mobile", "Mobile (971...)")}
-                {renderInput("personal_email", "Personal email", { type: "email" })}
-                {renderInput("work_mobile", "Work mobile")}
-                {renderInput("work_phone", "Work phone / extension")}
-                {renderInput("work_email", "Work email (if any)", { type: "email" })}
-                {renderInput("emergency_name", "UAE emergency contact name")}
-                {renderSelect("emergency_relation", "UAE emergency relation", RELATION_OPTIONS, "Select relation…")}
-                {renderInput("emergency_mobile", "UAE emergency mobile")}
-                {renderSelect("emergency_emirate", "UAE emergency emirate", UAE_EMIRATE_OPTIONS, "Select emirate…")}
-                {renderInput("home_emergency_name", "Home-country emergency name")}
-                {renderSelect("home_emergency_relation", "Home-country emergency relation", RELATION_OPTIONS, "Select relation…")}
-                {renderInput("home_emergency_mobile", "Home-country emergency mobile")}
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-4">
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                  <Checkbox
-                    disabled={locked}
-                    checked={Boolean(form.has_relative_in_diez)}
-                    onCheckedChange={(v) => setField("has_relative_in_diez", Boolean(v))}
-                  />
-                  <span>Has a relative working in DIEZ</span>
-                </label>
-                {Boolean(form.has_relative_in_diez) && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {renderInput("relative_name", "Relative name")}
-                    {renderSelect("relative_relation", "Relative relation", RELATION_OPTIONS, "Select relation…")}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {step === 4 && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {renderSelect("education_level", "Highest qualification", EDUCATION_LEVEL_OPTIONS, "Select qualification…")}
-                {renderInput("university_name", "University name")}
-                {renderSelect("country_of_education_code", "Country of education", COUNTRY_OPTIONS, "Select country…")}
-              </div>
-            )}
-
-            {step === 5 && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {renderInput("vendor_staff_no", "Vendor staff number")}
-                {renderInput("diez_employee_no", "DIEZ employee ID (if existing)")}
-                {renderInput("deployment_date", "Date of joining", { type: "date" })}
-                {renderInput("contract_end_date", "Contract end date", { type: "date" })}
-                {renderInput("business_unit_text", "Business unit")}
-                {renderInput("department_text", "Department")}
-                {renderInput("section_text", "Section")}
-                {renderInput("job_title_vendor", "Position")}
-                {renderInput("supervisor_text", "Reporting line / manager")}
-              </div>
-            )}
-
-            {step === 6 && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {renderInput("eid_number", "Emirates ID number")}
-                {renderInput("eid_expiry", "Emirates ID expiry", { type: "date" })}
-                {renderInput("passport_number", "Passport number")}
-                {renderSelect("passport_country_code", "Passport issuing country", COUNTRY_OPTIONS, "Select country…")}
-                {renderInput("passport_expiry", "Passport expiry", { type: "date" })}
-                {String(form.nationality_code).toUpperCase() !== "AE" && (
-                  <>
-                    {renderInput("visa_number", "Residency visa number")}
-                    {renderInput("visa_expiry", "Residency visa expiry", { type: "date" })}
-                  </>
-                )}
-              </div>
-            )}
-
-            {step === 7 && (
-              <div className="space-y-3">
-                {CHECKLIST.map((item) => {
-                  const uploaded = files.filter((f) => f.docTypeCode === item.code || f.requirementCode === item.code);
-                  return (
-                    <div key={item.code} className="space-y-2 rounded-lg border border-border p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+              {step === 2 && (
+                <div className="space-y-5">
+                  {/* Onshore vs Offshore choice cards */}
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-foreground">
+                      Onshore or offshore
+                      <span className="ms-0.5 text-rose-600 dark:text-rose-400" aria-hidden="true">*</span>
+                      <span className="sr-only"> (Required)</span>
+                    </p>
+                    <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Onshore or offshore">
+                      <button
+                        type="button"
+                        disabled={locked}
+                        role="radio"
+                        aria-checked={!isOffshore}
+                        onClick={() => setField("location_type", "ONSHORE")}
+                        className={`flex items-start gap-3 rounded-xl border p-4 text-start transition-all cursor-pointer ${
+                          !isOffshore
+                            ? "border-secondary bg-secondary/8 ring-1 ring-secondary/25 dark:border-primary dark:bg-primary/10"
+                            : "border-border/70 bg-card hover:bg-muted/30"
+                        }`}
+                      >
+                        <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${!isOffshore ? "bg-secondary text-white dark:bg-primary dark:text-secondary" : "bg-muted text-muted-foreground"}`}>
+                          <Building2 className="size-4.5" aria-hidden="true" />
+                        </span>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">{item.label}</p>
-                          <p className="text-xs text-muted-foreground">{item.note}</p>
+                          <p className="text-sm font-semibold text-foreground">Onshore</p>
+                          <p className="text-xs text-muted-foreground">Works in the UAE, has an Emirates ID</p>
                         </div>
-                        {uploaded.length > 0 && (
-                          <Badge tone="success">
-                            <Check className="size-3" />
-                            {uploaded.length} uploaded
-                          </Badge>
-                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={locked}
+                        role="radio"
+                        aria-checked={isOffshore}
+                        onClick={() => setField("location_type", "OFFSHORE")}
+                        className={`flex items-start gap-3 rounded-xl border p-4 text-start transition-all cursor-pointer ${
+                          isOffshore
+                            ? "border-secondary bg-secondary/8 ring-1 ring-secondary/25 dark:border-primary dark:bg-primary/10"
+                            : "border-border/70 bg-card hover:bg-muted/30"
+                        }`}
+                      >
+                        <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${isOffshore ? "bg-secondary text-white dark:bg-primary dark:text-secondary" : "bg-muted text-muted-foreground"}`}>
+                          <Globe2 className="size-4.5" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <p className="text-sm font-semibold text-foreground">Offshore</p>
+                          <p className="text-xs text-muted-foreground">Works outside the UAE</p>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {renderInput("deployment_date", "Date of joining", { type: "date", required: true })}
+                    {renderInput("contract_end_date", "Contract end date", { type: "date" })}
+                    {renderInput("business_unit_text", "Business unit", { required: true })}
+                    {renderInput("department_text", "Department", { required: true })}
+                    {renderInput("section_text", "Section")}
+                    {renderInput("job_title_vendor", "Position", { required: true })}
+                    {renderInput("supervisor_text", "Reporting line")}
+                    {renderInput("work_email", "Work email", { type: "email" })}
+                    {renderInput("work_mobile", "Work mobile")}
+                    {renderInput("work_phone", "Work phone")}
+                  </div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {renderInput("personal_email", "Personal email", { type: "email", required: true })}
+                  {renderInput("emergency_name", "Emergency contact name", { titleCase: true, required: true })}
+                  {renderSelect("emergency_relation", "Emergency contact relation", EMERGENCY_RELATION_OPTIONS, { required: true, placeholder: "Select relation…" })}
+                  {renderInput("emergency_mobile", "Emergency contact mobile", { required: true })}
+                  {renderSelect("education_level", "Highest qualification", EDUCATION_LEVEL_OPTIONS, { required: true, placeholder: "Select qualification…" })}
+                  {/(BACHELOR|MASTER|PHD|DOCTOR|DEGREE)/.test(String(form.education_level || "").toUpperCase()) &&
+                    renderInput("university_name", "University", { required: true })}
+                  {renderInput("education_completion_date", "Education completion date", { type: "date", required: true })}
+                </div>
+              )}
+
+              {step === 4 && (
+                <div className="space-y-5">
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-semibold text-foreground">Passport</h3>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      {renderInput("passport_number", "Passport number", { required: true })}
+                      {renderSelect("passport_country_code", "Issuing country", COUNTRY_OPTIONS, { placeholder: "Select country…" })}
+                      {renderInput("passport_expiry", "Passport expiry", { type: "date" })}
+                    </div>
+                    {renderDocSlot("PASSPORT", "Passport copy", "Clear colour copy of the photo page.")}
+                  </div>
+
+                  {!isOffshore ? (
+                    <div className="space-y-3 border-t border-border/50 pt-4">
+                      <h3 className="text-sm font-semibold text-foreground">Emirates ID</h3>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {renderInput("eid_number", "Emirates ID number", { required: true, placeholder: "784-YYYY-NNNNNNN-N" })}
+                        {renderInput("eid_expiry", "Emirates ID expiry", { type: "date" })}
                       </div>
-
-                      {item.code === "PERSONAL_INFO_FORM" && subId && (
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                          <a
-                            href={`/api/intake/vendor/submissions/${encodeURIComponent(subId)}/form.pdf`}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-secondary hover:bg-muted/50 dark:text-primary"
-                          >
-                            <Download className="size-3.5" />
-                            Download to sign (PDF)
-                          </a>
-                          <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
-                            <Checkbox
-                              disabled={locked}
-                              checked={Boolean(form.declaration_signed)}
-                              onCheckedChange={(v) => setField("declaration_signed", Boolean(v))}
-                            />
-                            Employee signed the form
-                          </label>
-                          {Boolean(form.declaration_signed) && (
-                            <Input
-                              type="date"
-                              disabled={locked}
-                              aria-label="Date signed"
-                              value={String(form.declaration_date || "")}
-                              onChange={(e) => setField("declaration_date", e.target.value)}
-                              className="h-9 w-40 text-xs"
-                            />
-                          )}
+                      {renderDocSlot("EMIRATES_ID", "Emirates ID (front and back)", "Upload both front and back sides.")}
+                      {!isUaeNat && (
+                        <div className="space-y-3 border-t border-border/50 pt-4">
+                          <h3 className="text-sm font-semibold text-foreground">Residence visa</h3>
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            {renderInput("visa_number", "Residence visa number", { required: true })}
+                            {renderInput("visa_expiry", "Residence visa expiry", { type: "date" })}
+                          </div>
+                          {renderDocSlot("RESIDENCY_VISA", "Residency visa copy", "Required for onshore non-UAE nationals.")}
                         </div>
-                      )}
-
-                      {!locked && (
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-muted/40">
-                          <FileUp className="size-3.5" />
-                          Upload file
-                          <input
-                            type="file"
-                            className="sr-only"
-                            accept=".pdf,image/png,image/jpeg"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) void uploadDoc(item.code, f);
-                            }}
-                          />
-                        </label>
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  ) : (
+                    <div className="space-y-3 border-t border-border/50 pt-4">
+                      <h3 className="text-sm font-semibold text-foreground">National ID</h3>
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        {renderInput("national_id_number", "National ID number", { required: true })}
+                        {renderSelect("national_id_country_code", "Issuing country", COUNTRY_OPTIONS, { placeholder: "Select country…" })}
+                        {renderInput("national_id_expiry", "Expiry date (if any)", { type: "date" })}
+                      </div>
+                      {renderDocSlot("NATIONAL_ID", "National ID copy", "Required for offshore staff.")}
+                      <div className="space-y-3 border-t border-border/50 pt-4">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          Emirates ID (optional for offshore)
+                        </h3>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          {renderInput("eid_number", "Emirates ID number")}
+                          {renderInput("eid_expiry", "Emirates ID expiry", { type: "date" })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {step === 8 && (
-              <div className="space-y-4">
-                {missingSummary.length > 0 ? (
-                  <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-                    <p className="font-medium text-amber-900 dark:text-amber-200">
-                      Still missing before you can submit:
-                    </p>
-                    <ul className="space-y-1 text-xs">
-                      {missingSummary.map((m) => (
-                        <li key={m.label}>
-                          <button
-                            type="button"
-                            onClick={() => void goToStep(m.step)}
-                            className="underline underline-offset-2 text-amber-900 dark:text-amber-200"
-                          >
-                            Step {m.step}: {m.label}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-900 dark:text-emerald-200">
-                    All key details look ready. Submit when you&rsquo;re done.
-                  </div>
-                )}
+              {step === 5 && (
+                <div className="space-y-3">
+                  {OTHER_DOCS_CHECKLIST.filter(
+                    (d) => d.rule === "ALWAYS" || (d.rule === "IF_MARRIED" && String(form.marital_status).toUpperCase() === "MARRIED"),
+                  ).map((item) => renderDocSlot(item.code, item.label, item.note))}
+                </div>
+              )}
 
-                {!locked && (
-                  <div className="flex flex-wrap gap-3">
-                    <Button type="button" className="min-h-11 text-secondary" disabled={busy} onClick={() => void submitEntry()}>
-                      <Send className="size-4" />
-                      Submit to DIEZ
-                    </Button>
-                    <Button type="button" variant="outline" className="min-h-11" asChild>
-                      <Link href={`/intake/${encodeURIComponent(token)}/employees`}>
-                        Save and finish later
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
+              {step === 6 && (
+                <div className="space-y-4">
+                  {missingSummary.length > 0 ? (
+                    <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+                      <p className="font-medium text-amber-900 dark:text-amber-200">
+                        Still missing before you can submit:
+                      </p>
+                      <ul className="space-y-1 text-xs">
+                        {missingSummary.map((m) => (
+                          <li key={m.field}>
+                            <button
+                              type="button"
+                              onClick={() => void goToStep(m.step)}
+                              className="text-amber-900 underline underline-offset-2 dark:text-amber-200 cursor-pointer"
+                            >
+                              Step {m.step}: {m.label}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-900 dark:text-emerald-200">
+                      All required details look ready. Submit when you&rsquo;re done.
+                    </div>
+                  )}
 
-            {/* Step navigation */}
+                  {!locked && (
+                    <div className="flex flex-wrap gap-3">
+                      <Button type="button" className="h-11 rounded-lg bg-emerald-600 font-semibold text-white hover:bg-emerald-700" disabled={busy} onClick={() => void submitEntry()}>
+                        <Send className="size-4" />
+                        Submit for review
+                      </Button>
+                      <Button type="button" variant="outline" className="h-11 rounded-lg" asChild>
+                        <Link href={`/intake/${encodeURIComponent(token)}/employees`}>
+                          Save and finish later
+                        </Link>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
             <div className="flex items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10 rounded-lg"
-                disabled={step === 1}
-                onClick={() => void goToStep(step - 1)}
-              >
+              <Button type="button" variant="outline" className="h-10 rounded-lg" disabled={step === 1} onClick={() => void goToStep(step - 1)}>
                 <ArrowLeft className="size-4" />
                 Back
               </Button>
-              {step < 8 && (
-                <Button
-                  type="button"
-                  className="h-10 rounded-lg bg-secondary font-semibold text-white hover:bg-secondary/90"
-                  onClick={() => void goToStep(step + 1)}
-                >
+              {step < 6 && (
+                <Button type="button" className="h-10 rounded-lg bg-secondary font-semibold text-white hover:bg-secondary/90" onClick={() => void goToStep(step + 1)}>
                   Next
                   <ArrowRight className="size-4" />
                 </Button>
@@ -984,7 +1004,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
             </div>
           </div>
 
-          {/* Sticky Live Employee Readiness Workbench Rail */}
+          {/* Sticky Live Readiness Rail */}
           <aside className="space-y-4 lg:sticky lg:top-6">
             <div className="space-y-4 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
               <div className="flex items-center gap-3">
@@ -1010,19 +1030,18 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
                       } transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none`}
                     />
                   </svg>
-                  <span className="absolute text-xs font-bold tabular-nums text-foreground">
-                    {readinessPct}%
-                  </span>
+                  <span className="absolute text-xs font-bold tabular-nums text-foreground">{readinessPct}%</span>
                 </div>
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-semibold font-display text-foreground truncate">
+                  <p className="truncate text-sm font-semibold font-display text-foreground">
                     <bdi>{fullNameDisplay}</bdi>
                   </p>
-                  <p className="text-xs text-muted-foreground font-mono truncate">
-                    {form.vendor_staff_no ? String(form.vendor_staff_no) : "No staff no. yet"}
+                  <p className="text-xs text-muted-foreground">
+                    {isOffshore ? "Offshore" : "Onshore"}
+                    {ageYears !== null && ageYears >= 0 ? ` · ${ageYears} yrs` : ""}
                   </p>
                   <p className="text-[11px] font-medium text-muted-foreground">
-                    {completedCheckpoints}/{totalCheckpoints} required checks
+                    {completedCheckpoints}/{totalCheckpoints} required fields
                   </p>
                 </div>
               </div>
@@ -1049,7 +1068,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
                 ) : (
                   <ul className="space-y-1">
                     {missingSummary.slice(0, 6).map((m) => (
-                      <li key={m.label}>
+                      <li key={m.field}>
                         <button
                           type="button"
                           onClick={() => void goToStep(m.step)}
@@ -1073,28 +1092,23 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
           <AlertDialogHeader>
             <AlertDialogTitle>Delete draft employee?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove{" "}
-              <strong className="text-foreground">{fullNameDisplay}</strong> and any uploaded files
-              attached to it. This cannot be undone.
+              This will permanently remove <strong className="text-foreground">{fullNameDisplay}</strong> and any uploaded files attached to it. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting} className="rounded-lg">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={deleting}
-              onClick={() => void deleteDraft()}
-              className="rounded-lg bg-rose-600 text-white hover:bg-rose-700"
-            >
+            <AlertDialogAction disabled={deleting} onClick={() => void deleteDraft()} className="rounded-lg bg-rose-600 text-white hover:bg-rose-700">
               {deleting ? "Deleting…" : "Delete draft"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
       <DocumentScanningModal
         open={isScanningDocs}
         files={[
           ...(startPassport ? [{ label: "Passport", name: startPassport.name }] : []),
-          ...(startEid ? [{ label: "Emirates ID", name: startEid.name }] : []),
+          ...(startSecondary ? [{ label: "ID", name: startSecondary.name }] : []),
         ]}
       />
     </VendorIntakeShell>

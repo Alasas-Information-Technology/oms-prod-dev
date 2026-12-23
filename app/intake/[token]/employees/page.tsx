@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { displayOrNotGiven } from "@/lib/intake/labels";
+import { displayOrNotGiven, formatPassportMask } from "@/lib/intake/labels";
 
 function ReadinessRing({ percent, size = 76, stroke = 7 }: { percent: number; size?: number; stroke?: number }) {
   const clamped = Math.min(100, Math.max(0, Math.round(percent)));
@@ -83,7 +83,9 @@ function ReadinessRing({ percent, size = 76, stroke = 7 }: { percent: number; si
 interface VendorSubmission {
   submission_id: string;
   full_name: string | null;
-  vendor_staff_no: string | null;
+  passportMasked?: string | null;
+  vendor_staff_no?: string | null;
+  location_type?: string | null;
   status: string;
   decision_note?: string | null;
   detailsPercent?: number;
@@ -578,7 +580,7 @@ export default function VendorIntakeHomePage() {
                           <bdi>{name}</bdi>
                         </Link>
                         <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                          <bdi>{displayOrNotGiven(s.vendor_staff_no)}</bdi>
+                          <bdi>{s.passportMasked ? formatPassportMask(s.passportMasked) : displayOrNotGiven(null)}</bdi>
                         </span>
                         <IntakeStatusBadge kind="entry" code={s.status} audience="vendor" isReady={s.isReady} />
                       </div>

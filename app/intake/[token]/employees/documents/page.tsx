@@ -66,10 +66,10 @@ export default function VendorZipUploadPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight font-display text-foreground">Upload documents (zip)</h1>
         <p className="text-sm text-muted-foreground">
-          Name each file <code className="rounded bg-muted px-1.5 py-0.5 text-xs">STAFFNO_TYPE.pdf</code> (or <code>.jpg</code> / <code>.png</code>), for example <strong>A1023_PASSPORT.pdf</strong>.
+          Name each file <code className="rounded bg-muted px-1.5 py-0.5 text-xs">PASSPORTNO_TYPE.pdf</code> (or <code>.jpg</code> / <code>.png</code>), for example <strong>P1234567_PASSPORT.pdf</strong>.
         </p>
         <div className="flex flex-wrap gap-1.5 pt-1">
-          {["PASSPORT", "EID", "VISA", "CONTRACT", "EDU", "MARRIAGE", "POLICE", "PIF", "PHOTO"].map((code) => (
+          {["PASSPORT", "EID", "NID", "VISA", "CONTRACT", "EDU", "MARRIAGE", "POLICE", "PIF", "PHOTO"].map((code) => (
             <span key={code} className="rounded-md border border-border/70 bg-card px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
               {code}
             </span>

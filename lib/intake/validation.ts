@@ -1,6 +1,6 @@
 /**
- * Client-side mirrors of oms-backend/src/modules/intake/intake.validation.ts
- * so vendors get immediate inline feedback before clicking Submit.
+ * Client-side mirrors of oms-backend/src/modules/intake/intake.validation.ts (23 Dec FB1 rules).
+ * Used for immediate inline feedback before clicking Submit.
  */
 
 export function isValidEmiratesId(value: string | null | undefined): boolean {
@@ -19,22 +19,13 @@ export function isValidEmiratesId(value: string | null | undefined): boolean {
   return sum % 10 === 0;
 }
 
-export function isValidUaeMobile(value: string | null | undefined): boolean {
-  if (!value) return false;
-  const digits = value.replace(/\D/g, "");
-  return (
-    /^9715\d{8}$/.test(digits) ||
-    /^05\d{8}$/.test(digits) ||
-    /^5\d{8}$/.test(digits)
-  );
-}
-
 export function isValidEmail(value: string | null | undefined): boolean {
   if (!value) return false;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
 export function calculateAgeYears(dobIso: string, now: Date = new Date()): number | null {
+  if (!dobIso) return null;
   const d = new Date(dobIso);
   if (Number.isNaN(d.getTime())) return null;
   let age = now.getUTCFullYear() - d.getUTCFullYear();
@@ -49,6 +40,9 @@ export interface VendorValidationResult {
   missing: Array<{ step: number; field: string; label: string }>;
 }
 
+/**
+ * Validates the 6-step vendor form against EMPLOYEE-INTAKE-21-DEC.md section 0b (I19–I24).
+ */
 export function validateVendorForm(
   form: Record<string, string | boolean>,
   now: Date = new Date(),
@@ -75,67 +69,30 @@ export function validateVendorForm(
   req(1, "nationality_code", "Nationality");
   req(1, "marital_status", "Marital status");
   req(1, "religion_code", "Religion");
-  req(1, "place_of_birth", "Place of birth");
-  req(1, "country_of_birth_code", "Country of birth");
-  req(1, "father_name", "Father's name");
-  req(1, "mother_name", "Mother's name");
+  if (str("religion_code").toUpperCase() === "OTHER") {
+    req(1, "religion_other", "Religion (please specify)");
+  }
 
+  let dobDate: Date | null = null;
   if (str("date_of_birth")) {
+    const d = new Date(str("date_of_birth"));
     const age = calculateAgeYears(str("date_of_birth"), now);
-    if (age === null) {
+    if (age === null || Number.isNaN(d.getTime())) {
       errors.date_of_birth = "Enter a valid date of birth.";
-    } else if (age < 18 || age > 70) {
-      errors.date_of_birth = "Age must be between 18 and 70.";
+    } else {
+      dobDate = d;
+      if (age < 18 || age > 70) {
+        errors.date_of_birth = "Age must be between 18 and 70.";
+      }
     }
   }
 
-  if (str("marital_status").toUpperCase() === "MARRIED") {
-    req(1, "marriage_date", "Marriage date");
-  }
-
-  // Step 2: Contact & Emergency
-  req(2, "mobile", "Mobile number");
-  req(2, "personal_email", "Personal email");
-  req(2, "emergency_name", "UAE emergency contact name");
-  req(2, "emergency_relation", "UAE emergency relation");
-  req(2, "emergency_mobile", "UAE emergency mobile");
-  req(2, "emergency_emirate", "UAE emergency emirate");
-  req(2, "home_emergency_name", "Home-country emergency name");
-  req(2, "home_emergency_relation", "Home-country emergency relation");
-  req(2, "home_emergency_mobile", "Home-country emergency mobile");
-
-  if (str("personal_email") && !isValidEmail(str("personal_email"))) {
-    errors.personal_email = "Enter a valid personal email address.";
-  }
-  if (str("work_email") && !isValidEmail(str("work_email"))) {
-    errors.work_email = "Enter a valid work email address.";
-  }
-  if (str("mobile") && !isValidUaeMobile(str("mobile"))) {
-    errors.mobile = "Enter a valid UAE mobile (e.g. 971501234567 or 0501234567).";
-  }
-  if (str("emergency_mobile") && !isValidUaeMobile(str("emergency_mobile"))) {
-    errors.emergency_mobile = "Enter a valid UAE mobile (e.g. 971501234567 or 0501234567).";
-  }
-
-  // Step 3: Relative in DIEZ
-  if (Boolean(form.has_relative_in_diez)) {
-    req(3, "relative_name", "Relative name");
-    req(3, "relative_relation", "Relative relation");
-  }
-
-  // Step 4: Education
-  req(4, "education_level", "Highest qualification");
-  if (/(BACHELOR|MASTER|PHD|DOCTOR|DEGREE)/.test(str("education_level").toUpperCase())) {
-    req(4, "university_name", "University name");
-    req(4, "country_of_education_code", "Country of education");
-  }
-
-  // Step 5: Work at DIEZ
-  req(5, "vendor_staff_no", "Vendor staff number");
-  req(5, "deployment_date", "Date of joining");
-  req(5, "business_unit_text", "Business unit");
-  req(5, "department_text", "Department");
-  req(5, "job_title_vendor", "Position");
+  // Step 2: Work at DIEZ
+  req(2, "location_type", "Onshore or offshore");
+  req(2, "deployment_date", "Date of joining");
+  req(2, "business_unit_text", "Business unit");
+  req(2, "department_text", "Department");
+  req(2, "job_title_vendor", "Position");
 
   if (str("deployment_date")) {
     const join = new Date(str("deployment_date"));
@@ -151,37 +108,68 @@ export function validateVendorForm(
       }
     }
   }
-
-  // Step 6: IDs
-  req(6, "eid_number", "Emirates ID number");
-  if (str("eid_number") && !isValidEmiratesId(str("eid_number"))) {
-    errors.eid_number = "Enter a valid 15-digit Emirates ID starting with 784.";
-  }
-  req(6, "eid_expiry", "Emirates ID expiry");
-  if (str("eid_expiry") && new Date(str("eid_expiry")).getTime() < now.getTime()) {
-    warnings.eid_expiry = "This Emirates ID appears to be expired.";
+  if (str("work_email") && !isValidEmail(str("work_email"))) {
+    errors.work_email = "Enter a valid work email address.";
   }
 
-  req(6, "passport_number", "Passport number");
-  req(6, "passport_country_code", "Passport issuing country");
-  req(6, "passport_expiry", "Passport expiry");
+  // Step 3: Contact and education
+  req(3, "personal_email", "Personal email");
+  if (str("personal_email") && !isValidEmail(str("personal_email"))) {
+    errors.personal_email = "Enter a valid personal email address.";
+  }
+  req(3, "emergency_name", "Emergency contact name");
+  req(3, "emergency_relation", "Emergency contact relation");
+  req(3, "emergency_mobile", "Emergency contact mobile");
+  req(3, "education_level", "Highest qualification");
+  if (/(BACHELOR|MASTER|PHD|DOCTOR|DEGREE)/.test(str("education_level").toUpperCase())) {
+    req(3, "university_name", "University name");
+  }
+  req(3, "education_completion_date", "Education completion date");
+  if (str("education_completion_date")) {
+    const edDate = new Date(str("education_completion_date"));
+    if (Number.isNaN(edDate.getTime())) {
+      errors.education_completion_date = "Enter a valid date.";
+    } else {
+      if (edDate.getTime() > now.getTime()) {
+        errors.education_completion_date = "Completion date cannot be in the future.";
+      }
+      if (dobDate) {
+        const minEd = new Date(Date.UTC(dobDate.getUTCFullYear() + 15, dobDate.getUTCMonth(), dobDate.getUTCDate()));
+        if (edDate.getTime() < minEd.getTime()) {
+          errors.education_completion_date = "Must be at least 15 years after date of birth.";
+        }
+      }
+    }
+  }
+
+  // Step 4: IDs
+  req(4, "passport_number", "Passport number");
   if (str("passport_expiry") && new Date(str("passport_expiry")).getTime() < now.getTime()) {
     warnings.passport_expiry = "This passport appears to be expired.";
   }
 
+  const isOffshore = str("location_type").toUpperCase() === "OFFSHORE";
   const isUae = ["AE", "ARE", "UAE"].includes(str("nationality_code").toUpperCase());
-  if (!isUae) {
-    req(6, "visa_number", "Residency visa number");
-    req(6, "visa_expiry", "Residency visa expiry");
-    if (str("visa_expiry") && new Date(str("visa_expiry")).getTime() < now.getTime()) {
-      warnings.visa_expiry = "This residency visa appears to be expired.";
-    }
-  }
 
-  // Step 7: Declaration
-  if (!form.declaration_signed || !str("declaration_date")) {
-    errors.declaration_signed = "Confirm the signed form and enter the date signed.";
-    missing.push({ step: 7, field: "declaration_signed", label: "Signed form confirmation & date" });
+  if (!isOffshore) {
+    req(4, "eid_number", "Emirates ID number");
+    if (str("eid_number") && !isValidEmiratesId(str("eid_number"))) {
+      errors.eid_number = "Enter a valid 15-digit Emirates ID starting with 784.";
+    }
+    if (str("eid_expiry") && new Date(str("eid_expiry")).getTime() < now.getTime()) {
+      warnings.eid_expiry = "This Emirates ID appears to be expired.";
+    }
+    if (!isUae) {
+      req(4, "visa_number", "Residency visa number");
+      if (str("visa_expiry") && new Date(str("visa_expiry")).getTime() < now.getTime()) {
+        warnings.visa_expiry = "This residency visa appears to be expired.";
+      }
+    }
+  } else {
+    req(4, "national_id_number", "National ID number");
+    if (str("national_id_expiry") && new Date(str("national_id_expiry")).getTime() < now.getTime()) {
+      warnings.national_id_expiry = "This national ID appears to be expired.";
+    }
   }
 
   return { errors, warnings, missing };

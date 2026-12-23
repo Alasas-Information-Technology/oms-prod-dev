@@ -88,13 +88,13 @@ export default function NewIntakeRoundPage() {
       <div className="space-y-2">
         <Breadcrumb
           items={[
-            { label: "Employee intake", href: "/app/workforce/intake" },
-            { label: "New round" },
+            { label: "Employee data collection", href: "/app/workforce/intake" },
+            { label: "New batch" },
           ]}
         />
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">New intake round</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">New batch</h1>
         <p className="text-sm text-muted-foreground">
-          Set the details, pick the vendors to invite, and check everything before creating the round.
+          Set the details, pick the vendors to invite, and check everything before creating the batch.
         </p>
       </div>
 
@@ -134,7 +134,7 @@ export default function NewIntakeRoundPage() {
       {step === 1 && (
         <section className="space-y-5 rounded-xl border border-border/70 bg-card p-5 shadow-xs sm:p-6">
           <div className="space-y-1.5">
-            <Label htmlFor="round-name">Round name</Label>
+            <Label htmlFor="round-name">Batch name</Label>
             <Input
               id="round-name"
               value={name}

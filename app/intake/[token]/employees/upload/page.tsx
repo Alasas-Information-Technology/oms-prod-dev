@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button";
 interface ExcelResult {
   totalRows: number;
   created: number;
+  updated?: number;
   skipped: number;
   failed: number;
+  notes?: string[];
   results: Array<{ rowNumber: number; status: string; message: string }>;
 }
 
@@ -146,10 +148,19 @@ export default function VendorExcelUploadPage() {
 
       {result && (
         <section className="space-y-4 rounded-xl border border-border/70 bg-card p-5 shadow-xs">
-          <div className="grid grid-cols-3 gap-3">
+          {(result.notes ?? []).length > 0 && (
+            <div role="status" className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-900 dark:text-sky-200">
+              {(result.notes ?? []).join(" ")}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3">
               <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">Added</p>
               <p className="mt-1 text-2xl font-bold font-display tabular-nums text-emerald-700 dark:text-emerald-200">{result.created}</p>
+            </div>
+            <div className="rounded-lg border border-sky-500/25 bg-sky-500/10 p-3">
+              <p className="text-xs font-medium text-sky-800 dark:text-sky-300">Updated</p>
+              <p className="mt-1 text-2xl font-bold font-display tabular-nums text-sky-700 dark:text-sky-200">{result.updated ?? 0}</p>
             </div>
             <div className="rounded-lg border border-border/70 bg-muted/30 p-3">
               <p className="text-xs font-medium text-muted-foreground">Skipped</p>
@@ -197,8 +208,8 @@ export default function VendorExcelUploadPage() {
                   <tr key={r.rowNumber} className="border-t border-border">
                     <td className="p-3">Row {r.rowNumber}</td>
                     <td className="p-3">
-                      <Badge tone={r.status === "CREATED" ? "success" : r.status === "SKIPPED" ? "neutral" : "danger"}>
-                        {r.status === "CREATED" ? "Added" : r.status === "SKIPPED" ? "Skipped" : "Not added"}
+                      <Badge tone={r.status === "CREATED" ? "success" : r.status === "UPDATED" ? "info" : r.status === "SKIPPED" ? "neutral" : "danger"}>
+                        {r.status === "CREATED" ? "Added" : r.status === "UPDATED" ? "Updated" : r.status === "SKIPPED" ? "Skipped" : "Not added"}
                       </Badge>
                     </td>
                     <td className="p-3 text-muted-foreground">{r.message}</td>

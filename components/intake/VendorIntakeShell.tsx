@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { HelpCircle, LogOut, WifiOff } from "lucide-react";
-import { formatIntakeDateDubai, formatRelativeDaysDubai } from "@/lib/intake/labels";
+import {
+  formatIntakeDateDubai,
+  formatRelativeDaysDubai,
+  getAppDisplayName,
+} from "@/lib/intake/labels";
 
 interface VendorIntakeShellProps {
   token: string;
@@ -44,6 +48,7 @@ export function VendorIntakeShell({
   };
 
   const rel = closesAt ? formatRelativeDaysDubai(closesAt) : "";
+  const appName = getAppDisplayName();
 
   return (
     <div className="min-h-screen bg-muted/20 dark:bg-background text-foreground">
@@ -57,11 +62,11 @@ export function VendorIntakeShell({
               <span className="inline-flex size-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-secondary">
                 D
               </span>
-              <span>Staff details for DIEZ</span>
+              <span>Staff details for {appName}</span>
             </Link>
             {(roundName || vendorName || closesAt) && (
               <p className="text-xs text-white/95">
-                {roundName ? <bdi>{roundName}</bdi> : null}
+                {roundName ? <>batch <bdi>{roundName}</bdi></> : null}
                 {vendorName ? <> · for <bdi>{vendorName}</bdi></> : null}
                 {closesAt ? (
                   <>

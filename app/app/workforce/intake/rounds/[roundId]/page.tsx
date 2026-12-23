@@ -428,7 +428,7 @@ export default function IntakeRoundDetailPage() {
       <div className="space-y-2">
         <Breadcrumb
           items={[
-            { label: "Employee intake", href: "/app/workforce/intake" },
+            { label: "Employee data collection", href: "/app/workforce/intake" },
             { label: round.name },
           ]}
         />
@@ -453,7 +453,7 @@ export default function IntakeRoundDetailPage() {
                 disabled={busyKey === "open"}
                 onClick={() => void openRound()}
               >
-                Open round
+                Open batch
               </Button>
             )}
             {round.status === "OPEN" && (
@@ -464,7 +464,7 @@ export default function IntakeRoundDetailPage() {
                 onClick={() => void sendAllUnsent()}
               >
                 <Send className="size-4" aria-hidden="true" />
-                Send links to all not sent{unsentCount > 0 ? ` (${unsentCount})` : ""}
+                Send links to all not sent in this batch{unsentCount > 0 ? ` (${unsentCount})` : ""}
               </Button>
             )}
             <DropdownMenu>
@@ -475,7 +475,7 @@ export default function IntakeRoundDetailPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={openEditPanel}>Edit round</DropdownMenuItem>
+                <DropdownMenuItem onClick={openEditPanel}>Edit batch</DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <a href={`/api/intake/rounds/${encodeURIComponent(round.roundId)}/export.xlsx`}>
                     <Download className="size-4" aria-hidden="true" />
@@ -485,7 +485,7 @@ export default function IntakeRoundDetailPage() {
                 {round.status !== "CLOSED" && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => void closeRound()}>Close round</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void closeRound()}>Close batch</DropdownMenuItem>
                   </>
                 )}
               </DropdownMenuContent>
@@ -761,7 +761,7 @@ export default function IntakeRoundDetailPage() {
                                       className="text-destructive focus:text-destructive"
                                       onClick={() => void removeVendor(v)}
                                     >
-                                      Remove from round
+                                      Remove from batch
                                     </DropdownMenuItem>
                                   </>
                                 )}
