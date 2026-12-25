@@ -16,6 +16,7 @@ export interface FestivalSlotProps {
   festival: ActiveFestival;
   motion: FestivalMotion;
   snowEnabled: boolean;
+  userId?: string;
   firstName: string;
   cardDismissed: boolean;
   onDismissCard: () => void;

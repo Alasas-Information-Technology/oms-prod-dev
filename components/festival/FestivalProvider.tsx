@@ -91,12 +91,22 @@ function getFirstName(user: ReturnType<typeof useAuth>["user"]): string {
 }
 
 const THEME_LOADERS: Record<string, () => Promise<{ default: FestivalThemeModule }>> = {
+  NEW_YEAR: () => import("./themes/new-year"),
   CHRISTMAS: () => import("./themes/christmas"),
 };
 
-// Fallback preview payload used only when an admin previews ?festival=CHRISTMAS
+// Fallback preview payload used only when an admin previews a festival
 // and the API returns no active festival for today's date.
 const PREVIEW_DEFAULTS: Record<string, ActiveFestival> = {
+  NEW_YEAR: {
+    code: "NEW_YEAR",
+    greeting: "Happy New Year",
+    motionAllowed: true,
+    endsOn: `${new Date().getFullYear() + 1}-01-03`,
+    primaryColor: null,
+    onPrimary: null,
+    primaryText: null,
+  },
   CHRISTMAS: {
     code: "CHRISTMAS",
     greeting: "Season's greetings",
@@ -114,26 +124,26 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
   const isVendorPage = pathname === "/vendor" || pathname?.startsWith("/vendor/");
   const isLoginPage = pathname === "/login";
 
-  const [reducedMotion, setReducedMotion] = React.useState(false);
-  const [mode, setModeState] = React.useState<FestivalMode>("on");
-  const [snowEnabled, setSnowEnabled] = React.useState(true);
-  const [festival, setFestival] = React.useState<ActiveFestival | null>(null);
-  const [themeModule, setThemeModule] = React.useState<FestivalThemeModule | null>(null);
+  const [reducedMotion, setReducedMotion] = React.useState(getSystemReducedMotion);
+  const [mode, setModeState] = React.useState<FestivalMode>(() => readStoredMode() ?? (reducedMotion ? "calm" : "on"));
+  const [snowEnabled, setSnowEnabled] = React.useState(readStoredSnow);
+  const [activeFestival, setActiveFestival] = React.useState<ActiveFestival | null>(null);
+  const festival = isVendorPage || FESTIVALS_OFF ? null : activeFestival;
+  const [loaded, setLoaded] = React.useState<{ code: string; theme: FestivalThemeModule } | null>(null);
+  const themeModule = loaded && loaded.code === festival?.code && mode !== "off" ? loaded.theme : null;
   const [cardDismissed, setCardDismissed] = React.useState(false);
+  const setFestival = React.useCallback((next: ActiveFestival | null) => {
+    setActiveFestival(next);
+    setCardDismissed(Boolean(next && isCardDismissed(next.code, new Date().getFullYear())));
+  }, []);
   const [burstTick, setBurstTick] = React.useState(0);
   const [burstOrigin, setBurstOrigin] = React.useState<{ x: number; y: number } | null>(null);
   const [flurryTick, setFlurryTick] = React.useState(0);
 
   const fetchedRef = React.useRef<string | null>(null);
 
-  // Initialize stored preferences + prefers-reduced-motion once on mount.
+  // Continue respecting system motion changes while this tab is open.
   React.useEffect(() => {
-    const prefersReduced = getSystemReducedMotion();
-    setReducedMotion(prefersReduced);
-    const storedMode = readStoredMode();
-    setModeState(storedMode ?? (prefersReduced ? "calm" : "on"));
-    setSnowEnabled(readStoredSnow());
-
     if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
       const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
       const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
@@ -147,8 +157,6 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
   // Fetch active festival once per surface load (never on vendor pages or when off).
   React.useEffect(() => {
     if (FESTIVALS_OFF || isVendorPage) {
-      setFestival(null);
-      setThemeModule(null);
       clearHtmlFestivalAttrs();
       return;
     }
@@ -196,40 +204,25 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       fetchedRef.current = null;
     };
-  }, [isVendorPage, isLoginPage, canManage]);
+  }, [isVendorPage, isLoginPage, canManage, setFestival]);
 
   // Dynamically import the active theme module only when active & mode !== "off".
   React.useEffect(() => {
-    if (FESTIVALS_OFF || isVendorPage || !festival || mode === "off") {
-      setThemeModule(null);
-      return;
-    }
+    if (!festival || mode === "off" || themeModule) return;
     const loader = THEME_LOADERS[festival.code];
-    if (!loader) {
-      setThemeModule(null);
-      return;
-    }
+    if (!loader) return;
     let cancelled = false;
     loader()
       .then((mod) => {
-        if (!cancelled) setThemeModule(mod.default);
+        if (!cancelled) setLoaded({ code: festival.code, theme: mod.default });
       })
       .catch(() => {
-        if (!cancelled) setThemeModule(null);
+        if (!cancelled) setLoaded(null);
       });
     return () => {
       cancelled = true;
     };
-  }, [festival, mode, isVendorPage]);
-
-  // Sync card dismiss status for active festival + current year.
-  React.useEffect(() => {
-    if (!festival) {
-      setCardDismissed(false);
-      return;
-    }
-    setCardDismissed(isCardDismissed(festival.code, new Date().getFullYear()));
-  }, [festival]);
+  }, [festival, mode, themeModule]);
 
   const effectiveMotion: FestivalMotion =
     !festival || mode === "calm" || !festival.motionAllowed || reducedMotion
@@ -282,7 +275,7 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
 
   // "snow" easter egg (ignored when typing in form fields).
   React.useEffect(() => {
-    if (FESTIVALS_OFF || isVendorPage || !festival || mode !== "on" || effectiveMotion !== "on") {
+    if (festival?.code !== "CHRISTMAS" || mode !== "on" || effectiveMotion !== "on") {
       return;
     }
     let buffer = "";
@@ -335,6 +328,7 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
       festival,
       motion: effectiveMotion,
       snowEnabled,
+      userId: user?.userId,
       firstName: getFirstName(user),
       cardDismissed,
       onDismissCard: handleDismissCard,

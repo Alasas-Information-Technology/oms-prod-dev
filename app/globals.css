@@ -1195,6 +1195,7 @@ html body {
   --fest-label-dark: #3A0F0F;
   --fest-label-white: #FFFFFF;
 }
+[data-festival="new_year"],
 [data-festival="christmas"] {
   --fest-red: #E24B4A;
   --fest-green: #3B6D11;
@@ -1204,6 +1205,7 @@ html body {
   --fest-hat-trim: #FFFFFF;
 }
 
+.dark[data-festival="new_year"],
 .dark[data-festival="christmas"] {
   --fest-red: #F09595;
   --fest-green: #97C459;
