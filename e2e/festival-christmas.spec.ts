@@ -32,9 +32,14 @@ async function loginAsAdmin(page: Page) {
   if (!username || !password) {
     throw new Error("E2E_ADMIN_USER and E2E_ADMIN_PASSWORD are required.");
   }
-  const resp = await page.request.post(`${WEB_BASE}/api/auth/login`, {
+  let resp = await page.request.post(`${WEB_BASE}/api/auth/login`, {
     data: { username, password },
   });
+  if (resp.status() === 409) {
+    resp = await page.request.post(`${WEB_BASE}/api/auth/login`, {
+      data: { username, password, confirmRevokeOldest: true },
+    });
+  }
   expect(resp.ok(), `Admin login failed (${resp.status()})`).toBeTruthy();
 }
 
@@ -67,20 +72,13 @@ test.describe("FT2 — Festival layer & Christmas theme (FT-T4, FT-T5, FT-T7)", 
     await loginPage.screenshot({ path: path.join(SHOT_DIR, "login-on.png") });
     await loginCtx.close();
 
-    // 2. Authenticated desktop context
+    // 2. Capture baseline focus ring with NO festival
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await loginAsAdmin(page);
-
-    // Capture baseline focus ring with NO festival first
     await mockFestival(page, { code: null });
-    await page.addInitScript(() => {
-      try {
-        window.localStorage.setItem("oms_festival_mode", "off");
-      } catch {}
-    });
-    await page.goto(`${WEB_BASE}/app`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(1000);
+    await page.goto(`${WEB_BASE}/app`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(600);
     const baseRing = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--ring").trim(),
     );
@@ -93,7 +91,7 @@ test.describe("FT2 — Festival layer & Christmas theme (FT-T4, FT-T5, FT-T7)", 
       window.localStorage.setItem("oms_festival_mode", "on");
       window.localStorage.setItem("oms_festival_snow", "on");
     });
-    await page.goto(`${WEB_BASE}/app`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${WEB_BASE}/app`, { waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("data-festival", "christmas");
     await expect(page.locator("html")).toHaveAttribute("data-festival-motion", "on");
     await expect(page.locator('[data-festival-decoration="christmas-lights"]')).toBeVisible();
@@ -104,29 +102,37 @@ test.describe("FT2 — Festival layer & Christmas theme (FT-T4, FT-T5, FT-T7)", 
     await page.screenshot({ path: path.join(SHOT_DIR, "home-light-on.png") });
 
     // Verify FT-10 computed colours + unchanged focus ring
-    const colors = await page.evaluate(() => {
+    await page.evaluate(() => {
       const btn = document.createElement("button");
+      btn.id = "__fest_probe_btn";
       btn.className = "bg-primary text-primary-foreground";
       btn.textContent = "Primary";
       document.body.appendChild(btn);
       const txt = document.createElement("span");
+      txt.id = "__fest_probe_txt";
       txt.className = "text-primary";
       txt.textContent = "Link";
       document.body.appendChild(txt);
-
+    });
+    await page.waitForTimeout(250);
+    const colors = await page.evaluate(() => {
+      const btn = document.getElementById("__fest_probe_btn")!;
+      const txt = document.getElementById("__fest_probe_txt")!;
+      const htmlStyle = getComputedStyle(document.documentElement);
       const btnStyle = getComputedStyle(btn);
       const txtStyle = getComputedStyle(txt);
-      const ring = getComputedStyle(document.documentElement).getPropertyValue("--ring").trim();
-
-      btn.remove();
-      txt.remove();
-      return {
+      const result = {
         fill: btnStyle.backgroundColor,
         label: btnStyle.color,
         textOnWhite: txtStyle.color,
-        ring,
+        ring: htmlStyle.getPropertyValue("--ring").trim(),
+        primaryVar: htmlStyle.getPropertyValue("--primary").trim(),
       };
+      btn.remove();
+      txt.remove();
+      return result;
     });
+    console.log("COLORS:", JSON.stringify(colors));
     expect(colors.fill).toBe("rgb(233, 94, 94)");
     expect(colors.label).toBe("rgb(58, 15, 15)");
     expect(colors.textOnWhite).toBe("rgb(163, 66, 66)");
@@ -156,7 +162,8 @@ test.describe("FT2 — Festival layer & Christmas theme (FT-T4, FT-T5, FT-T7)", 
     await page.screenshot({ path: path.join(SHOT_DIR, "form-on.png") });
 
     // Print preview (no decorations)
-    await page.goto(`${WEB_BASE}/app`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${WEB_BASE}/app`, { waitUntil: "load" });
+    await page.waitForTimeout(800);
     await expect(page.locator('[data-festival-decoration="christmas-lights"]')).toBeVisible();
     await page.emulateMedia({ media: "print" });
     const lightsDisplay = await page
@@ -200,8 +207,8 @@ test.describe("FT2 — Festival layer & Christmas theme (FT-T4, FT-T5, FT-T7)", 
     });
     await mockFestival(noFestPage, { code: null });
     await loginAsAdmin(noFestPage);
-    await noFestPage.goto(`${WEB_BASE}/app`, { waitUntil: "networkidle" });
-    await noFestPage.waitForTimeout(1000);
+    await noFestPage.goto(`${WEB_BASE}/app`, { waitUntil: "load" });
+    await noFestPage.waitForTimeout(2000);
     expect(requestedChunks.length).toBe(0);
     await noFestCtx.close();
 
@@ -210,8 +217,9 @@ test.describe("FT2 — Festival layer & Christmas theme (FT-T4, FT-T5, FT-T7)", 
     const page = await ctx.newPage();
     await mockFestival(page, CHRISTMAS_ACTIVE);
     await loginAsAdmin(page);
-    await page.goto(`${WEB_BASE}/app`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${WEB_BASE}/app`, { waitUntil: "load" });
     await expect(page.locator('[data-festival-decoration="christmas-snow"]')).toBeVisible();
+    await page.waitForTimeout(1000);
 
     const trace = await page.evaluate(async () => {
       let maxLongTask = 0;
@@ -257,16 +265,16 @@ test.describe("FT2 — Festival layer & Christmas theme (FT-T4, FT-T5, FT-T7)", 
     for (const route of routes) {
       await page.unroute("**/api/v1/public/festival/active**");
       await mockFestival(page, { code: null });
-      await page.goto(`${WEB_BASE}${route}`, { waitUntil: "domcontentloaded" });
-      await page.waitForTimeout(800);
+      await page.goto(`${WEB_BASE}${route}`, { waitUntil: "load" });
+      await page.waitForTimeout(1000);
       const offViolations = new Set(await getContrastViolations(page));
 
       await page.unroute("**/api/v1/public/festival/active**");
       await mockFestival(page, CHRISTMAS_ACTIVE);
       await page.evaluate(() => window.localStorage.setItem("oms_festival_mode", "on"));
-      await page.goto(`${WEB_BASE}${route}`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${WEB_BASE}${route}`, { waitUntil: "load" });
       await expect(page.locator("html")).toHaveAttribute("data-festival", "christmas");
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(1000);
       const onViolations = await getContrastViolations(page);
       const newOnes = onViolations.filter((v) => !offViolations.has(v));
       console.log(`AXE ${route}: off=${offViolations.size} on=${onViolations.length} new=${newOnes.length}`);

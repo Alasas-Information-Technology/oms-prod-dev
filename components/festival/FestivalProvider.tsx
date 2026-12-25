@@ -83,7 +83,10 @@ function getFirstName(user: ReturnType<typeof useAuth>["user"]): string {
   const full = user?.fullName?.trim();
   if (full) return full.split(/\s+/)[0];
   const uname = user?.username?.trim();
-  if (uname) return uname.charAt(0).toUpperCase() + uname.slice(1);
+  if (uname) {
+    const raw = uname.includes("@") ? uname.split("@")[0].split(/[._-]/)[0] : uname;
+    if (raw) return raw.charAt(0).toUpperCase() + raw.slice(1);
+  }
   return "there";
 }
 
@@ -191,6 +194,7 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       cancelled = true;
+      fetchedRef.current = null;
     };
   }, [isVendorPage, isLoginPage, canManage]);
 
