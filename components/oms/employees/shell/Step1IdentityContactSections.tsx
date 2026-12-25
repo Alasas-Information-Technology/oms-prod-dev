@@ -24,6 +24,7 @@ import type { useEmployeeFormState } from "@/lib/employees/form/use-employee-for
 import { getFieldValue } from "@/lib/employees/form/progress-engine";
 import { checkWorkEmail } from "@/lib/api/employees";
 import { cn } from "@/lib/utils";
+import { Icon } from "@iconify/react";
 
 const COUNTRY_LIST = [
   "United Arab Emirates",
@@ -162,18 +163,18 @@ function Step1FooterNav({
         {rightSlot
           ? rightSlot
           : nextLabel &&
-            onNext && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onNext}
-                className="h-9 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-foreground hover:bg-primary/20"
-              >
-                <span>Next: {nextLabel}</span>
-                <ArrowRight className="size-3.5" />
-              </Button>
-            )}
+          onNext && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onNext}
+              className="h-9 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-foreground hover:bg-primary/20"
+            >
+              <span>Next: {nextLabel}</span>
+              <ArrowRight className="size-3.5" />
+            </Button>
+          )}
       </div>
     </div>
   );
@@ -293,7 +294,9 @@ export function Step1IdentityContactSection({
     state.setEmployeeField(key, value);
 
   const namePart = (key: "firstName" | "middleName" | "lastName") =>
-    String(getFieldValue(fullState.data, key) || "");
+    extras.fields[key] !== undefined
+      ? extras.fields[key]
+      : String(getFieldValue(fullState.data, key) || "");
 
   const setNamePart = (
     key: "firstName" | "middleName" | "lastName",
@@ -307,7 +310,7 @@ export function Step1IdentityContactSection({
     };
     setEmp(
       "fullName",
-      [get("title"), nextParts.firstName, nextParts.middleName, nextParts.lastName]
+      [nextParts.firstName, nextParts.middleName, nextParts.lastName]
         .filter(Boolean)
         .join(" "),
     );
@@ -322,9 +325,12 @@ export function Step1IdentityContactSection({
     const firstName = namePart("firstName");
     const middleName = namePart("middleName");
     const lastName = namePart("lastName");
-    const previewName = [get("title"), firstName, middleName, lastName]
-      .filter(Boolean)
-      .join(" ");
+    const hasEnteredName = Boolean(
+      firstName.trim() || middleName.trim() || lastName.trim(),
+    );
+    const previewName = hasEnteredName
+      ? [get("title"), firstName, middleName, lastName].filter(Boolean).join(" ")
+      : "";
     const remainingCount = ["employeeId", "firstName", "lastName"].filter(
       (key) => missing.some((item) => item.fieldKey === key),
     ).length;
@@ -390,11 +396,8 @@ export function Step1IdentityContactSection({
             value={get("title")}
             options={["Mr", "Mrs", "Ms", "Dr"]}
             onChange={(value) => {
-              set("title", value);
-              setEmp(
-                "fullName",
-                [value, firstName, middleName, lastName].filter(Boolean).join(" "),
-              );
+              const nextTitle = get("title") === value ? "" : value;
+              set("title", nextTitle);
             }}
             disabled={readOnly}
             columnsClass="grid-cols-4"
@@ -1620,53 +1623,88 @@ function Step1LanguagesSection({
         </div>
       ) : entries.length > 0 ? (
         <ul className="space-y-2">
-          {entries.map((row) => (
-            <li
-              key={row.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
-            >
-              <div>
-                <p className="font-semibold text-foreground">{row.language}</p>
-                <p className="mt-0.5 text-muted-foreground">
-                  Read: {row.read || "No"} · Write: {row.write || "No"} · Speak:{" "}
-                  {row.speak || "No"}
-                </p>
-              </div>
-              {!readOnly && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label={`Edit ${row.language}`}
-                    onClick={() =>
-                      setDraft({
-                        id: row.id,
-                        language: row.language || "",
-                        read: row.read || "Yes",
-                        write: row.write || "Yes",
-                        speak: row.speak || "Yes",
-                      })
-                    }
-                    className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${row.language}`}
-                    onClick={() =>
-                      state.setList(
-                        "languages",
-                        entries.filter((item) => item.id !== row.id),
-                      )
-                    }
-                    className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
+          {entries.map((row) => {
+            const detailItems = [
+              {
+                key: "read",
+                label: "Read",
+                icon: "icon-park-twotone:read-book",
+                value: row.read || "No",
+              },
+              {
+                key: "write",
+                label: "Write",
+                icon: "icon-park-twotone:edit",
+                value: row.write || "No",
+              },
+              {
+                key: "speak",
+                label: "Speak",
+                icon: "icon-park-twotone:people-speak",
+                value: row.speak || "No",
+              },
+            ];
+
+            return (
+              <li
+                key={row.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <p className="font-semibold text-foreground">{row.language}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {detailItems.map((item) => (
+                      <div
+                        key={item.key}
+                        className="flex items-center gap-2 rounded-sm border-[0.5px] border-accent bg-accent/10 px-2 py-1"
+                      >
+                        <div className="flex items-center gap-1 text-sm">
+                          <Icon icon={item.icon} className="text-lg text-accent" />
+                          {item.label}:
+                        </div>
+                        <span className="text-sm font-semibold text-secondary dark:text-foreground">
+                          {item.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              )}
-            </li>
-          ))}
+                {!readOnly && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${row.language}`}
+                      onClick={() =>
+                        setDraft({
+                          id: row.id,
+                          language: row.language || "",
+                          read: row.read || "Yes",
+                          write: row.write || "Yes",
+                          speak: row.speak || "Yes",
+                        })
+                      }
+                      className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${row.language}`}
+                      onClick={() =>
+                        state.setList(
+                          "languages",
+                          entries.filter((item) => item.id !== row.id),
+                        )
+                      }
+                      className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
 

@@ -63,14 +63,21 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(empIdInput.value).toMatch(/^EMP-\d{4}-\d{4}$/);
 
     fireEvent.click(screen.getByRole("radio", { name: "Mr" }));
+    expect((screen.getByTestId("field-firstName") as HTMLInputElement).value).toBe("");
+    expect((screen.getByTestId("field-lastName") as HTMLInputElement).value).toBe("");
+
     fireEvent.change(screen.getByTestId("field-firstName"), {
-      target: { value: "Aarav" },
+      target: { value: "Aarav Nair" },
     });
+    expect((screen.getByTestId("field-firstName") as HTMLInputElement).value).toBe("Aarav Nair");
+    expect((screen.getByTestId("field-lastName") as HTMLInputElement).value).toBe("");
+
     fireEvent.change(screen.getByTestId("field-lastName"), {
       target: { value: "Menon" },
     });
 
-    expect(screen.getAllByText("Mr Aarav Menon")).toHaveLength(2);
+    expect(screen.getByText("Mr Aarav Nair Menon")).toBeInTheDocument();
+    expect(screen.getByText("Aarav Nair Menon")).toBeInTheDocument();
 
     // Navigate through all 5 tabs of Step 1
     fireEvent.click(screen.getByRole("button", { name: /Next: Personal details/i }));
