@@ -3,7 +3,9 @@ import { PortalAccessPanel } from "../portal/PortalAccessPanel";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, AlertCircle, Clock } from "lucide-react";
+import { Check, CheckCircle2, AlertCircle, Clock } from "lucide-react";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { cn } from "@/lib/utils";
 import { FORM_STEPS, STEP_BY_ID } from "@/lib/employees/form/steps";
 import { useEmployeeFormState } from "@/lib/employees/form/use-employee-form-state";
 import {
@@ -23,16 +25,13 @@ import type {
   SectionState,
 } from "@/lib/employees/form/types";
 
-import { ShellHeader } from "./ShellHeader";
 import { VerticalRail } from "./VerticalRail";
-import { SummaryPanel } from "./SummaryPanel";
 import { StickyFooter } from "./StickyFooter";
 import {
   getEmployeeLookups,
   type EmployeeLookups,
 } from "@/lib/api/employees";
 import {
-  TabletSummaryBar,
   MobileRailControl,
   MobileSummarySheet,
 } from "./ResponsiveControls";
@@ -172,6 +171,29 @@ export function EmployeeFormShell({
     return STEP_BY_ID.get(state.ui.activeStep + 1) || null;
   }, [state.ui.activeStep]);
 
+  const visibleSections = useMemo(() => {
+    return activeStepDef.sections.filter((sec) => sec.id !== "sponsorship");
+  }, [activeStepDef]);
+
+  const activeSectionDef = useMemo(() => {
+    return (
+      visibleSections.find((sec) => sec.id === state.ui.activeSection) ||
+      visibleSections[0]
+    );
+  }, [visibleSections, state.ui.activeSection]);
+
+  const activeSectionIndex = useMemo(() => {
+    if (!activeSectionDef) return 0;
+    const idx = visibleSections.findIndex((sec) => sec.id === activeSectionDef.id);
+    return idx >= 0 ? idx : 0;
+  }, [visibleSections, activeSectionDef]);
+
+  const stepMissing = useMemo(() => {
+    return requiredProgress.missingList.filter(
+      (item) => item.stepId === activeStepDef.id,
+    );
+  }, [requiredProgress.missingList, activeStepDef.id]);
+
   const isCurrentStepSatisfiedOrOptional = useMemo(() => {
     const curProg = stepProgress[state.ui.activeStep];
     return !curProg?.hasBlocker;
@@ -222,55 +244,62 @@ export function EmployeeFormShell({
   // Navigation & Focus Management
   // --------------------------------------------------------------------------
   const handleSelectStep = useCallback(
-    (stepId: number) => {
-      if (stepId === state.ui.activeStep) return;
-      setActiveStep(stepId);
-
-      // Save draft upon changing step
-      handleSaveDraft();
-
-      // Announce step change to screen readers
+    (stepId: number, sectionId?: string) => {
       const targetStep = STEP_BY_ID.get(stepId);
-      if (targetStep) {
-        const prog = stepProgress[stepId];
-        setLiveAnnouncement(
-          `Navigated to Step ${stepId} of 6: ${targetStep.title}. ${prog?.completedSections || 0} of ${targetStep.sections.length} sections done.`
-        );
+      const nextSection =
+        sectionId || targetStep?.sections.find((sec) => sec.id !== "sponsorship")?.id;
+
+      if (stepId !== state.ui.activeStep) {
+        setActiveStep(stepId);
+        handleSaveDraft();
+
+        if (targetStep) {
+          const prog = stepProgress[stepId];
+          setLiveAnnouncement(
+            `Navigated to Step ${stepId} of ${FORM_STEPS.length}: ${targetStep.title}. ${prog?.completedSections || 0} of ${targetStep.sections.length} sections done.`
+          );
+        }
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => {
+          activeStepHeadingRef.current?.focus();
+        }, 100);
       }
 
-      // Smooth scroll to top of content area and shift focus to step heading
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      setTimeout(() => {
-        activeStepHeadingRef.current?.focus();
-      }, 100);
+      if (nextSection) {
+        setActiveSection(nextSection);
+      }
     },
-    [setActiveStep, handleSaveDraft, state.ui.activeStep, stepProgress]
+    [setActiveStep, setActiveSection, handleSaveDraft, state.ui.activeStep, stepProgress]
   );
 
   const handleSelectSection = useCallback(
     (sectionId: string) => {
       setActiveSection(sectionId);
-      const el = document.getElementById(`sec-${sectionId}`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-        el.focus();
-      }
+      setTimeout(() => {
+        const el = document.getElementById(`sec-${sectionId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }, 50);
     },
     [setActiveSection]
   );
 
   const handleJumpToField = useCallback(
     (stepId: number, sectionId: string, fieldKey: string) => {
-      handleSelectStep(stepId);
+      handleSelectStep(stepId, sectionId);
       setTimeout(() => {
-        handleSelectSection(sectionId);
-        // Announce focus
+        const fieldEl =
+          document.getElementById(`field-${fieldKey}`) ||
+          document.getElementById(`sec-${sectionId}`);
+        fieldEl?.focus();
         setLiveAnnouncement(
           `Jumped to missing field ${fieldKey} in ${sectionId}.`
         );
-      }, 200);
+      }, 150);
     },
-    [handleSelectStep, handleSelectSection]
+    [handleSelectStep]
   );
 
   const handleBack = useCallback(() => {
@@ -378,33 +407,49 @@ export function EmployeeFormShell({
     savingEmployee,
   ]);
 
+  const pageTitle =
+    mode === "create"
+      ? "New Employee"
+      : mode === "edit"
+        ? `Edit ${state.data.employee.fullName || state.data.employee.employeeId || "Employee"}`
+        : state.data.employee.fullName || state.data.employee.employeeId || "Employee";
+
+  const breadcrumbCrumbs = useMemo(
+    () => [
+      { label: "Employees", href: "/app/employees" },
+      { label: pageTitle, isCurrent: true },
+    ],
+    [pageTitle],
+  );
+
+  const activeProgress = stepProgress[activeStepDef.id] || {
+    stepId: activeStepDef.id,
+    status: "not_started",
+    percent: 0,
+    completedSections: 0,
+    totalSections: activeStepDef.sections.length,
+    missingRequiredCount: 0,
+    hasBlocker: false,
+  };
+
 return (
-  <div className="min-h-screen bg-[#fafaf8] text-[#1a1f3d] flex flex-col font-sans">
+  <div className="min-h-full bg-background text-foreground flex flex-col font-sans">
+    <PageBarBreadcrumbs crumbs={breadcrumbCrumbs} />
+
     {/* Accessible live polite region */}
     <div aria-live="polite" aria-atomic="true" className="sr-only">
       {liveAnnouncement}
     </div>
 
-    {/* 1. Page Header */}
-    <ShellHeader
-      mode={mode}
-      employeeName={state.data.employee.fullName}
-      employeeNumber={state.data.employee.employeeId}
-      draftStatus={draftStatus}
-      lastSavedTime={lastSavedTime}
-      onSaveDraft={handleSaveDraft}
-      onDiscard={handleDiscardDraft}
-    />
-
-    {/* 2. Resume Draft Notification Banner (if saved draft exists) */}
+    {/* 1. Resume Draft Notification Banner (if saved draft exists) */}
     {pendingDraftToResume && (
       <div
         role="alert"
-        className="border-b border-blue-200 bg-blue-50 px-4 py-3 sm:px-6 animate-in fade-in"
+        className="border-b border-primary/30 bg-primary/10 px-4 py-3 sm:px-6 animate-in fade-in"
       >
-        <div className="mx-auto flex max-w-[1600px] flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 text-blue-900">
-            <Clock className="h-4 w-4 text-blue-600 shrink-0" />
+        <div className="mx-auto flex max-w-[1440px] flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-foreground">
+            <Clock className="h-4 w-4 text-primary shrink-0" />
             <span>
               Found an existing draft for{" "}
               <strong className="font-bold">
@@ -417,14 +462,14 @@ return (
             <button
               type="button"
               onClick={() => setPendingDraftToResume(null)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold text-foreground hover:bg-muted transition-colors"
             >
               Start New
             </button>
             <button
               type="button"
               onClick={() => handleResumeDraft(pendingDraftToResume)}
-              className="px-3 py-1.5 rounded-lg bg-blue-700 font-semibold text-white hover:bg-blue-800 transition-colors shadow-2xs"
+              className="px-3 py-1.5 rounded-lg bg-secondary font-semibold text-white hover:bg-secondary-dark transition-colors shadow-2xs"
             >
               Resume Draft
             </button>
@@ -436,7 +481,7 @@ return (
     {lookupError && (
       <p
         role="alert"
-        className="mx-auto max-w-[1600px] rounded-lg bg-amber-50 px-6 py-3 text-sm text-amber-800"
+        className="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8 text-sm text-amber-700 dark:text-amber-300"
       >
         Cannot load master data: {lookupError}
       </p>
@@ -445,7 +490,7 @@ return (
     {saveError && (
       <p
         role="alert"
-        className="mx-auto max-w-[1600px] rounded-lg bg-red-50 px-6 py-3 text-sm text-red-700"
+        className="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8 text-sm text-rose-600 dark:text-rose-400"
       >
         {saveError}
       </p>
@@ -454,27 +499,18 @@ return (
     {savingEmployee && (
       <p
         role="status"
-        className="mx-auto max-w-[1600px] px-6 py-2 text-sm text-slate-600"
+        className="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8 text-sm text-muted-foreground"
       >
         Creating employee in OMS...
       </p>
     )}
 
-    {/* 3. Responsive Controls */}
-    {/* Tablet horizontal bar (1024px - 1279px) */}
-    <TabletSummaryBar
-      data={state.data}
-      requiredProgress={requiredProgress}
-      completenessResult={completenessResult}
-      onOpenBlockersSheet={() => setIsSummarySheetOpen(true)}
-    />
-
-    {/* Mobile rail control (< 1024px & 390px) */}
+    {/* 2. Mobile rail control (< 1024px) */}
     <MobileRailControl
       steps={FORM_STEPS}
       activeStep={state.ui.activeStep}
       activeStepDef={activeStepDef}
-      activeProgress={stepProgress[state.ui.activeStep]}
+      activeProgress={activeProgress}
       requiredProgress={requiredProgress}
       onSelectStep={handleSelectStep}
       onSelectSection={handleSelectSection}
@@ -483,10 +519,10 @@ return (
       onOpenSummarySheet={() => setIsSummarySheetOpen(true)}
     />
 
-    {/* 4. Main Body Layout Container */}
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-6 lg:px-8 py-6">
-      <div className="flex items-start gap-8">
-        {/* Left: Vertical Rail (Desktop >= 1024px) */}
+    {/* 3. Main Two-Column Onboarding Workspace */}
+    <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+      <div className="flex items-start gap-6">
+        {/* Left: Vertical Onboarding Rail + Employee Readiness (Desktop >= 1024px) */}
         <div className="hidden lg:block shrink-0">
           <VerticalRail
             steps={FORM_STEPS}
@@ -495,57 +531,139 @@ return (
             onSelectSection={handleSelectSection}
             stepProgress={stepProgress}
             sectionStates={sectionStates}
-            activeSectionId={state.ui.activeSection}
+            activeSectionId={activeSectionDef?.id}
+            employeeName={state.data.employee.fullName}
+            employeeNumber={state.data.employee.employeeId}
+            completedRequired={requiredProgress.completedRequired}
+            totalRequired={requiredProgress.totalRequired}
+            requiredPercent={requiredProgress.percentage}
           />
         </div>
 
-        {/* Middle: Content Workspace (Max 860px) */}
-        <div className="flex-1 min-w-0 max-w-[860px] space-y-6">
-          {/* Step Header Title Area */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs relative overflow-hidden">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                    STEP {activeStepDef.id} OF {FORM_STEPS.length}
+        {/* Right: Active Step Card */}
+        <div className="flex-1 min-w-0 rounded-2xl border border-border bg-card shadow-2xs overflow-hidden">
+          {/* Card Header */}
+          <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-sm font-bold text-white shadow-2xs">
+                {activeStepDef.id}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span>
+                    Step {activeStepDef.id} of {FORM_STEPS.length}
                   </span>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-xs font-medium text-slate-500">
-                    {stepProgress[activeStepDef.id]?.completedSections || 0} of{" "}
-                    {activeStepDef.sections.length} done
+                  <span aria-hidden="true">·</span>
+                  <span className="normal-case font-medium">
+                    Section {activeSectionIndex + 1} of {visibleSections.length}
                   </span>
                 </div>
-
                 <h2
                   ref={activeStepHeadingRef}
                   tabIndex={-1}
                   data-testid={`step-${activeStepDef.id}-heading`}
-                  className="text-xl sm:text-2xl font-bold text-[#252d55] mt-1 focus:outline-none"
+                  className="mt-0.5 truncate text-lg sm:text-xl font-bold text-foreground focus:outline-none"
                 >
                   {activeStepDef.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  {activeStepDef.description}
-                </p>
               </div>
+            </div>
 
-              {/* Step Progress Pill */}
-              <div className="shrink-0 flex items-center gap-2">
-                <div className="text-right hidden sm:block">
-                  <div className="text-xs font-bold text-[#252d55] font-mono">
-                    {stepProgress[activeStepDef.id]?.percent || 0}%
-                  </div>
-                  <div className="text-[11px] text-slate-400">Step progress</div>
-                </div>
-                <div className="h-10 w-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center font-bold text-blue-700 text-xs font-mono">
-                  {stepProgress[activeStepDef.id]?.percent || 0}%
-                </div>
-              </div>
+            <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-border bg-muted/30 px-3 py-1.5 text-xs font-medium text-muted-foreground sm:self-center">
+              <span className="tabular-nums">
+                {activeProgress.completedSections} / {activeProgress.totalSections} completed
+              </span>
+              <span className="rounded-md bg-muted px-2 py-0.5 font-semibold tabular-nums text-foreground">
+                {activeProgress.percent}%
+              </span>
             </div>
           </div>
 
-          {/* Step Section Content */}
-          <div className="space-y-4">
+          {/* Required Details Remaining Strip */}
+          {stepMissing.length > 0 && (
+            <div
+              data-testid="step-required-strip"
+              className="border-b border-border bg-muted/20 px-5 py-3 sm:px-6 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <span className="size-2 rounded-full bg-amber-500" aria-hidden="true" />
+                  Required details
+                </span>
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+                  {stepMissing.length} remaining
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {stepMissing.map((item) => (
+                  <button
+                    key={`${item.sectionId}-${item.fieldKey}`}
+                    type="button"
+                    onClick={() =>
+                      handleJumpToField(item.stepId, item.sectionId, item.fieldKey)
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-amber-400 hover:bg-amber-100/80 dark:border-amber-800/60 dark:bg-amber-950/30 dark:hover:bg-amber-950/50"
+                  >
+                    <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Horizontal Numbered Section Tabs */}
+          <div
+            role="tablist"
+            aria-label={`${activeStepDef.title} sections`}
+            className="flex items-center gap-1 overflow-x-auto border-b border-border px-5 pt-1 sm:px-6"
+          >
+            {visibleSections.map((section, idx) => {
+              const isTabActive = activeSectionDef?.id === section.id;
+              const secState = sectionStates[section.id] || "not_started";
+              const isTabDone =
+                secState === "complete" || secState === "not_applicable";
+
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isTabActive}
+                  aria-controls={`sec-${section.id}`}
+                  onClick={() => handleSelectSection(section.id)}
+                  className={cn(
+                    "relative inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    isTabActive
+                      ? "border-primary font-semibold text-foreground"
+                      : "border-transparent font-medium text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex size-5 items-center justify-center rounded-full text-[11px] font-bold transition-colors",
+                      isTabActive
+                        ? "bg-primary text-white"
+                        : isTabDone
+                          ? "bg-emerald-600 text-white"
+                          : "border border-border bg-card text-muted-foreground",
+                    )}
+                  >
+                    {isTabDone && !isTabActive ? (
+                      <Check className="size-3 stroke-[2.5]" />
+                    ) : (
+                      idx + 1
+                    )}
+                  </span>
+                  <span>{section.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Section Content */}
+          <div className="p-5 sm:p-6 space-y-4">
             {duplicateWarning && (
               <div
                 data-testid="duplicate-person-warning"
@@ -571,7 +689,16 @@ return (
                 </div>
               </div>
             )}
-            {createError && <div data-testid="duplicate-employee-error" role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900">{createError}</div>}
+            {createError && (
+              <div
+                data-testid="duplicate-employee-error"
+                role="alert"
+                className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+              >
+                {createError}
+              </div>
+            )}
+
             <EmployeeStepContent
               state={formState}
               sectionStates={sectionStates}
@@ -579,16 +706,6 @@ return (
               mode={mode}
             />
           </div>
-        </div>
-
-        {/* Right: Summary Panel (Desktop >= 1280px) */}
-        <div className="hidden xl:block shrink-0">
-          <SummaryPanel
-            data={state.data}
-            requiredProgress={requiredProgress}
-            completenessResult={completenessResult}
-            onJumpToField={handleJumpToField}
-          />
         </div>
       </div>
     </main>

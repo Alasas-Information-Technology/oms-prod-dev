@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Step1IdentityContactSection } from "./Step1IdentityContactSections";
 import type { FormSectionDef, FormSectionDef as SectionDef, SectionState, RequiredFieldMissing } from "@/lib/employees/form/types";
 import { FORM_STEPS } from "@/lib/employees/form/steps";
 import { EmployeeDocumentsSection } from "@/components/oms/employees/documents";
@@ -638,7 +639,40 @@ function SectionFields({ section, state, missing, mode }: { section: FormSection
 
 export function EmployeeStepContent({ state, sectionStates, requiredMissing, mode = "create" }: { state: any; sectionStates: Record<string, SectionState>; requiredMissing: Missing[]; mode?: "create" | "edit" | "view" }) {
   const fullState = state?.state || state;
-  const ui = fullState?.ui || { activeStep: 1, noneFlags: {}, lockedSections: {}, attemptedCreate: false };
+  const ui = fullState?.ui || { activeStep: 1, activeSection: "identity", noneFlags: {}, lockedSections: {}, attemptedCreate: false };
   const step = FORM_STEPS.find(item => item.id === ui.activeStep) || FORM_STEPS[0];
-  return <div className="mx-auto w-full max-w-[860px] space-y-4">{step.sections.filter(section => section.id !== "sponsorship").map(section => <Card key={section.id} section={section} status={sectionStates[section.id] || "not_started"} locked={!!ui.lockedSections?.[section.id]}><SectionFields section={section} state={state} missing={requiredMissing.filter(item => item.sectionId === section.id)} mode={mode} /></Card>)}</div>;
+  const visibleSections = step.sections.filter(section => section.id !== "sponsorship");
+  const activeSection = visibleSections.find(section => section.id === ui.activeSection) || visibleSections[0];
+
+  if (step.id === 1 && activeSection) {
+    return (
+      <Step1IdentityContactSection
+        sectionId={activeSection.id as "identity" | "personal" | "contact" | "languages" | "additional"}
+        state={state}
+        missing={requiredMissing.filter(item => item.sectionId === activeSection.id)}
+        mode={mode}
+        onNavigateSection={(nextId) => state.setActiveSection(nextId)}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {activeSection && (
+        <Card
+          key={activeSection.id}
+          section={activeSection}
+          status={sectionStates[activeSection.id] || "not_started"}
+          locked={!!ui.lockedSections?.[activeSection.id]}
+        >
+          <SectionFields
+            section={activeSection}
+            state={state}
+            missing={requiredMissing.filter(item => item.sectionId === activeSection.id)}
+            mode={mode}
+          />
+        </Card>
+      )}
+    </div>
+  );
 }

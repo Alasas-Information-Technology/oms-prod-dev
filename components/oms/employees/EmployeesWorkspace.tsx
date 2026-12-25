@@ -619,7 +619,7 @@ function EmployeePagination({
   const pageItems = getPaginationItems(currentPage, totalPages);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between bg-redr-600">
       <p className="text-xs font-medium tabular-nums text-muted-foreground">
         Showing {start}–{end} of {total} outsourced personnel
       </p>

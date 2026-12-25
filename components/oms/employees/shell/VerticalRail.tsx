@@ -1,12 +1,23 @@
 "use client";
 
-import { Check, AlertTriangle, CheckCircle2, MinusCircle, CircleDot, CircleDashed, Lock, Circle } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Circle,
+  CircleDashed,
+  CircleDot,
+  Lock,
+  MinusCircle,
+} from "lucide-react";
 import type {
   FormStepDef,
   FormSectionDef,
   StepProgressResult,
   SectionState,
 } from "@/lib/employees/form/types";
+import { cn } from "@/lib/utils";
 
 export interface VerticalRailProps {
   steps: FormStepDef[];
@@ -16,6 +27,11 @@ export interface VerticalRailProps {
   stepProgress: Record<number, StepProgressResult>;
   sectionStates: Record<string, SectionState>;
   activeSectionId?: string;
+  employeeName?: string;
+  employeeNumber?: string;
+  completedRequired?: number;
+  totalRequired?: number;
+  requiredPercent?: number;
   className?: string;
 }
 
@@ -27,90 +43,31 @@ export function SectionStateIcon({ state }: { state: SectionState }) {
     case "complete":
       return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-label="Complete" />;
     case "not_applicable":
-      return <MinusCircle className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-label="Not applicable" />;
+      return <MinusCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-label="Not applicable" />;
     case "needs_attention":
       return <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-label="Needs attention" />;
     case "in_progress":
-      return <CircleDot className="h-3.5 w-3.5 text-blue-600 shrink-0" aria-label="In progress" />;
+      return <CircleDot className="h-3.5 w-3.5 text-primary shrink-0" aria-label="In progress" />;
     case "optional":
-      return <CircleDashed className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-label="Optional" />;
+      return <CircleDashed className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-label="Optional" />;
     case "locked":
-      return <Lock className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-label="Locked" />;
+      return <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-label="Locked" />;
     case "not_started":
     default:
-      return <Circle className="h-3.5 w-3.5 text-slate-300 shrink-0" aria-label="Not started" />;
+      return <Circle className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" aria-label="Not started" />;
   }
 }
 
-/**
- * SVG Circular progress ring with step number, checkmark, or warning inside
- */
-function StepRing({
-  stepNumber,
-  percent,
-  isComplete,
-  hasBlocker,
-  isActive,
-}: {
-  stepNumber: number;
-  percent: number;
-  isComplete: boolean;
-  hasBlocker: boolean;
-  isActive: boolean;
-}) {
-  const radius = 13;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (percent / 100) * circumference;
-
+function getDisplayInitials(name?: string): string {
+  const trimmed = name?.trim();
+  if (!trimmed) return "NE";
   return (
-    <div className="relative h-8 w-8 shrink-0 flex items-center justify-center">
-      <svg className="h-8 w-8 -rotate-90 transform" viewBox="0 0 32 32">
-        {/* Background track */}
-        <circle
-          cx="16"
-          cy="16"
-          r={radius}
-          className="stroke-slate-200 fill-white"
-          strokeWidth="2.5"
-        />
-        {/* Progress fill */}
-        <circle
-          cx="16"
-          cy="16"
-          r={radius}
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-          className={`transition-all duration-300 fill-transparent ${
-            isComplete
-              ? "stroke-emerald-500"
-              : hasBlocker
-              ? "stroke-amber-500"
-              : isActive
-              ? "stroke-[#344e96]"
-              : "stroke-slate-400"
-          }`}
-          strokeWidth="2.5"
-        />
-      </svg>
-
-      {/* Center symbol */}
-      <span className="absolute inset-0 flex items-center justify-center">
-        {isComplete ? (
-          <Check className="h-4 w-4 text-emerald-600 stroke-[2.5]" />
-        ) : hasBlocker ? (
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-600 stroke-[2.5]" />
-        ) : (
-          <span
-            className={`text-xs font-bold ${
-              isActive ? "text-[#252d55]" : "text-slate-600"
-            }`}
-          >
-            {stepNumber}
-          </span>
-        )}
-      </span>
-    </div>
+    trimmed
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase() || "")
+      .join("") || "NE"
   );
 }
 
@@ -122,20 +79,85 @@ export function VerticalRail({
   stepProgress,
   sectionStates,
   activeSectionId,
+  employeeName,
+  employeeNumber,
+  completedRequired = 0,
+  totalRequired = 20,
+  requiredPercent = 0,
   className = "",
 }: VerticalRailProps) {
+  const displayName = employeeName?.trim() || "New Employee";
+  const displayEmpNumber = employeeNumber?.trim() || "Unassigned EMP#";
+  const initials = getDisplayInitials(displayName);
+  const clampedPercent = Math.max(0, Math.min(100, requiredPercent));
+
   return (
     <nav
       aria-label="Form Steps Navigation"
-      className={`w-[280px] shrink-0 sticky top-20 self-start max-h-[calc(100vh-6rem)] overflow-y-auto pr-3 pb-8 ${className}`}
+      className={cn(
+        "w-[290px] shrink-0 sticky top-6 self-start rounded-2xl border border-border bg-card p-4 shadow-2xs",
+        className,
+      )}
     >
-      <div className="mb-3 px-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-          Onboarding Steps
-        </h2>
+      {/* Top Employee Summary & Readiness */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-xs font-bold text-white shadow-2xs">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-foreground" title={displayName}>
+                {displayName}
+              </p>
+              <p className="truncate text-xs text-muted-foreground" title={displayEmpNumber}>
+                {displayEmpNumber}
+              </p>
+            </div>
+          </div>
+
+          <span
+            data-testid="rail-ready-pill"
+            className="shrink-0 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground"
+          >
+            {completedRequired} / {totalRequired} ready
+          </span>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-valuenow={clampedPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Required fields progress"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className={cn(
+              "h-full rounded-full transition-all duration-300",
+              completedRequired >= totalRequired && totalRequired > 0
+                ? "bg-emerald-600"
+                : "bg-secondary dark:bg-primary",
+            )}
+            style={{ width: `${clampedPercent}%` }}
+          />
+        </div>
       </div>
 
-      <ol className="relative space-y-1">
+      <div className="my-4 border-t border-border" />
+
+      {/* Onboarding Steps Header */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Onboarding Steps
+        </h2>
+        <span className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+          Step {activeStep} of {steps.length}
+        </span>
+      </div>
+
+      {/* Step Tree */}
+      <ol className="relative space-y-2">
         {steps.map((step, index) => {
           const isActive = step.id === activeStep;
           const progress = stepProgress[step.id] || {
@@ -152,16 +174,13 @@ export function VerticalRail({
           const hasBlocker = progress.hasBlocker;
           const isLast = index === steps.length - 1;
 
-          // Status label text
-          let statusText = "Not started";
+          let statusText = `${progress.totalSections} sections`;
           if (isComplete) {
             statusText = "Complete";
           } else if (hasBlocker) {
             statusText = `${progress.missingRequiredCount} required missing`;
           } else if (progress.percent > 0) {
-            statusText = `${progress.completedSections} of ${progress.totalSections} done (${progress.percent}%)`;
-          } else {
-            statusText = `${progress.totalSections} sections`;
+            statusText = `${progress.completedSections} of ${progress.totalSections} done`;
           }
 
           return (
@@ -170,108 +189,143 @@ export function VerticalRail({
               className="relative"
               aria-current={isActive ? "step" : undefined}
             >
-              {/* Vertical connector line */}
-              {!isLast && (
+              {!isLast && !isActive && (
                 <div
                   aria-hidden="true"
-                  className={`absolute left-4 top-8 w-0.5 -ml-[1px] transition-all z-0 ${
-                    isActive ? "h-[calc(100%-8px)]" : "h-full"
-                  } ${
-                    isComplete
-                      ? "bg-emerald-500"
-                      : "border-l-2 border-dashed border-slate-200"
-                  }`}
-                  style={{
-                    bottom: isActive ? undefined : "-8px",
-                  }}
+                  className={cn(
+                    "absolute left-[18px] top-8 -bottom-2.5 w-px z-0",
+                    isComplete ? "bg-emerald-500/60" : "bg-border",
+                  )}
                 />
               )}
 
-              {/* Step Button */}
-              <button
-                type="button"
-                onClick={() => onSelectStep(step.id)}
-                className={`relative z-10 w-full min-h-[52px] rounded-xl px-2.5 py-2 text-left transition-all flex items-start gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-                  isActive
-                    ? "bg-blue-50/70 border border-blue-200/80 shadow-xs"
-                    : "hover:bg-slate-50 border border-transparent"
-                }`}
-              >
-                <StepRing
-                  stepNumber={step.id}
-                  percent={progress.percent}
-                  isComplete={isComplete}
-                  hasBlocker={hasBlocker}
-                  isActive={isActive}
-                />
-
-                <div className="flex-1 min-w-0 pt-0.5">
-                  <div className="flex items-center justify-between">
+              {isActive ? (
+                <div className="relative z-10 rounded-xl border border-primary/40 bg-primary/5 p-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectStep(step.id)}
+                    className="flex w-full items-start gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+                  >
                     <span
-                      className={`text-xs font-bold truncate ${
-                        isActive
-                          ? "text-[#252d55]"
-                          : "text-slate-800 group-hover:text-slate-900"
-                      }`}
+                      className={cn(
+                        "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                        isComplete
+                          ? "bg-emerald-600 text-white"
+                          : "bg-secondary text-white",
+                      )}
                     >
+                      {isComplete ? <Check className="size-3.5 stroke-[2.5]" /> : step.id}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-foreground">
+                          {step.title}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-white">
+                          Current
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
+                        {statusText} · Step {step.id} of {steps.length}
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Nested Section Links */}
+                  <ul
+                    className="relative mt-2.5 ml-3.5 space-y-1 border-l border-primary/25 pl-3"
+                    aria-label={`${step.title} sections`}
+                  >
+                    {step.sections.map((section: FormSectionDef, secIdx: number) => {
+                      const secState = sectionStates[section.id] || "not_started";
+                      const isSecActive = activeSectionId === section.id;
+                      const isSecDone =
+                        secState === "complete" || secState === "not_applicable";
+                      const isOpt = secState === "optional";
+
+                      return (
+                        <li key={section.id}>
+                          <button
+                            type="button"
+                            onClick={() => onSelectSection(section.id)}
+                            className={cn(
+                              "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                              isSecActive
+                                ? "border border-primary/40 bg-card font-semibold text-foreground shadow-2xs"
+                                : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
+                            )}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span
+                                className={cn(
+                                  "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
+                                  isSecActive
+                                    ? "bg-primary text-white"
+                                    : isSecDone
+                                      ? "bg-emerald-600 text-white"
+                                      : "border border-border bg-card text-muted-foreground",
+                                )}
+                              >
+                                {isSecDone && !isSecActive ? (
+                                  <Check className="size-3 stroke-[2.5]" />
+                                ) : (
+                                  secIdx + 1
+                                )}
+                              </span>
+                              <span className="truncate">{section.title}</span>
+                            </span>
+
+                            {isSecActive ? (
+                              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                            ) : isOpt ? (
+                              <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
+                                Opt
+                              </span>
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectStep(step.id)}
+                  className="relative z-10 flex w-full items-start gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <span
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                      isComplete
+                        ? "border-emerald-500 bg-emerald-600 text-white"
+                        : hasBlocker
+                          ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                          : "border-border bg-card text-muted-foreground",
+                    )}
+                  >
+                    {isComplete ? <Check className="size-3.5 stroke-[2.5]" /> : step.id}
+                  </span>
+
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <span className="block truncate text-xs font-semibold text-foreground">
                       {step.title}
                     </span>
-                    {isActive && (
-                      <span className="text-[10px] font-bold text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded-full ml-1 shrink-0">
-                        Active
-                      </span>
-                    )}
+                    <p
+                      className={cn(
+                        "mt-0.5 truncate text-[11px]",
+                        isComplete
+                          ? "font-medium text-emerald-700 dark:text-emerald-400"
+                          : hasBlocker
+                            ? "font-medium text-amber-700 dark:text-amber-300"
+                            : "text-muted-foreground",
+                      )}
+                    >
+                      {statusText}
+                    </p>
                   </div>
-                  <p
-                    className={`text-[11px] font-medium truncate mt-0.5 ${
-                      hasBlocker
-                        ? "text-amber-700 font-semibold"
-                        : isComplete
-                        ? "text-emerald-700 font-semibold"
-                        : "text-slate-500"
-                    }`}
-                  >
-                    {statusText}
-                  </p>
-                </div>
-              </button>
-
-              {/* Active Step: Expanded Section Links */}
-              {isActive && (
-                <ul
-                  className="relative z-10 mt-1 mb-2 ml-7 pl-3 border-l-2 border-blue-200 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150"
-                  aria-label={`${step.title} sections`}
-                >
-                  {step.sections.map((section: FormSectionDef) => {
-                    const secState = sectionStates[section.id] || "not_started";
-                    const isSecActive = activeSectionId === section.id;
-
-                    return (
-                      <li key={section.id}>
-                        <button
-                          type="button"
-                          onClick={() => onSelectSection(section.id)}
-                          className={`w-full min-h-[36px] py-1 px-2 rounded-lg text-left text-xs transition-colors flex items-center justify-between gap-2 group/sec focus:outline-none focus:ring-2 focus:ring-blue-300 ${
-                            isSecActive
-                              ? "bg-white text-blue-900 font-bold shadow-xs border border-blue-200"
-                              : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2 truncate">
-                            <SectionStateIcon state={secState} />
-                            <span className="truncate">{section.title}</span>
-                          </span>
-
-                          {section.hasNoneOption && secState === "not_applicable" && (
-                            <span className="text-[10px] text-slate-400 shrink-0">
-                              None
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                </button>
               )}
             </li>
           );
