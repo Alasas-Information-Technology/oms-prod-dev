@@ -61,6 +61,7 @@ export async function proxy(request: NextRequest) {
         pathname === '/api/auth/refresh' ||
         pathname === '/api/auth/logout' ||
         pathname.startsWith('/intake/') ||
+        pathname === '/api/v1/public/festival/active' ||
         pathname.startsWith('/api/intake/link/') ||
         pathname.startsWith('/api/intake/vendor/')
     ) {

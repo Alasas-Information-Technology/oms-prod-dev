@@ -40,10 +40,16 @@ export default function UserDashboardPage() {
   const canCreate = userHasPermission(user.permissions, "REQUISITION_CREATE");
   const modules = navGroups.flatMap(group => group.items).filter(item => item.url && item.url !== "/app");
 
+  const hasWelcomeBanner =
+    dashboardView === "department-head" ||
+    dashboardView === "section-head" ||
+    dashboardView === "hr" ||
+    dashboardView === "requestor";
+
   return (
     <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-3 pt-3">
       <FestivalSlot name="home-snow" />
-      <FestivalSlot name="home-card" />
+      {!hasWelcomeBanner && <FestivalSlot name="home-card" />}
 
       {!dashboardView && modules.length > 0 && (
         <div className="mx-auto grid w-full gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">

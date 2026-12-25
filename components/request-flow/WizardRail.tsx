@@ -225,7 +225,7 @@ export function WizardRail({
                         <Check className="size-4 stroke-[2.75]" />
                       </span>
                     ) : (
-                      <span className="flex size-8 items-center justify-center rounded-full text-white bg-primary  transition-colors">
+                      <span className="flex size-8 items-center justify-center rounded-full text-primary-foreground bg-primary  transition-colors">
                         {step.icon ? <step.icon className="size-4" /> : step.number}
                       </span>
                     )}
