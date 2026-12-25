@@ -15,6 +15,10 @@ import {
   HR_PROFILE,
   type HRPendingSummary,
 } from "@/lib/fixtures/hr-dashboard.fixtures";
+import {
+  FestivalBannerBackdrop,
+  useFestivalBanner,
+} from "@/components/festival/FestivalBanner";
 
 interface HRWelcomeBannerProps {
   summary: HRPendingSummary;
@@ -37,8 +41,9 @@ export function HRWelcomeBanner({
     );
   }, []);
 
+  const fest = useFestivalBanner(HR_PROFILE.userName);
   const greeting =
-    `Welcome back, ${HR_PROFILE.userName}`;
+    fest.greeting ?? `Welcome back, ${HR_PROFILE.userName}`;
 
   const StatusIcon =
     summary.total > 0
@@ -79,22 +84,31 @@ export function HRWelcomeBanner({
   ];
 
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-secondary text-white">
+    <section
+      className={`relative isolate overflow-hidden rounded-2xl bg-secondary text-white ${
+        fest.hasPrimary ? "festival-welcome-banner" : ""
+      }`}
+    >
+      {fest.isFestive ? (
+        <FestivalBannerBackdrop code={fest.code} />
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="banner-glow pointer-events-none absolute inset-0 origin-top-left bg-[radial-gradient(120%_130%_at_0%_0%,rgba(111,201,200,0.22),transparent_58%)]"
+          />
 
-      <div
-        aria-hidden="true"
-        className="banner-glow pointer-events-none absolute inset-0 origin-top-left bg-[radial-gradient(120%_130%_at_0%_0%,rgba(111,201,200,0.22),transparent_58%)]"
-      />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-28 size-[320px] rounded-full border border-white/10"
+          />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-28 size-[320px] rounded-full border border-white/10"
-      />
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-10 -top-10 size-[210px] rounded-full border border-white/10"
-      />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 size-[210px] rounded-full border border-white/10"
+          />
+        </>
+      )}
 
       <div className="relative px-5 py-5 sm:px-7 sm:py-6">
 
@@ -137,13 +151,17 @@ export function HRWelcomeBanner({
             </div>
 
             <p
-              className="banner-rise mt-1.5 text-sm leading-5 text-white/80"
+              className="banner-rise mt-1.5 text-sm leading-5 text-white/85"
               style={{
                 animationDelay: "150ms",
               }}
             >
-              Manage workforce requirements,
-              requisitions and HR decisions.
+              {fest.subtitle ?? (
+                <>
+                  Manage workforce requirements,
+                  requisitions and HR decisions.
+                </>
+              )}
             </p>
 
           </div>
@@ -151,7 +169,7 @@ export function HRWelcomeBanner({
           {/* APPROVAL STATUS */}
 
           <div
-            className="banner-rise flex shrink-0 items-center gap-3 rounded-xl border border-white/20 bg-white/[0.07] px-3.5 py-3"
+            className="festival-status-card banner-rise flex shrink-0 items-center gap-3 rounded-xl border border-white/20 bg-white/[0.07] px-3.5 py-3"
             style={{
               animationDelay: "200ms",
             }}
@@ -231,7 +249,7 @@ export function HRWelcomeBanner({
           {/* APPROVAL WAITING TIME */}
 
           <div
-            className="banner-rise min-w-0 shrink-0 lg:w-[290px]"
+            className="festival-contract-panel banner-rise min-w-0 shrink-0 lg:w-[290px]"
             style={{
               animationDelay: "320ms",
             }}

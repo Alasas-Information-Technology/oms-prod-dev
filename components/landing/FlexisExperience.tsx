@@ -192,7 +192,7 @@ function FlexisModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 sm:px-8 py-6 border-b border-border/50 bg-secondary/30">
           <div className="flex items-center gap-4">
-            <div className="size-12 rounded-lg bg-primary flex items-center justify-center text-white shadow-xs">
+            <div className="size-12 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-xs">
               <span className="text-2xl font-bold">{model.id}</span>
             </div>
             <div>

@@ -8,10 +8,10 @@ export function FestivalLights({ motion, bulbs, name }: { motion: FestivalSlotPr
     <div
       data-festival-decoration={name}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 -bottom-2.5 z-30 h-3.5 overflow-hidden print:hidden"
+      className="pointer-events-none absolute inset-x-0 -bottom-2.5 z-30 h-3.5 overflow-visible print:hidden"
     >
       <svg
-        className="h-full w-full"
+        className="h-full w-full overflow-visible"
         viewBox={`0 0 ${BULB_COUNT * 48} 16`}
         preserveAspectRatio="xMidYMin slice"
         fill="none"
@@ -41,7 +41,15 @@ export function FestivalLights({ motion, bulbs, name }: { motion: FestivalSlotPr
                 stroke="var(--border)"
                 strokeWidth="0.5"
                 className={isCalm ? undefined : "fest-bulb-twinkle"}
-                style={isCalm ? undefined : { animationDelay: delay }}
+                style={
+                  isCalm
+                    ? undefined
+                    : ({
+                        animationDelay: delay,
+                        "--fest-bulb-color": fill,
+                      } as React.CSSProperties)
+                }
+
               />
             </g>
           );

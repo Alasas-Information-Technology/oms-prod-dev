@@ -1234,6 +1234,80 @@ html.dark[data-festival][data-festival-has-primary="true"] {
   --sidebar-ring: #6bd4d3;
 }
 
+html[data-festival][data-festival-has-primary="true"],
+html.dark[data-festival][data-festival-has-primary="true"] {
+  --primary-foreground: #FFFFFF;
+}
+
+/* Integrated festival welcome banner background & gradient into illustration */
+html[data-festival][data-festival-has-primary="true"] {
+  --fest-banner-bg: var(--fest-primary);
+}
+
+html[data-festival][data-festival-has-primary="true"]:not(.dark) #internal-sidebar a[aria-current="page"] {
+  background-color: #4AB7B6;
+  color: #FFFFFF;
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] {
+  --fest-banner-bg: color-mix(in srgb, var(--fest-primary) 50%, #000000);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-welcome-banner {
+  background-color: var(--fest-banner-bg);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-banner-gradient {
+  background: linear-gradient(
+    to left,
+    var(--fest-banner-bg) 0%,
+    var(--fest-banner-bg) 44%,
+    color-mix(in srgb, var(--fest-banner-bg) 68%, transparent) 62%,
+    color-mix(in srgb, #10142A 32%, transparent) 84%,
+    color-mix(in srgb, #10142A 46%, transparent) 100%
+  );
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] .festival-banner-gradient {
+  background: linear-gradient(
+    to right,
+    var(--fest-banner-bg) 0%,
+    var(--fest-banner-bg) 44%,
+    color-mix(in srgb, var(--fest-banner-bg) 68%, transparent) 62%,
+    color-mix(in srgb, #10142A 32%, transparent) 84%,
+    color-mix(in srgb, #10142A 46%, transparent) 100%
+  );
+}
+
+.festival-banner-image {
+  opacity: 0.92;
+  -webkit-mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+}
+
+html.dark .festival-banner-image {
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-welcome-banner .festival-status-card {
+  background-color: rgba(16, 20, 42, 0.45);
+  border-color: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(8px);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-welcome-banner .festival-contract-panel {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.festival-nav-image {
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 55%, transparent 100%);
+}
+
 html[data-festival][data-festival-has-primary="true"]:not(.dark) :is(.text-primary, .hover\:text-primary:hover) {
   color: var(--fest-primary-text);
 }
@@ -1243,8 +1317,16 @@ html.dark[data-festival][data-festival-has-primary="true"] :is(.text-primary, .t
 }
 
 @keyframes fest-bulb-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  0%, 100% {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 3px var(--fest-bulb-color))
+      drop-shadow(0 0 7px color-mix(in srgb, var(--fest-bulb-color) 70%, transparent));
+  }
+  50% {
+    opacity: 0.45;
+    filter: none;
+  }
 }
 
 [data-festival-motion="on"] .fest-bulb-twinkle {

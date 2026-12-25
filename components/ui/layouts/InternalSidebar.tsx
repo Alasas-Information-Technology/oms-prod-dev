@@ -12,6 +12,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useInternalNavigation } from "@/hooks/useInternalNavigation";
+import { useFestival } from "@/components/festival/FestivalProvider";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import Image from "next/image";
@@ -34,7 +35,7 @@ function ApprovalsBadge({ userId, assigned }: { userId?: string; assigned: numbe
 
   if (!count || count <= 0) return null;
   return (
-    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-secondary-foreground dark:text-primary-foreground text-[11px] font-bold px-1.5 shadow-sm">
+    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold px-1.5 shadow-sm">
       {count}
     </span>
   );
@@ -44,6 +45,8 @@ export function InternalSidebar() {
   const pathname = usePathname();
   const { isMobile, open, setOpenMobile } = useSidebar();
   const { user, navGroups, pending } = useInternalNavigation();
+  const { festival, mode } = useFestival();
+  const isChristmas = festival?.code === "CHRISTMAS" && mode !== "off";
   const isExpanded = isMobile || open;
   const closeMobileSidebar = () => {
     if (isMobile) setOpenMobile(false);
@@ -127,17 +130,28 @@ export function InternalSidebar() {
                     if (!item.url) return null;
                     const isActive = item.url === activeUrl;
                     const rowClass = cn(
-                      "flex h-12 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-3.5 text-left text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-internal-nav-foreground",
+                      "relative flex h-12 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-3.5 text-left text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-internal-nav-foreground",
                       isActive
-                        ? "bg-primary text-internal-nav-active-foreground font-semibold"
+                        ? isChristmas
+                          ? "isolate bg-primary text-primary-foreground font-semibold"
+                          : "bg-primary text-internal-nav-active-foreground font-semibold"
                         : "text-internal-nav-foreground/80 hover:bg-internal-nav-foreground/10 hover:text-internal-nav-foreground",
                     );
                     return (
                       <SidebarMenuItem key={item.id}>
                         <Link href={item.url} onNavigate={closeMobileSidebar} className={rowClass}
                           aria-current={isActive ? "page" : undefined} aria-label={item.title}>
-                          <Icon icon={internalSidebarIcons[item.id]} aria-hidden="true" className="size-5! shrink-0" />
-                          {isExpanded && <span className="min-w-0 flex-1 truncate">{item.title}</span>}
+                          {isActive && isChristmas && (
+                            <img
+                              src="/images/illustrations/christmas/christmas-nav.avif"
+                              alt=""
+                              aria-hidden="true"
+                              data-festival-decoration="christmas-nav"
+                              className="festival-nav-image pointer-events-none absolute inset-y-0 right-0 h-full w-auto max-w-none object-right print:hidden"
+                            />
+                          )}
+                          <Icon icon={internalSidebarIcons[item.id]} aria-hidden="true" className="relative z-10 size-5! shrink-0" />
+                          {isExpanded && <span className="relative z-10 min-w-0 flex-1 truncate">{item.title}</span>}
                           {isExpanded && item.id === "nav-approvals" && (
                             <ApprovalsBadge userId={user?.userId} assigned={pending} />
                           )}

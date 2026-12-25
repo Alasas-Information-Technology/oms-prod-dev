@@ -173,7 +173,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                                 isVendor
                                     ? "bg-linear-to-br from-teal-600 to-emerald-600 text-white"
                                     : "bg-linear-to-br from-primary/90 to-primary",
-                                !isVendor && (inSidebar ? "text-secondary-foreground dark:text-primary-foreground" : "text-primary-foreground")
+                                !isVendor && "text-primary-foreground"
                             )}
                         >
                             {initials}

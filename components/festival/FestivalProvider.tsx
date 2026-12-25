@@ -51,8 +51,8 @@ const FestivalContext = React.createContext<FestivalContextValue>({
   effectiveMotion: "calm",
   snowEnabled: false,
   hasSnow: false,
-  setMode: () => {},
-  toggleSnow: () => {},
+  setMode: () => { },
+  toggleSnow: () => { },
   themeModule: null,
   slotProps: null,
 });

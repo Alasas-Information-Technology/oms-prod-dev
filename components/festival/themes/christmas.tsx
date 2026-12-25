@@ -51,33 +51,60 @@ function ChristmasSnowCanvas({ motion, snowEnabled, flurryTick }: FestivalSlotPr
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const readColor = () =>
-      getComputedStyle(document.documentElement)
-        .getPropertyValue("--fest-snow")
-        .trim() || "currentColor";
+    const SPRITE_SIZE = 48;
+    const makeSprite = (src: string) => {
+      const sprite = document.createElement("canvas");
+      sprite.width = SPRITE_SIZE;
+      sprite.height = SPRITE_SIZE;
+      let ready = false;
+      const img = new Image();
+      img.onload = () => {
+        const sctx = sprite.getContext("2d");
+        if (!sctx) return;
+        sctx.clearRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
+        sctx.drawImage(img, 0, 0, SPRITE_SIZE, SPRITE_SIZE);
+        ready = true;
+      };
+      img.src = src;
+      return { sprite, isReady: () => ready };
+    };
 
-    let snowColor = readColor();
+    const lightSprite = makeSprite("/images/illustrations/christmas/snowflake-light.png");
+    const darkSprite = makeSprite("/images/illustrations/christmas/snowflake-dark.png");
+
+    let isDark = document.documentElement.classList.contains("dark");
+    const themeObserver = new MutationObserver(() => {
+      isDark = document.documentElement.classList.contains("dark");
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
     let width = 0;
     let height = 0;
+    let dpr = 1;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      snowColor = readColor();
     };
     resize();
 
     const maxFlakes = () => (window.innerWidth < 600 ? 20 : 40);
     const makeFlake = (randomY: boolean) => ({
       x: Math.random() * width,
-      y: randomY ? Math.random() * height : -10,
-      r: 1.5 + Math.random() * 2.5,
+      y: randomY ? Math.random() * height : -24,
+      size: 10 + Math.random() * 12,
       vy: 16 + Math.random() * 22,
       vx: (Math.random() - 0.5) * 10,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.8,
+      opacity: 0.55 + Math.random() * 0.4,
     });
 
     let flakes = Array.from({ length: maxFlakes() }, () => makeFlake(true));
@@ -92,44 +119,56 @@ function ChristmasSnowCanvas({ motion, snowEnabled, flurryTick }: FestivalSlotPr
 
     let rafId = 0;
     let lastDraw = 0;
-    const minFrameMs = 1000 / 30; // 30 fps cap
 
+    // Run at native display refresh rate (60/120/144+ Hz) with delta-time motion.
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      if (document.hidden) return;
-      if (now - lastDraw < minFrameMs) return;
-      const dt = Math.min((now - (lastDraw || now)) / 1000, 0.08);
+      if (document.hidden) {
+        lastDraw = 0;
+        return;
+      }
+      const dt = lastDraw ? Math.min((now - lastDraw) / 1000, 0.05) : 0;
       lastDraw = now;
 
       const isFlurry = now < flurryUntilRef.current;
       if (!snowEnabled && !isFlurry) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
         return;
       }
 
+      const activeSprite = isDark ? darkSprite : lightSprite;
       const speedMult = isFlurry ? 2.6 : 1;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = snowColor;
-      ctx.beginPath();
-      for (const f of flakes) {
-        f.y += f.vy * speedMult * dt;
-        f.x += f.vx * dt;
-        if (f.y > height + 8) {
-          f.y = -8;
-          f.x = Math.random() * width;
+
+      if (activeSprite.isReady()) {
+        for (const f of flakes) {
+          f.y += f.vy * speedMult * dt;
+          f.x += f.vx * dt;
+          f.angle += f.spin * dt;
+          if (f.y > height + f.size) {
+            f.y = -f.size;
+            f.x = Math.random() * width;
+          }
+          if (f.x < -f.size) f.x = width + f.size;
+          if (f.x > width + f.size) f.x = -f.size;
+
+          ctx.save();
+          ctx.globalAlpha = f.opacity;
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle);
+          ctx.drawImage(activeSprite.sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+          ctx.restore();
         }
-        if (f.x < -8) f.x = width + 8;
-        if (f.x > width + 8) f.x = -8;
-        ctx.moveTo(f.x + f.r, f.y);
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       }
-      ctx.fill();
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", handleResize);
+      themeObserver.disconnect();
     };
   }, [active, snowEnabled]);
 
@@ -146,6 +185,7 @@ function ChristmasSnowCanvas({ motion, snowEnabled, flurryTick }: FestivalSlotPr
 }
 
 function ChristmasGreetingCard({
+  festival,
   firstName,
   cardDismissed,
   onDismissCard,
@@ -183,7 +223,7 @@ function ChristmasGreetingCard({
           </svg>
           <div className="min-w-0">
             <h2 className="truncate font-display text-base font-semibold text-foreground sm:text-lg">
-              Season&apos;s greetings, {firstName}
+              {festival.greeting?.trim() || "Season's greetings"}, {firstName}
             </h2>
             <p className="truncate text-sm text-muted-foreground">
               Thank you for a big year. {daysLeft} days to {nextYear}.
@@ -208,7 +248,7 @@ function ChristmasLoginScene({ festival }: FestivalSlotProps) {
     <>
       <p
         data-festival-decoration="christmas-login-greeting"
-        className="mt-3 text-sm font-medium text-internal-nav-foreground/95 dark:text-foreground print:hidden"
+        className="pointer-events-none fixed top-5 left-6 z-30 text-sm font-semibold text-white sm:left-10 dark:text-foreground print:hidden"
       >
         {festival.greeting}
       </p>

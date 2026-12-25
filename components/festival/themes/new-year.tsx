@@ -164,13 +164,16 @@ function Sparks({ userId, burstTick, burstOrigin }: FestivalSlotProps) {
 }
 
 const theme: FestivalThemeModule = {
-  Lights: ({ motion }) => <FestivalLights motion={motion} bulbs={bulbs} name="new-year-lights" />,
+  Lights: () => null,
   HomeCard: Greeting,
   ApproveBurst: Sparks,
   HomeSnow: () => null,
   AvatarHat: () => null,
   LoginScene: ({ festival }) => (
-    <div data-festival-decoration="new-year-login" className="pointer-events-none mt-3 flex items-center justify-center gap-2 text-internal-nav-foreground dark:text-foreground print:hidden">
+    <div
+      data-festival-decoration="new-year-login"
+      className="pointer-events-none fixed top-5 left-6 z-30 flex items-center gap-2 text-sm font-semibold text-white sm:left-10 dark:text-foreground print:hidden"
+    >
       <Starburst /> {festival.greeting}
     </div>
   ),

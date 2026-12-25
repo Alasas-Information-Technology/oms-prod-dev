@@ -6,6 +6,10 @@ import {
   CheckCheck,
   MessageSquareText,
 } from "lucide-react";
+import {
+  FestivalBannerBackdrop,
+  useFestivalBanner,
+} from "@/components/festival/FestivalBanner";
 
 interface RequestorWelcomeBannerProps {
   userName: string;
@@ -57,7 +61,8 @@ export function RequestorWelcomeBanner({
     timeZone: "Asia/Dubai",
   }).format(new Date());
 
-  const greeting = `Welcome back, ${userName}`;
+  const fest = useFestivalBanner(userName);
+  const greeting = fest.greeting ?? `Welcome back, ${userName}`;
 
   const facts = [
     {
@@ -107,23 +112,32 @@ export function RequestorWelcomeBanner({
   );
 
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-secondary text-white">
+    <section
+      className={`relative isolate overflow-hidden rounded-2xl bg-secondary text-white ${
+        fest.hasPrimary ? "festival-welcome-banner" : ""
+      }`}
+    >
       {/* BACKGROUND DECORATIONS */}
+      {fest.isFestive ? (
+        <FestivalBannerBackdrop code={fest.code} />
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="banner-glow pointer-events-none absolute inset-0 origin-top-left bg-[radial-gradient(120%_130%_at_0%_0%,rgba(111,201,200,0.22),transparent_58%)]"
+          />
 
-      <div
-        aria-hidden="true"
-        className="banner-glow pointer-events-none absolute inset-0 origin-top-left bg-[radial-gradient(120%_130%_at_0%_0%,rgba(111,201,200,0.22),transparent_58%)]"
-      />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-28 size-[320px] rounded-full border border-white/10"
+          />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-28 size-[320px] rounded-full border border-white/10"
-      />
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-10 -top-10 size-[210px] rounded-full border border-white/10"
-      />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 size-[210px] rounded-full border border-white/10"
+          />
+        </>
+      )}
 
       <div className="relative px-5 py-6 sm:px-8 sm:py-7">
         {/* WELCOME CONTENT AND REQUISITION STATUS */}
@@ -157,16 +171,20 @@ export function RequestorWelcomeBanner({
             </div>
 
             <p
-              className="banner-rise mt-1.5 max-w-lg text-sm leading-6 text-white/70"
+              className="banner-rise mt-1.5 max-w-lg text-sm leading-6 text-white/85"
               style={{ animationDelay: "150ms" }}
             >
-              Here&apos;s an overview of your section and
-              recent requisitions.
+              {fest.subtitle ?? (
+                <>
+                  Here&apos;s an overview of your section and
+                  recent requisitions.
+                </>
+              )}
             </p>
           </div>
 
           <div
-            className="banner-rise flex shrink-0 items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-3 sm:max-w-[288px]"
+            className="festival-status-card banner-rise flex shrink-0 items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-3 sm:max-w-[288px]"
             style={{ animationDelay: "200ms" }}
           >
             <span
@@ -227,7 +245,7 @@ export function RequestorWelcomeBanner({
           {/* OUTSOURCE CONTRACT STATUS */}
 
           <div
-            className="banner-rise min-w-0 shrink-0 lg:w-[300px]"
+            className="festival-contract-panel banner-rise min-w-0 shrink-0 lg:w-[300px]"
             style={{ animationDelay: "330ms" }}
           >
             <div className="flex items-baseline justify-between gap-3">

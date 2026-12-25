@@ -98,6 +98,7 @@ export function InternalHeader() {
           {!isMobile && <InternalHeaderUtilities />}
         </div>
       </div>
+
       <FestivalSlot name="lights" />
     </header>
   );
