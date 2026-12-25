@@ -1,3 +1,4 @@
+import { festivalPageDenial } from './lib/festival/access';
 import { errors, jwtVerify } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -113,6 +114,9 @@ export async function proxy(request: NextRequest) {
                 ? NextResponse.json({code: "PASSWORD_CHANGE_REQUIRED"}, {status: 403})
                 : NextResponse.redirect(new URL("/choose-password", request.url));
         }
+
+        const festivalDenial = festivalPageDenial(pathname, permissions);
+        if (festivalDenial) return festivalDenial;
 
         // If logged in and accessing login page, redirect to main application portal
         if (pathname === '/login') {

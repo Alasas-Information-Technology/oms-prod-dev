@@ -1,0 +1,16 @@
+{"timestamp":"00:00:05.830","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:05.830","source":"Server","level":"LOG","message":"  We detected TypeScript in your project and reconfigured your tsconfig.json file for you."}
+{"timestamp":"00:00:05.830","source":"Server","level":"LOG","message":"  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:\n"}
+{"timestamp":"00:00:05.830","source":"Server","level":"LOG","message":"  \t- include was updated to add '.next-ft3/types/**/*.ts'"}
+{"timestamp":"00:00:05.830","source":"Server","level":"LOG","message":"  \t- include was updated to add '.next-ft3/dev/types/**/*.ts'"}
+{"timestamp":"00:00:05.830","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:06.184","source":"Server","level":"LOG","message":"- Experiments (use with caution):"}
+{"timestamp":"00:00:06.184","source":"Server","level":"LOG","message":"  ⨯ agentUpgrade"}
+{"timestamp":"00:00:06.184","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:09.203","source":"Server","level":"LOG","message":"○ Compiling /page ..."}
+{"timestamp":"00:00:27.923","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:00:28.097","source":"Browser","level":"WARN","message":"Image with src \"http://localhost:3013/logos/DIEZ_Logo_white.svg\" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: \"auto\"' or 'height: \"auto\"' to maintain the aspect ratio."}
+{"timestamp":"00:00:28.150","source":"Server","level":"WARN","message":"[browser] \"Image with src \\\"http://localhost:3013/logos/DIEZ_Logo_white.svg\\\" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: \\\"auto\\\"' or 'height: \\\"auto\\\"' to maintain the aspect ratio.\""}
+{"timestamp":"00:00:32.475","source":"Server","level":"LOG","message":"○ Compiling proxy ..."}
+{"timestamp":"00:00:37.348","source":"Browser","level":"WARN","message":"THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."}
+{"timestamp":"00:00:37.642","source":"Server","level":"WARN","message":"[browser] \"THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.\""}

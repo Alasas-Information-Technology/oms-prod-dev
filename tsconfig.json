@@ -40,7 +40,11 @@
     ".next-build/types/**/*.ts",
     ".next-build/dev/types/**/*.ts",
     ".next-verify/types/**/*.ts",
-    ".next-verify/dev/types/**/*.ts"
+    ".next-verify/dev/types/**/*.ts",
+    ".next-festival/types/**/*.ts",
+    ".next-festival/dev/types/**/*.ts",
+    ".next-ft3/types/**/*.ts",
+    ".next-ft3/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

@@ -31,6 +31,7 @@ export const internalSidebarIcons: Record<string, string> = {
   "sub-users": "solar:users-group-rounded-linear",
   "sub-salary-grade": "solar:wallet-linear",
   "sub-security-dashboard": "solar:shield-check-linear",
+  "sub-festival-themes": "solar:stars-linear",
 
   // Settings
   "nav-settings-group": "solar:settings-linear",

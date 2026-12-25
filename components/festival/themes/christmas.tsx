@@ -28,11 +28,11 @@ function ChristmasLights({ motion }: FestivalSlotProps) {
         fill="none"
       >
         <path
-          d={`M0 2 Q ${Array.from({ length: BULB_COUNT }, (_, i) => {
+          d={`M0 2 ${Array.from({ length: BULB_COUNT }, (_, i) => {
             const x1 = i * 48 + 24;
             const x2 = (i + 1) * 48;
-            return `${x1} 8 ${x2} 2`;
-          }).join(" T ")}`}
+            return `Q ${x1} 9 ${x2} 2`;
+          }).join(" ")}`}
           stroke="var(--border)"
           strokeWidth="1.25"
         />
@@ -42,10 +42,10 @@ function ChristmasLights({ motion }: FestivalSlotProps) {
           const delay = `${((i * 0.37) % 2.4).toFixed(2)}s`;
           return (
             <g key={i}>
-              <rect x={cx - 1.5} y={3.5} width="3" height="2.5" rx="0.5" fill="var(--muted-foreground)" />
+              <rect x={cx - 1.5} y={4.5} width="3" height="2.5" rx="0.5" fill="var(--muted-foreground)" />
               <ellipse
                 cx={cx}
-                cy={9.5}
+                cy={10.5}
                 rx="3.2"
                 ry="4.2"
                 fill={fill}
@@ -66,7 +66,7 @@ function ChristmasAvatarHat() {
       data-festival-decoration="christmas-hat"
       aria-hidden="true"
       viewBox="0 0 28 22"
-      className="pointer-events-none absolute -top-2.5 -left-1.5 z-10 h-5 w-6 -rotate-12 print:hidden"
+      className="pointer-events-none absolute -top-2 -left-1 z-20 h-5 w-6 -rotate-12 print:hidden"
       fill="none"
     >
       <path d="M3 16 L13 2 L24 14 Z" fill="var(--fest-red)" />
@@ -252,7 +252,7 @@ function ChristmasLoginScene({ festival }: FestivalSlotProps) {
     <>
       <p
         data-festival-decoration="christmas-login-greeting"
-        className="mt-3 text-sm font-medium text-primary-foreground/90 dark:text-foreground print:hidden"
+        className="mt-3 text-sm font-medium text-internal-nav-foreground/95 dark:text-foreground print:hidden"
       >
         {festival.greeting}
       </p>
