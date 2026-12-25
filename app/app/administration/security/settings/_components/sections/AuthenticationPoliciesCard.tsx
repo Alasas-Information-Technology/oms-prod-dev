@@ -5,7 +5,6 @@ import {
   KeyRound,
   Clock,
   Fingerprint,
-  Users,
   ShieldAlert,
   Lock,
 } from "lucide-react";
@@ -38,20 +37,19 @@ export function AuthenticationPoliciesCard() {
 
   return (
     <div className="space-y-6">
-      {/* ── 1. Token Lifecycles Card ── */}
       <Card className="rounded-xl border border-border bg-card shadow-none">
         <CardHeader className="pb-4 border-b border-border/50">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="size-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                <KeyRound className="size-4" />
+                <KeyRound className="size-4" aria-hidden="true" />
               </div>
               <div>
                 <CardTitle className="text-base font-semibold font-display">
-                  Token Lifecycles & Encryption
+                  Token lifecycles
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Govern JWT token expiry windows and automated refresh behaviors.
+                  Configure token expiry windows and client fingerprinting.
                 </CardDescription>
               </div>
             </div>
@@ -61,19 +59,16 @@ export function AuthenticationPoliciesCard() {
           </div>
         </CardHeader>
         <CardContent className="pt-6 space-y-6">
-          {/* Access Token Lifetime */}
           <FormField
             control={form.control}
             name="accessTokenLifetime"
             render={({ field }) => (
               <FormItem className="space-y-2">
-                <div className="flex items-center justify-between mb-2">
-                  <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Clock className="size-3.5 text-muted-foreground" />
-                    <span>Access Token Lifetime (Minutes)</span>
-                  </FormLabel>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
+                <FormLabel className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                  <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span>Access token lifetime (minutes)</span>
+                </FormLabel>
+                <div className="flex flex-wrap items-center gap-2">
                   <FormControl>
                     <Input
                       type="number"
@@ -81,10 +76,10 @@ export function AuthenticationPoliciesCard() {
                       max={60}
                       {...field}
                       onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
-                      className="text-sm h-9 rounded-md w-24 border-border shadow-xs"
+                      className="text-sm h-9 rounded-md w-24 border-border tabular-nums"
                     />
                   </FormControl>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {[15, 30, 45, 60].map((preset) => (
                       <Button
                         key={preset}
@@ -92,7 +87,7 @@ export function AuthenticationPoliciesCard() {
                         variant={field.value === preset ? "default" : "outline"}
                         size="sm"
                         onClick={() => field.onChange(preset)}
-                        className="h-8 px-2.5 text-xs rounded-md font-medium shadow-xs"
+                        className="h-8 px-2.5 text-xs rounded-md font-medium"
                       >
                         {preset}m
                       </Button>
@@ -100,26 +95,23 @@ export function AuthenticationPoliciesCard() {
                   </div>
                 </div>
                 <FormDescription className="text-xs">
-                  Duration a short-lived access token remains valid before requiring a refresh token rotation (5 – 60 mins).
+                  How long an access token stays valid before rotation (5 – 60 minutes).
                 </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          {/* Refresh Token Lifetime */}
           <FormField
             control={form.control}
             name="refreshTokenLifetime"
             render={({ field }) => (
               <FormItem className="space-y-2">
-                <div className="flex items-center justify-between mb-2">
-                  <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Clock className="size-3.5 text-muted-foreground" />
-                    <span>Refresh Token Lifetime (Days)</span>
-                  </FormLabel>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
+                <FormLabel className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                  <Clock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span>Refresh token lifetime (days)</span>
+                </FormLabel>
+                <div className="flex flex-wrap items-center gap-2">
                   <FormControl>
                     <Input
                       type="number"
@@ -127,10 +119,10 @@ export function AuthenticationPoliciesCard() {
                       max={90}
                       {...field}
                       onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
-                      className="text-sm h-9 rounded-md w-24 border-border shadow-xs"
+                      className="text-sm h-9 rounded-md w-24 border-border tabular-nums"
                     />
                   </FormControl>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {[7, 14, 30, 90].map((preset) => (
                       <Button
                         key={preset}
@@ -138,7 +130,7 @@ export function AuthenticationPoliciesCard() {
                         variant={field.value === preset ? "default" : "outline"}
                         size="sm"
                         onClick={() => field.onChange(preset)}
-                        className="h-8 px-2.5 text-xs rounded-md font-medium shadow-xs"
+                        className="h-8 px-2.5 text-xs rounded-md font-medium"
                       >
                         {preset}d
                       </Button>
@@ -146,48 +138,25 @@ export function AuthenticationPoliciesCard() {
                   </div>
                 </div>
                 <FormDescription className="text-xs">
-                  Maximum inactivity window before the user must re-authenticate with primary credentials (1 – 90 days).
+                  Maximum inactivity before the user must sign in again (1 – 90 days).
                 </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          {/* Device Fingerprinting Toggle */}
           <FormField
             control={form.control}
             name="requireSessionFingerprinting"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border border-border/50 bg-muted/30 p-4 transition-all hover:bg-muted/50">
-                <div className="space-y-0.5 max-w-[80%]">
-                  <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Fingerprint className="size-4 text-indigo-500" />
-                    <span>Enforce Device & Client Fingerprinting</span>
+              <FormItem className="flex flex-row items-center justify-between gap-4 rounded-lg border border-border bg-muted/30 p-4 transition-colors hover:bg-muted/50">
+                <div className="space-y-0.5 min-w-0">
+                  <FormLabel className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                    <Fingerprint className="size-4 text-primary shrink-0" aria-hidden="true" />
+                    <span>Enforce device &amp; client fingerprinting</span>
                   </FormLabel>
-                  <FormDescription className="text-[15px] leading-relaxed">
-                    Binds session tokens to client user-agent and TLS signature. Rejects token requests from hijacked environments.
-                  </FormDescription>
-                </div>
-                <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-
-          {/* Multiple Concurrent Sessions Toggle */}
-          <FormField
-            control={form.control}
-            name="allowMultipleSessions"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border border-border/50 bg-muted/30 p-4 transition-all hover:bg-muted/50">
-                <div className="space-y-0.5 max-w-[80%]">
-                  <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Users className="size-4 text-emerald-500" />
-                    <span>Allow Simultaneous Multi-Device Sign-in</span>
-                  </FormLabel>
-                  <FormDescription className="text-[15px] leading-relaxed">
-                    Permits concurrent authenticated logins across desktop, tablet, and mobile clients within policy limits.
+                  <FormDescription className="text-xs leading-relaxed">
+                    Binds session tokens to the client user-agent and connection fingerprint to reject hijacked tokens.
                   </FormDescription>
                 </div>
                 <FormControl>
@@ -199,25 +168,24 @@ export function AuthenticationPoliciesCard() {
         </CardContent>
       </Card>
 
-      {/* ── 2. Account Lockout Defenses Card ── */}
       <Card className="rounded-xl border border-border bg-card shadow-none">
         <CardHeader className="pb-4 border-b border-border/50">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="size-8 shrink-0 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <Lock className="size-4" />
+                <Lock className="size-4" aria-hidden="true" />
               </div>
               <div>
                 <CardTitle className="text-base font-semibold font-display">
-                  Account Lockout & Brute-Force Defenses
+                  Account lockout
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Automated safeguards against credential stuffing and repetitive password guessing.
+                  Automatic lockout after consecutive failed sign-in attempts.
                 </CardDescription>
               </div>
             </div>
-            <Badge variant="outline" className="text-[15px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
-              Active Defense
+            <Badge variant="outline" className="text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
+              Active defense
             </Badge>
           </div>
         </CardHeader>
@@ -228,8 +196,8 @@ export function AuthenticationPoliciesCard() {
               name="maxFailedLoginAttempts"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel className="text-xs font-semibold text-foreground">
-                    Max Failed Attempts
+                  <FormLabel className="text-sm font-medium text-foreground">
+                    Max failed attempts
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -238,11 +206,11 @@ export function AuthenticationPoliciesCard() {
                       max={20}
                       {...field}
                       onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
-                      className="text-sm h-9 rounded-md sm:max-w-[240px] border-border shadow-xs"
+                      className="text-sm h-9 rounded-md sm:max-w-[240px] border-border tabular-nums"
                     />
                   </FormControl>
-                  <FormDescription className="text-[15px]">
-                    Failure threshold before temporary lockout.
+                  <FormDescription className="text-xs">
+                    Failure threshold before temporary lockout (1 – 20).
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -254,8 +222,8 @@ export function AuthenticationPoliciesCard() {
               name="lockoutDuration"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel className="text-xs font-semibold text-foreground">
-                    Lockout Duration (Minutes)
+                  <FormLabel className="text-sm font-medium text-foreground">
+                    Lockout duration (minutes)
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -264,11 +232,11 @@ export function AuthenticationPoliciesCard() {
                       max={1440}
                       {...field}
                       onChange={(e) => field.onChange(parseInt(e.target.value, 10) || 0)}
-                      className="text-sm h-9 rounded-md sm:max-w-[240px] border-border shadow-xs"
+                      className="text-sm h-9 rounded-md sm:max-w-[240px] border-border tabular-nums"
                     />
                   </FormControl>
-                  <FormDescription className="text-[15px]">
-                    Cool-off period before retry is unlocked.
+                  <FormDescription className="text-xs">
+                    Wait period before sign-in unlocks (1 – 1440).
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -276,15 +244,12 @@ export function AuthenticationPoliciesCard() {
             />
           </div>
 
-          {/* Live Simulator Preview Banner */}
-          <div className="p-4 rounded-md border border-amber-300 bg-amber-50/90 dark:border-amber-900/60 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-2xs">
-            <ShieldAlert className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/10 text-foreground flex items-start gap-3">
+            <ShieldAlert className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <span className="font-semibold block">Live Enforcement Simulation:</span>
-              <p className="leading-relaxed text-amber-800 dark:text-amber-300 text-[15px]">
-                Upon recording <strong>{attempts} consecutive failed login attempts</strong>, the target
-                account will be locked for <strong>{duration} minutes</strong>. Administrators can
-                manually unlock accounts in the User Administration console.
+              <span className="text-xs font-semibold block">Enforcement preview</span>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                After <strong className="text-foreground tabular-nums">{attempts}</strong> consecutive failed login attempts, the account is locked for <strong className="text-foreground tabular-nums">{duration}</strong> minutes. Administrators can unlock accounts manually from User Administration.
               </p>
             </div>
           </div>

@@ -44,7 +44,20 @@ import {
   displayOrNotGiven,
   formatEmiratesIdMask,
   formatIntakeDateDubai,
+  formatPassportMask,
+  getLocationTypeLabel,
 } from "@/lib/intake/labels";
+
+function ageFromDob(dob?: string | null): string | null {
+  if (!dob) return null;
+  const d = new Date(dob);
+  if (Number.isNaN(d.getTime())) return null;
+  const now = new Date();
+  let age = now.getUTCFullYear() - d.getUTCFullYear();
+  const m = now.getUTCMonth() - d.getUTCMonth();
+  if (m < 0 || (m === 0 && now.getUTCDate() < d.getUTCDate())) age -= 1;
+  return age >= 0 && age < 120 ? `${age} years` : null;
+}
 
 interface SubmissionFile {
   fileId: string;
@@ -61,6 +74,7 @@ interface SubmissionDetail {
   submission_id: string;
   vendor_name: string;
   vendor_staff_no: string | null;
+  location_type?: string | null;
   status: string;
   match_result: string | null;
   matched_employee_id?: string | null;
@@ -78,6 +92,7 @@ interface SubmissionDetail {
   nationality_code?: string | null;
   marital_status?: string | null;
   religion_code?: string | null;
+  religion_other?: string | null;
   place_of_birth?: string | null;
   country_of_birth_code?: string | null;
   father_name?: string | null;
@@ -97,6 +112,7 @@ interface SubmissionDetail {
   education_level?: string | null;
   university_name?: string | null;
   country_of_education_code?: string | null;
+  education_completion_date?: string | null;
   business_unit_text?: string | null;
   department_text?: string | null;
   job_title_vendor?: string | null;
@@ -104,6 +120,8 @@ interface SubmissionDetail {
   contract_end_date?: string | null;
   eidMasked?: string | null;
   eid_expiry?: string | null;
+  nationalIdMasked?: string | null;
+  national_id_expiry?: string | null;
   passportMasked?: string | null;
   passport_expiry?: string | null;
   // HR fields
@@ -138,6 +156,7 @@ const DOC_WORD: Record<string, string> = {
   RESIDENCY_VISA: "Residency visa",
   EMPLOYMENT_CONTRACT: "Employment contract",
   EMIRATES_ID: "Emirates ID",
+  NATIONAL_ID: "National ID",
   EDUCATION_CERTIFICATE: "Education certificate",
   MARRIAGE_CERTIFICATE: "Marriage certificate",
   POLICE_CLEARANCE: "Police clearance",
@@ -451,7 +470,7 @@ export default function IntakeSubmissionDetailPage() {
       <div className="space-y-2">
         <Breadcrumb
           items={[
-            { label: "Employee intake", href: "/app/workforce/intake" },
+            { label: "Employee data collection", href: "/app/workforce/intake" },
             { label: "Review queue", href: `/app/workforce/intake?${backQuery}` },
             { label: sub.full_name || "Draft entry" },
           ]}
@@ -462,10 +481,14 @@ export default function IntakeSubmissionDetailPage() {
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                 <bdi>{sub.full_name || "Draft entry"}</bdi>
               </h1>
+              {sub.location_type && (
+                <Badge tone="neutral">{getLocationTypeLabel(sub.location_type)}</Badge>
+              )}
               <IntakeStatusBadge kind="entry" code={sub.status} />
             </div>
             <p className="text-sm text-muted-foreground">
-              <bdi>{sub.vendor_name}</bdi> · staff no. <bdi>{displayOrNotGiven(sub.vendor_staff_no)}</bdi>
+              <bdi>{sub.vendor_name}</bdi>
+              {sub.passportMasked ? ` · passport ${formatPassportMask(sub.passportMasked)}` : ""}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -521,12 +544,20 @@ export default function IntakeSubmissionDetailPage() {
               { label: "Gender", value: displayOrNotGiven(sub.gender) },
               {
                 label: "Date of birth",
-                value: sub.date_of_birth ? formatIntakeDateDubai(sub.date_of_birth) : "Not given",
+                value: sub.date_of_birth
+                  ? `${formatIntakeDateDubai(sub.date_of_birth)}${ageFromDob(sub.date_of_birth) ? ` (${ageFromDob(sub.date_of_birth)})` : ""}`
+                  : "Not given",
                 warning: dobWarning ? `The ${dobWarning.document} shows a different date of birth.` : null,
               },
               { label: "Nationality", value: displayOrNotGiven(sub.nationality_code) },
               { label: "Marital status", value: displayOrNotGiven(sub.marital_status) },
-              { label: "Religion", value: displayOrNotGiven(sub.religion_code) },
+              {
+                label: "Religion",
+                value:
+                  sub.religion_code?.toUpperCase() === "OTHER" && sub.religion_other
+                    ? `Other (${sub.religion_other})`
+                    : displayOrNotGiven(sub.religion_code),
+              },
             ],
             { first_name: sub.first_name, middle_name: sub.middle_name, last_name: sub.last_name, full_name: sub.full_name },
           )}
@@ -561,6 +592,12 @@ export default function IntakeSubmissionDetailPage() {
               { label: "Highest qualification", value: displayOrNotGiven(sub.education_level) },
               { label: "University", value: displayOrNotGiven(sub.university_name) },
               { label: "Country of education", value: displayOrNotGiven(sub.country_of_education_code) },
+              {
+                label: "Completion date",
+                value: sub.education_completion_date
+                  ? formatIntakeDateDubai(sub.education_completion_date)
+                  : "Not given",
+              },
             ],
             { education_level: sub.education_level, university_name: sub.university_name },
           )}
@@ -581,10 +618,16 @@ export default function IntakeSubmissionDetailPage() {
             "ids",
             "IDs",
             [
+              { label: "Passport", value: sub.passportMasked ? formatPassportMask(sub.passportMasked) : "Not given" },
+              { label: "Passport expiry", value: sub.passport_expiry ? formatIntakeDateDubai(sub.passport_expiry) : "Not given" },
+              ...(sub.location_type?.toUpperCase() === "OFFSHORE"
+                ? [
+                    { label: "National ID", value: sub.nationalIdMasked ? formatPassportMask(sub.nationalIdMasked) : "Not given" },
+                    { label: "National ID expiry", value: sub.national_id_expiry ? formatIntakeDateDubai(sub.national_id_expiry) : "Not given" },
+                  ]
+                : []),
               { label: "Emirates ID", value: formatEmiratesIdMask(sub.eidMasked) },
               { label: "Emirates ID expiry", value: sub.eid_expiry ? formatIntakeDateDubai(sub.eid_expiry) : "Not given" },
-              { label: "Passport", value: sub.passportMasked ? "Provided" : "Not given" },
-              { label: "Passport expiry", value: sub.passport_expiry ? formatIntakeDateDubai(sub.passport_expiry) : "Not given" },
             ],
             { department_text: sub.department_text },
           )}

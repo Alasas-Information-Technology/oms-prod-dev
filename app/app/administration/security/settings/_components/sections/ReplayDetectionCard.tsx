@@ -39,46 +39,45 @@ export function ReplayDetectionCard() {
       <CardHeader className="pb-4 border-b border-border/50">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="size-8 shrink-0 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center">
-              <ShieldAlert className="size-4" />
+            <div className="size-8 shrink-0 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center">
+              <ShieldAlert className="size-4" aria-hidden="true" />
             </div>
             <div>
               <CardTitle className="text-base font-semibold font-display">
-                Refresh Token Replay Detection
+                Refresh token replay detection
               </CardTitle>
               <CardDescription className="text-xs">
-                Mitigate token theft, replay injection, and session hijacking attacks.
+                Detect and respond when an already-rotated refresh token is reused.
               </CardDescription>
             </div>
           </div>
           <Badge
             variant="outline"
             className={cn(
-              "text-[15px] font-semibold",
+              "text-xs font-medium",
               isDetectionEnabled
                 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
-                : "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/30"
+                : "bg-muted text-muted-foreground border-border"
             )}
           >
-            {isDetectionEnabled ? "Active & Enforced" : "Disabled"}
+            {isDetectionEnabled ? "Enabled" : "Disabled"}
           </Badge>
         </div>
       </CardHeader>
 
       <CardContent className="pt-6 space-y-6">
-        {/* Main Master Switch */}
         <FormField
           control={form.control}
           name="enableReplayDetection"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border border-border/50 bg-muted/30 p-4 transition-all hover:bg-muted/50">
-              <div className="space-y-0.5 max-w-[80%]">
-                <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Zap className="size-4 text-amber-500" />
-                  <span>Enable Zero-Trust Replay Detection</span>
+            <FormItem className="flex flex-row items-center justify-between gap-4 rounded-lg border border-border bg-muted/30 p-4 transition-colors hover:bg-muted/50">
+              <div className="space-y-0.5 min-w-0">
+                <FormLabel className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                  <Zap className="size-4 text-amber-500 shrink-0" aria-hidden="true" />
+                  <span>Enable replay detection</span>
                 </FormLabel>
-                <FormDescription className="text-[15px] leading-relaxed">
-                  Immediately flags attempts to redeem already-rotated refresh tokens, indicating a stolen token in transit.
+                <FormDescription className="text-xs leading-relaxed">
+                  Flags attempts to redeem already-rotated refresh tokens, which can indicate a stolen token.
                 </FormDescription>
               </div>
               <FormControl>
@@ -88,21 +87,19 @@ export function ReplayDetectionCard() {
           )}
         />
 
-        {/* Dynamic Multi-Layer Action Matrix */}
         {isDetectionEnabled ? (
-          <div className="space-y-4 rounded-md border border-red-200 dark:border-red-900/40 bg-red-50/40 dark:bg-red-950/20 p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-red-900 dark:text-red-200">
-              <Shield className="size-4 text-red-600 dark:text-red-400" />
-              <span>Automated Immediate Countermeasures</span>
+          <div className="space-y-3 rounded-lg border border-destructive/25 bg-destructive/5 p-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-destructive">
+              <Shield className="size-4 shrink-0" aria-hidden="true" />
+              <span>Automated responses</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 pt-1">
-              {/* Action 1: Revoke Session */}
+            <div className="grid grid-cols-1 gap-2.5">
               <FormField
                 control={form.control}
                 name="replayActionRevoke"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border border-border/60 bg-background/80 p-3">
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border border-border bg-card p-3">
                     <FormControl>
                       <Checkbox
                         checked={field.value}
@@ -111,24 +108,23 @@ export function ReplayDetectionCard() {
                       />
                     </FormControl>
                     <div className="space-y-0.5">
-                      <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                        <RotateCcw className="size-3.5 text-red-500" />
-                        <span>Revoke Compromised Session Immediately</span>
+                      <FormLabel className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        <RotateCcw className="size-3.5 text-destructive" aria-hidden="true" />
+                        <span>Revoke compromised session</span>
                       </FormLabel>
-                      <FormDescription className="text-[15px] leading-relaxed text-muted-foreground">
-                        Invalidates the associated token lineage and rejects further requests from this session ID.
+                      <FormDescription className="text-xs leading-relaxed text-muted-foreground">
+                        Invalidates the token lineage and rejects further requests from this session.
                       </FormDescription>
                     </div>
                   </FormItem>
                 )}
               />
 
-              {/* Action 2: Log Security Event */}
               <FormField
                 control={form.control}
                 name="replayActionLog"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border border-border/60 bg-background/80 p-3">
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border border-border bg-card p-3">
                     <FormControl>
                       <Checkbox
                         checked={field.value}
@@ -137,24 +133,23 @@ export function ReplayDetectionCard() {
                       />
                     </FormControl>
                     <div className="space-y-0.5">
-                      <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                        <FileText className="size-3.5 text-blue-500" />
-                        <span>Dispatch Critical Security Audit Event</span>
+                      <FormLabel className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        <FileText className="size-3.5 text-primary" aria-hidden="true" />
+                        <span>Log security event</span>
                       </FormLabel>
-                      <FormDescription className="text-[15px] leading-relaxed text-muted-foreground">
-                        Records an immutable `REFRESH_TOKEN_REPLAY` incident in the SOC event feed.
+                      <FormDescription className="text-xs leading-relaxed text-muted-foreground">
+                        Records a <code className="font-mono text-xs">REFRESH_TOKEN_REPLAY</code> entry in the activity feed.
                       </FormDescription>
                     </div>
                   </FormItem>
                 )}
               />
 
-              {/* Action 3: Force Logout User */}
               <FormField
                 control={form.control}
                 name="replayActionLogout"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border border-border/60 bg-background/80 p-3">
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-lg border border-border bg-card p-3">
                     <FormControl>
                       <Checkbox
                         checked={field.value}
@@ -163,12 +158,12 @@ export function ReplayDetectionCard() {
                       />
                     </FormControl>
                     <div className="space-y-0.5">
-                      <FormLabel className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                        <UserX className="size-3.5 text-orange-500" />
-                        <span>Force Complete User Sign-Out Across All Devices</span>
+                      <FormLabel className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        <UserX className="size-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        <span>Sign out user from all devices</span>
                       </FormLabel>
-                      <FormDescription className="text-[15px] leading-relaxed text-muted-foreground">
-                        Terminates every session for the affected user, requiring full multi-factor re-authentication.
+                      <FormDescription className="text-xs leading-relaxed text-muted-foreground">
+                        Ends every active session for the affected user and requires a fresh sign-in.
                       </FormDescription>
                     </div>
                   </FormItem>
@@ -177,8 +172,8 @@ export function ReplayDetectionCard() {
             </div>
           </div>
         ) : (
-          <div className="p-4 rounded-md border border-border/70 bg-muted/30 text-xs text-muted-foreground flex items-center gap-2">
-            <AlertTriangle className="size-4 text-amber-500 shrink-0" />
+          <div className="p-4 rounded-lg border border-border bg-muted/30 text-xs text-muted-foreground flex items-center gap-2">
+            <AlertTriangle className="size-4 text-amber-500 shrink-0" aria-hidden="true" />
             <span>Replay detection is disabled. Reused tokens will not be automatically blocked.</span>
           </div>
         )}

@@ -12,8 +12,22 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { displayOrNotGiven, formatIntakeDateDubai } from "@/lib/intake/labels";
+import {
+  displayOrNotGiven,
+  formatIntakeDateDubai,
+  formatPassportMask,
+  getLocationTypeLabel,
+} from "@/lib/intake/labels";
+
+const IMPORT_ENABLED = process.env.NEXT_PUBLIC_INTAKE_IMPORT_ENABLED === "true";
 
 export interface QueueSubmission {
   submission_id: string;
@@ -22,6 +36,8 @@ export interface QueueSubmission {
   vendor_id?: string;
   vendor_name: string;
   vendor_staff_no: string | null;
+  passportMasked?: string | null;
+  location_type?: string | null;
   full_name: string | null;
   status: string;
   match_result: string | null;
@@ -180,7 +196,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
       if (matchFilter && String(s.match_result || "NONE").toUpperCase() !== matchFilter) return false;
       if (warningsOnly && warningCount(s) === 0) return false;
       if (search) {
-        const hay = `${s.full_name || ""} ${s.vendor_staff_no || ""} ${s.vendor_name || ""}`.toLowerCase();
+        const hay = `${s.full_name || ""} ${s.passportMasked || ""} ${s.vendor_staff_no || ""} ${s.vendor_name || ""}`.toLowerCase();
         if (!hay.includes(search)) return false;
       }
       return true;
@@ -302,7 +318,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
           <Input
             value={q}
             onChange={(e) => updateParams({ q: e.target.value })}
-            placeholder="Search name or staff no."
+            placeholder="Search name or vendor"
             aria-label="Search review queue"
             className="min-h-10 ps-9"
           />
@@ -311,45 +327,54 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <select
-          aria-label="Filter by round"
-          value={roundId}
-          onChange={(e) => updateParams({ roundId: e.target.value })}
-          className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
+        <Select
+          value={roundId || "__ALL__"}
+          onValueChange={(v) => updateParams({ roundId: v === "__ALL__" ? "" : v })}
         >
-          <option value="">All rounds</option>
-          {rounds.map((r) => (
-            <option key={r.roundId} value={r.roundId}>
-              {r.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger aria-label="Filter by batch" size="md" className="min-h-10 w-[190px] bg-background text-sm">
+            <SelectValue placeholder="All batches" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__ALL__">All batches</SelectItem>
+            {rounds.map((r) => (
+              <SelectItem key={r.roundId} value={r.roundId}>
+                {r.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-        <select
-          aria-label="Filter by vendor"
-          value={vendorId}
-          onChange={(e) => updateParams({ vendorId: e.target.value })}
-          className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
+        <Select
+          value={vendorId || "__ALL__"}
+          onValueChange={(v) => updateParams({ vendorId: v === "__ALL__" ? "" : v })}
         >
-          <option value="">All vendors</option>
-          {vendorOptions.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger aria-label="Filter by vendor" size="md" className="min-h-10 w-[190px] bg-background text-sm">
+            <SelectValue placeholder="All vendors" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__ALL__">All vendors</SelectItem>
+            {vendorOptions.map((v) => (
+              <SelectItem key={v.id} value={v.id}>
+                {v.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-        <select
-          aria-label="Filter by match"
-          value={matchFilter}
-          onChange={(e) => updateParams({ match: e.target.value })}
-          className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
+        <Select
+          value={matchFilter || "__ALL__"}
+          onValueChange={(v) => updateParams({ match: v === "__ALL__" ? "" : v })}
         >
-          <option value="">All matches</option>
-          <option value="EXISTING_EMPLOYEE">Already in OMS</option>
-          <option value="SAME_VENDOR_TWICE">Entered twice</option>
-          <option value="OTHER_VENDOR">Also sent by another vendor</option>
-        </select>
+          <SelectTrigger aria-label="Filter by match" size="md" className="min-h-10 w-[220px] bg-background text-sm">
+            <SelectValue placeholder="All matches" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__ALL__">All matches</SelectItem>
+            <SelectItem value="EXISTING_EMPLOYEE">Already in OMS</SelectItem>
+            <SelectItem value="SAME_VENDOR_TWICE">Entered twice</SelectItem>
+            <SelectItem value="OTHER_VENDOR">Also sent by another vendor</SelectItem>
+          </SelectContent>
+        </Select>
 
         <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-foreground">
           <Checkbox
@@ -381,17 +406,19 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
             <Button type="button" variant="outline" size="sm" className="min-h-9" disabled={busy} onClick={() => setSendBackOpen(true)}>
               Send back…
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-9"
-              disabled={approvedSelectedIds.length === 0 || busy}
-              onClick={() => setImportOpen(true)}
-            >
-              <Upload className="size-4" aria-hidden="true" />
-              Import…{approvedSelectedIds.length > 0 ? ` (${approvedSelectedIds.length})` : ""}
-            </Button>
+            {IMPORT_ENABLED && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-9"
+                disabled={approvedSelectedIds.length === 0 || busy}
+                onClick={() => setImportOpen(true)}
+              >
+                <Upload className="size-4" aria-hidden="true" />
+                Import…{approvedSelectedIds.length > 0 ? ` (${approvedSelectedIds.length})` : ""}
+              </Button>
+            )}
             <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
               Clear
             </Button>
@@ -449,7 +476,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
                     onCheckedChange={(v) => toggleAll(Boolean(v))}
                   />
                 </th>
-                <th className="p-3 text-start font-medium">Name / staff no.</th>
+                <th className="p-3 text-start font-medium">Name / passport</th>
                 <th className="p-3 text-start font-medium">Vendor</th>
                 <th className="p-3 text-start font-medium">Status</th>
                 <th className="p-3 text-start font-medium">Warnings</th>
@@ -471,14 +498,21 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
                       />
                     </td>
                     <td className="p-3 align-top">
-                      <Link
-                        href={`/app/workforce/intake/submissions/${encodeURIComponent(s.submission_id)}?back=${encodeURIComponent(returnQuery)}`}
-                        className="font-medium text-foreground underline-offset-4 hover:text-secondary hover:underline dark:hover:text-primary"
-                      >
-                        <bdi>{s.full_name || "Draft"}</bdi>
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/app/workforce/intake/submissions/${encodeURIComponent(s.submission_id)}?back=${encodeURIComponent(returnQuery)}`}
+                          className="font-medium text-foreground underline-offset-4 hover:text-secondary hover:underline dark:hover:text-primary"
+                        >
+                          <bdi>{s.full_name || "Draft"}</bdi>
+                        </Link>
+                        {s.location_type && (
+                          <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            {getLocationTypeLabel(s.location_type)}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-muted-foreground">
-                        <bdi>{displayOrNotGiven(s.vendor_staff_no)}</bdi>
+                        <bdi>{s.passportMasked ? formatPassportMask(s.passportMasked) : displayOrNotGiven(s.vendor_staff_no)}</bdi>
                       </p>
                     </td>
                     <td className="p-3 align-top"><bdi>{s.vendor_name}</bdi></td>

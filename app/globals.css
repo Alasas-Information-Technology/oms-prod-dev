@@ -55,7 +55,7 @@
   --card-foreground: var(--text-primary);
   --popover: var(--surface);
   --popover-foreground: var(--text-primary);
-  --primary-foreground: var(--secondary);
+  --primary-foreground: var(--surface);
   --secondary-foreground: #0F172A;
   --accent-foreground: #FFFFFF;
   --destructive: var(--danger);
@@ -610,6 +610,7 @@ section[data-band-height="list"]>div {
     animation-delay: 250ms;
   }
 }
+
 /* Legacy secondary text utilities need a readable ink color on dark surfaces. */
 @layer utilities {
   :where(.dark) :is(.text-secondary, .dark\:text-secondary) {
@@ -641,7 +642,7 @@ section[data-band-height="list"]>div {
       border-color: var(--border);
     }
 
-    :is(.divide-slate-100, .divide-slate-200, .dark\:divide-slate-700, .dark\:divide-slate-800) > :not(:last-child) {
+    :is(.divide-slate-100, .divide-slate-200, .dark\:divide-slate-700, .dark\:divide-slate-800)> :not(:last-child) {
       border-color: var(--border);
     }
 
@@ -720,7 +721,9 @@ section[data-band-height="list"]>div {
 .touch-sheet-scrim {
   display: none;
 }
-@media (max-width: 47.999rem), (any-pointer: coarse) {
+
+@media (max-width: 47.999rem),
+(any-pointer: coarse) {
   .touch-sheet-scrim {
     display: block;
   }
@@ -780,11 +783,11 @@ section[data-band-height="list"]>div {
   overscroll-behavior: contain;
 }
 
-.confirmation-dialog[data-presentation="sheet"]:has(> [data-slot="alert-dialog-header"]:first-child + [data-slot="alert-dialog-footer"]:last-child) > [data-slot="alert-dialog-header"] {
+.confirmation-dialog[data-presentation="sheet"]:has(> [data-slot="alert-dialog-header"]:first-child + [data-slot="alert-dialog-footer"]:last-child)>[data-slot="alert-dialog-header"] {
   text-align: center;
 }
 
-.confirmation-dialog[data-presentation="sheet"] [data-slot="alert-dialog-footer"] > button {
+.confirmation-dialog[data-presentation="sheet"] [data-slot="alert-dialog-footer"]>button {
   flex: 1 1 8rem;
   width: auto;
   min-height: 3rem;
@@ -793,12 +796,19 @@ section[data-band-height="list"]>div {
 }
 
 @keyframes confirmation-sheet-enter {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
 }
 
 @keyframes confirmation-sheet-exit {
-  to { transform: translateY(100%); }
+  to {
+    transform: translateY(100%);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -834,11 +844,9 @@ section[data-band-height="list"]>div {
 }
 
 .confirmation-dialog[data-tone="destructive"] {
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--danger) 5%, transparent),
-    transparent 45%
-  );
+  background-image: linear-gradient(to bottom,
+      color-mix(in srgb, var(--danger) 5%, transparent),
+      transparent 45%);
 }
 
 /* Decision toast: a confirmed decision lands with more weight than a save. */
@@ -961,6 +969,7 @@ section[data-band-height="list"]>div {
 
 /* The timer is the record's lifetime, so reduced motion keeps it moving. */
 @media (prefers-reduced-motion: reduce) {
+
   .decision-toast,
   .decision-toast-check {
     animation: none !important;
@@ -1162,6 +1171,7 @@ section[data-band-height="list"]>div {
 
 /* Reduced motion keeps the fades and drops the movement. */
 @media (prefers-reduced-motion: reduce) {
+
   .banner-rise,
   .banner-swap,
   .banner-glow,

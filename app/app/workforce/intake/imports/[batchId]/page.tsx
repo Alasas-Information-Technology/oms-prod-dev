@@ -82,7 +82,7 @@ export default function IntakeImportBatchPage() {
       <div className="space-y-2">
         <Breadcrumb
           items={[
-            { label: "Employee intake", href: "/app/workforce/intake?tab=imports" },
+            { label: "Employee data collection", href: "/app/workforce/intake?tab=imports" },
             { label: "Imports", href: "/app/workforce/intake?tab=imports" },
             { label: batch?.mode === "DRY_RUN" ? "Check report" : "Import batch" },
           ]}

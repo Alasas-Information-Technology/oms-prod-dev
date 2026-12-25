@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -41,19 +42,31 @@ import { AuditTrailGrid } from "./sections/AuditTrailGrid";
 import { DangerZoneCard } from "./sections/DangerZoneCard";
 import { SecurityMonitoringCard } from "./sections/SecurityMonitoringCard";
 
+const SECTION_VALUES = new Set(["authentication", "sessions", "protection", "audit", "monitoring"]);
+
 export function SecuritySettingsDashboard() {
   const client = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { setCustomCrumbs } = usePageBar();
   const { settings, isLoading: isSettingsLoading, isSaving, error, updateSettings, refetch } = useSecuritySettings();
   const { summary, isLoading: isSummaryLoading } = useSecurityMonitoring();
-  const [activeTab, setActiveTab] = React.useState("authentication");
 
-  // Set explicit breadcrumb on mount
+  const paramSection = searchParams.get("section");
+  const activeTab = paramSection && SECTION_VALUES.has(paramSection) ? paramSection : "authentication";
+
+  const setActiveTab = React.useCallback((next: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("section", next);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams]);
+
   React.useEffect(() => {
     setCustomCrumbs([
       { label: "Administration", href: "/app/administration" },
       { label: "Security", href: "/app/administration/security" },
-      { label: "Security Settings", isCurrent: true },
+      { label: "Settings", isCurrent: true },
     ]);
     return () => setCustomCrumbs(null);
   }, [setCustomCrumbs]);
@@ -106,11 +119,11 @@ export function SecuritySettingsDashboard() {
   const onSubmit: Parameters<typeof form.handleSubmit>[0] = async values => {
     try {
       await updateSettings(values as UpdateSecuritySettingsInput);
-      toast.success("Security administration policies successfully updated.");
+      toast.success("Security settings saved.");
       form.reset(values);
       void client.invalidateQueries({ queryKey: ["security-policy-audit"] });
     } catch {
-      toast.error("Failed to update security administration policies.");
+      toast.error("Failed to save security settings. Check your inputs and try again.");
     }
   };
 
@@ -125,6 +138,8 @@ export function SecuritySettingsDashboard() {
     { value: "monitoring", label: "Monitoring & emergency actions", icon: Activity },
   ];
 
+  const showSaveToolbar = activeTab !== "monitoring";
+
   return (
     <div className={settingsWorkspaceClass}>
       <SettingsHeading title="Security settings" description="Manage sign-in, session limits, threat protection, and audit retention." />
@@ -137,14 +152,15 @@ export function SecuritySettingsDashboard() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className={settingsColumnsClass}>
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 gap-4">
-                  <TabsList aria-label="Security settings sections" className="flex-wrap gap-x-4 gap-y-0 sm:gap-x-6">
-                    {policyTabs.map(({ value, label, icon: Icon }) => (
-                      <TabsTrigger value={value} key={value} className="min-h-10 gap-2 px-1">
-                        <Icon aria-hidden="true" className="size-4" />{label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 gap-4">
+                <TabsList aria-label="Security settings sections" className="flex-wrap gap-x-4 gap-y-0 sm:gap-x-6">
+                  {policyTabs.map(({ value, label, icon: Icon }) => (
+                    <TabsTrigger value={value} key={value} className="min-h-10 gap-2 px-1">
+                      <Icon aria-hidden="true" className="size-4" />{label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                {showSaveToolbar && (
                   <div className={settingsToolbarClass}>
                     <span role="status" className="mr-auto min-w-0 px-1 text-xs text-muted-foreground max-sm:basis-full">
                       {isSaving ? "Saving policies…" : hasUnsavedChanges ? `${dirtyFieldsCount} unsaved ${dirtyFieldsCount === 1 ? "change" : "changes"}` : settings ? "No unsaved changes" : "Policy status unavailable"}
@@ -157,35 +173,36 @@ export function SecuritySettingsDashboard() {
                       <CheckCircle2 aria-hidden="true" />Save policies
                     </Button>
                   </div>
-                  {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error}</p>}
-                  <TabsContent value="authentication" className="min-w-0 space-y-4">
-                    {settings && <AuthenticationPoliciesCard />}
-                  </TabsContent>
+                )}
+                {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error}</p>}
+                <TabsContent value="authentication" className="min-w-0 space-y-4">
+                  {settings && <AuthenticationPoliciesCard />}
+                </TabsContent>
 
-                  <TabsContent value="sessions" className="min-w-0 space-y-4">
-                    {settings && <ConcurrentSessionPolicyCard summary={summary} />}
-                  </TabsContent>
+                <TabsContent value="sessions" className="min-w-0 space-y-4">
+                  {settings && <ConcurrentSessionPolicyCard summary={summary} />}
+                </TabsContent>
 
-                  <TabsContent value="protection" className="min-w-0 space-y-4">
-                    {settings && <><ReplayDetectionCard /><RateLimitingCard /></>}
-                  </TabsContent>
+                <TabsContent value="protection" className="min-w-0 space-y-4">
+                  {settings && <><ReplayDetectionCard /><RateLimitingCard /></>}
+                </TabsContent>
 
-                  <TabsContent value="audit" className="min-w-0 space-y-4">
-                    {settings && <RetentionPolicyCard />}
-                    <AuditTrailGrid />
-                  </TabsContent>
+                <TabsContent value="audit" className="min-w-0 space-y-4">
+                  {settings && <RetentionPolicyCard />}
+                  <AuditTrailGrid />
+                </TabsContent>
 
-                  <TabsContent value="monitoring" className="min-w-0 space-y-4">
-                    <SecurityMonitoringCard summary={summary} isLoading={isSummaryLoading} />
-                    <DangerZoneCard summary={summary} />
-                  </TabsContent>
-                </Tabs>
-                <SettingsSummary title="Saved policy overview" rows={[
-                  { label: "Access token lifetime", value: settings ? `${settings.accessTokenLifetime} min` : "—", icon: <Timer /> },
-                  { label: "Concurrent sessions", value: settings ? settings.allowMultipleSessions ? settings.maxConcurrentSessions : 1 : "—", icon: <Laptop /> },
-                  { label: "Replay detection", value: settings ? settings.enableReplayDetection ? "On" : "Off" : "—", icon: <ShieldCheck /> },
-                  { label: "Security event retention", value: settings ? `${settings.securityEventsRetention} days` : "—", icon: <History /> },
-                ]} />
+                <TabsContent value="monitoring" className="min-w-0 space-y-4">
+                  <SecurityMonitoringCard summary={summary} isLoading={isSummaryLoading} />
+                  <DangerZoneCard summary={summary} />
+                </TabsContent>
+              </Tabs>
+              <SettingsSummary title="Saved policy overview" rows={[
+                { label: "Access token lifetime", value: settings ? `${settings.accessTokenLifetime} min` : "—", icon: <Timer /> },
+                { label: "Concurrent sessions", value: settings ? settings.allowMultipleSessions ? settings.maxConcurrentSessions : 1 : "—", icon: <Laptop /> },
+                { label: "Replay detection", value: settings ? settings.enableReplayDetection ? "On" : "Off" : "—", icon: <ShieldCheck /> },
+                { label: "Security event retention", value: settings ? `${settings.securityEventsRetention} days` : "—", icon: <History /> },
+              ]} />
             </div>
           </form>
         </Form>

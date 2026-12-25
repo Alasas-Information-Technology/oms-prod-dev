@@ -179,10 +179,10 @@ export default function IntakeRoundDetailPage() {
     setBusyKey("open");
     try {
       await api.post(`/intake/rounds/${encodeURIComponent(roundId)}/open`);
-      toast.success("Round opened.");
+      toast.success("Batch opened.");
       await reload();
     } catch {
-      toast.error("Could not open this round.");
+      toast.error("Could not open this batch.");
     } finally {
       setBusyKey(null);
     }
@@ -192,10 +192,10 @@ export default function IntakeRoundDetailPage() {
     setBusyKey("close");
     try {
       await api.post(`/intake/rounds/${encodeURIComponent(roundId)}/close`);
-      toast.success("Round closed.");
+      toast.success("Batch closed.");
       await reload();
     } catch {
-      toast.error("Could not close this round.");
+      toast.error("Could not close this batch.");
     } finally {
       setBusyKey(null);
     }
@@ -292,7 +292,7 @@ export default function IntakeRoundDetailPage() {
       await api.delete(
         `/intake/rounds/${encodeURIComponent(roundId)}/vendors/${encodeURIComponent(vendor.vendorId)}`,
       );
-      toast.success(`Removed ${vendor.vendorName} from this round.`);
+      toast.success(`Removed ${vendor.vendorName} from this batch.`);
       await reload();
     } catch {
       toast.error("Only vendors with no entries and no link history can be removed.");
@@ -357,11 +357,11 @@ export default function IntakeRoundDetailPage() {
         instructions: editInstructions.trim() || null,
         reason: editReason.trim(),
       });
-      toast.success("Round updated.");
+      toast.success("Batch updated.");
       setEditOpen(false);
       await reload();
     } catch {
-      toast.error("Could not update this round.");
+      toast.error("Could not update this batch.");
     } finally {
       setBusyKey(null);
     }

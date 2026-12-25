@@ -32,6 +32,8 @@ export type RawSecurityEvent = {
 
 export type RawActiveSession = {
   LoginSessionID: string;
+  UserID?: string;
+  userId?: string;
   Username: string;
   IPAddress: string;
   LoginAt: string;
@@ -40,6 +42,7 @@ export type RawActiveSession = {
   BrowserName?: string;
   DeviceType?: string;
   LastActivityAt?: string;
+  IsActive?: boolean;
 };
 
 export type RawDashboardResponse = {
@@ -113,6 +116,16 @@ export const sessionsColumns: ColumnDef<RawActiveSession>[] = [
     key: "IsActive",
     header: "Status",
     sortable: false,
-    render: () => <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Active</span>
+    render: (_, row) => {
+      const isActive = row.IsActive !== false;
+      return (
+        <span className={isActive
+          ? "inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
+          : "inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground border border-border"
+        }>
+          {isActive ? "Active" : "Inactive"}
+        </span>
+      );
+    }
   }
 ];

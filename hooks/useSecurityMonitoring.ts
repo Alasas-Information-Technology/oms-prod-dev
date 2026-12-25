@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import api from '@/lib/api/axios';
 import { SecurityDashboardDto } from '@/lib/types/security.types';
 
 export function useSecurityMonitoring(pollingIntervalMs = 30000) {
@@ -9,20 +9,32 @@ export function useSecurityMonitoring(pollingIntervalMs = 30000) {
 
     const fetchSummary = useCallback(async () => {
         try {
-            const response = await axios.get<SecurityDashboardDto>('/api/internal/security/summary');
+            const response = await api.get<SecurityDashboardDto>('/security/summary');
             setSummary(response.data);
             setError(null);
-        } catch (err: any) {
-            setError(err.response?.data?.message || err.message || 'Failed to fetch security summary');
+        } catch (err: unknown) {
+            const message =
+                typeof err === 'object' &&
+                err !== null &&
+                'response' in err &&
+                typeof (err as { response?: { data?: { message?: string } } }).response?.data?.message === 'string'
+                    ? (err as { response: { data: { message: string } } }).response.data.message
+                    : err instanceof Error
+                        ? err.message
+                        : 'Failed to fetch security summary';
+            setError(message);
         } finally {
             setIsLoading(false);
         }
     }, []);
 
     useEffect(() => {
-        fetchSummary();
+        const timer = window.setTimeout(() => void fetchSummary(), 0);
         const intervalId = setInterval(fetchSummary, pollingIntervalMs);
-        return () => clearInterval(intervalId);
+        return () => {
+            window.clearTimeout(timer);
+            clearInterval(intervalId);
+        };
     }, [fetchSummary, pollingIntervalMs]);
 
     return { summary, isLoading, error, refetch: fetchSummary };

@@ -229,7 +229,7 @@ export default function EmployeeIntakePage() {
       toast.success(`Closed "${round.name}".`);
       await load("rounds");
     } catch {
-      toast.error("Could not close this round.");
+      toast.error("Could not close this batch.");
     } finally {
       setBusyId(null);
     }
@@ -537,13 +537,13 @@ export default function EmployeeIntakePage() {
               <Button asChild className="min-h-11 text-secondary">
                 <Link href="/app/workforce/intake/rounds/new">
                   <Plus className="size-4" aria-hidden="true" />
-                  New round
+                  New batch
                 </Link>
               </Button>
             </div>
           ) : visibleRounds.length === 0 ? (
             <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
-              No rounds match this filter.
+              No batches match this filter.
             </div>
           ) : (
             <div className="space-y-3">
@@ -614,7 +614,7 @@ export default function EmployeeIntakePage() {
                         <div className="flex shrink-0 items-center gap-2">
                           <Button asChild variant="outline" size="sm" className="h-9 rounded-lg font-medium">
                             <Link href={`/app/workforce/intake/rounds/${encodeURIComponent(r.roundId)}`}>
-                              Open round
+                              Open batch
                             </Link>
                           </Button>
                           <DropdownMenu>
@@ -668,7 +668,7 @@ export default function EmployeeIntakePage() {
 
                     {isConfirming && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
-                        <span className="text-foreground">Remove empty round &ldquo;{r.name}&rdquo;?</span>
+                        <span className="text-foreground">Remove empty batch &ldquo;{r.name}&rdquo;?</span>
                         <div className="flex gap-2">
                           <Button
                             type="button"
@@ -715,7 +715,9 @@ export default function EmployeeIntakePage() {
             </div>
           ) : imports.filter((b) => showChecks || b.mode !== "DRY_RUN").length === 0 ? (
             <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
-              No import batches yet.
+              {process.env.NEXT_PUBLIC_INTAKE_IMPORT_ENABLED === "true"
+                ? "No import batches yet."
+                : "Import opens once the approval step is ready."}
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-xs">
