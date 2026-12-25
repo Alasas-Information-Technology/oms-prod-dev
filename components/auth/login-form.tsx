@@ -33,6 +33,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import Loader from "../ui/loader";
+import { getAppDisplayName } from "@/lib/intake/labels";
 
 const schema = z.object({
   Username: z.string().min(1, "Work email is required"),
@@ -111,7 +112,7 @@ export function LoginForm({
       <Card className="relative overflow-hidden border-border/50 shadow-sm! px-4 py-6 sm:px-6 sm:py-10">
         <CardHeader className="mb-3 flex flex-col gap-0 sm:mb-6">
           <CardDescription className="text-muted-foreground text-md">
-            Welcome to DIEZ OMS
+            Welcome to {getAppDisplayName()}
           </CardDescription>
           <h1 className="text-2xl font-extrabold">Sign In with your account</h1>
         </CardHeader>

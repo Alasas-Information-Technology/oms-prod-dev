@@ -32,6 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatIntakeDateDubai,
   formatRelativeDaysDubai,
+  INTAKE_TERMS,
 } from "@/lib/intake/labels";
 
 interface StatusCounts {
@@ -138,6 +139,7 @@ export default function EmployeeIntakePage() {
 
   const [rounds, setRounds] = useState<IntakeRound[]>([]);
   const [imports, setImports] = useState<ImportBatch[]>([]);
+  const [importEnabled, setImportEnabled] = useState(false);
   const [showChecks, setShowChecks] = useState(false);
   const [queueCounts, setQueueCounts] = useState<QueueCounts>({ needsReview: 0, all: 0 });
   const [roundFilter, setRoundFilter] = useState<string>("ALL");
@@ -163,11 +165,13 @@ export default function EmployeeIntakePage() {
     setError("");
     try {
       if (activeTab === "imports") {
-        const res = await api.get<{ items: ImportBatch[] }>("/intake/imports");
+        const res = await api.get<{ importEnabled?: boolean; items: ImportBatch[] }>("/intake/imports");
         setImports(res.data?.items ?? []);
+        setImportEnabled(Boolean(res.data?.importEnabled));
       } else if (activeTab !== "review") {
-        const res = await api.get<{ items: IntakeRound[] }>("/intake/rounds");
+        const res = await api.get<{ importEnabled?: boolean; items: IntakeRound[] }>("/intake/rounds");
         setRounds(res.data?.items ?? []);
+        setImportEnabled(Boolean(res.data?.importEnabled));
       }
       void loadCounts();
     } catch {
@@ -182,11 +186,17 @@ export default function EmployeeIntakePage() {
     const run = async () => {
       try {
         if (tab === "imports") {
-          const res = await api.get<{ items: ImportBatch[] }>("/intake/imports");
-          if (!cancelled) setImports(res.data?.items ?? []);
+          const res = await api.get<{ importEnabled?: boolean; items: ImportBatch[] }>("/intake/imports");
+          if (!cancelled) {
+            setImports(res.data?.items ?? []);
+            setImportEnabled(Boolean(res.data?.importEnabled));
+          }
         } else if (tab !== "review") {
-          const res = await api.get<{ items: IntakeRound[] }>("/intake/rounds");
-          if (!cancelled) setRounds(res.data?.items ?? []);
+          const res = await api.get<{ importEnabled?: boolean; items: IntakeRound[] }>("/intake/rounds");
+          if (!cancelled) {
+            setRounds(res.data?.items ?? []);
+            setImportEnabled(Boolean(res.data?.importEnabled));
+          }
         }
         if (!cancelled) {
           setError("");
@@ -245,7 +255,7 @@ export default function EmployeeIntakePage() {
       setConfirmDeleteId(null);
       await load("rounds");
     } catch {
-      toast.error("Only rounds with no entries can be deleted.");
+      toast.error(`Only ${INTAKE_TERMS.batches} with no entries can be deleted.`);
     } finally {
       setBusyId(null);
     }
@@ -457,10 +467,10 @@ export default function EmployeeIntakePage() {
       )}
 
       {tab === "rounds" && (
-        <section role="tabpanel" aria-label="Rounds" className="space-y-4">
+        <section role="tabpanel" aria-label={INTAKE_TERMS.Batches} className="space-y-4">
           {!loading && rounds.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter rounds by status">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={`Filter ${INTAKE_TERMS.batches} by status`}>
                 {ROUND_FILTERS.map((f) => {
                   const active = roundFilter === f.key;
                   return (
@@ -515,12 +525,12 @@ export default function EmployeeIntakePage() {
               <div className="space-y-1">
                 <h2 className="text-lg font-semibold text-foreground">How intake works</h2>
                 <p className="text-sm text-muted-foreground">
-                  Start your first round to collect employee records and documents directly from your vendors.
+                  Start your first {INTAKE_TERMS.batch} to collect employee records and documents directly from your vendors.
                 </p>
               </div>
               <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[
-                  ["1", "Create a round", "Set a closing date, write instructions, and invite vendors."],
+                  ["1", `Create a ${INTAKE_TERMS.batch}`, "Set a closing date, write instructions, and invite vendors."],
                   ["2", "Vendors send staff", "Each vendor signs in by email code and adds people and files."],
                   ["3", "Review and approve", "Check documents, fill DIEZ details, and approve ready entries."],
                   ["4", "Import as employees", "Create outsourced employee records with documents in one batch."],
@@ -713,11 +723,13 @@ export default function EmployeeIntakePage() {
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
+          ) : !importEnabled ? (
+            <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
+              {INTAKE_TERMS.importDisabledMessage}
+            </div>
           ) : imports.filter((b) => showChecks || b.mode !== "DRY_RUN").length === 0 ? (
             <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
-              {process.env.NEXT_PUBLIC_INTAKE_IMPORT_ENABLED === "true"
-                ? "No import batches yet."
-                : "Import opens once the approval step is ready."}
+              No import batches yet.
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-xs">

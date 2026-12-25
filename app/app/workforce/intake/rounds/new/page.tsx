@@ -11,7 +11,11 @@ import { IntakeVendorPicker } from "@/components/intake/IntakeVendorPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatIntakeDateDubai, formatRelativeDaysDubai } from "@/lib/intake/labels";
+import {
+  formatIntakeDateDubai,
+  formatRelativeDaysDubai,
+  INTAKE_TERMS,
+} from "@/lib/intake/labels";
 
 function defaultCloseDate(): string {
   const d = new Date(Date.now() + 14 * 86_400_000);
@@ -44,7 +48,7 @@ export default function NewIntakeRoundPage() {
 
   const submit = async (sendLinks: boolean) => {
     if (!canProceedStep1) {
-      setError("Enter a round name and closing date.");
+      setError(`Enter a ${INTAKE_TERMS.batch} name and closing date.`);
       return;
     }
     setBusy(true);
@@ -70,14 +74,14 @@ export default function NewIntakeRoundPage() {
             await api.post(`/intake/round-vendors/${encodeURIComponent(v.roundVendorId)}/send-link`);
           }
         }
-        toast.success(`Round created and links sent to ${toSend.length} vendor(s).`);
+        toast.success(`${INTAKE_TERMS.Batch} created and links sent to ${toSend.length} vendor(s).`);
       } else {
-        toast.success(`Saved "${name.trim()}" as a draft round.`);
+        toast.success(`Saved "${name.trim()}" as a draft ${INTAKE_TERMS.batch}.`);
       }
 
       router.push(`/app/workforce/intake/rounds/${encodeURIComponent(roundId)}`);
     } catch {
-      setError("Could not create the intake round. Check your details and try again.");
+      setError(`Could not create the intake ${INTAKE_TERMS.batch}. Check your details and try again.`);
     } finally {
       setBusy(false);
     }
@@ -221,7 +225,7 @@ export default function NewIntakeRoundPage() {
           <h2 className="text-base font-semibold font-display text-foreground">Check and create</h2>
           <dl className="grid gap-3.5 text-sm sm:grid-cols-2">
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
-              <dt className="text-xs font-medium text-muted-foreground">Round name</dt>
+              <dt className="text-xs font-medium text-muted-foreground">{INTAKE_TERMS.Batch} name</dt>
               <dd className="mt-1 font-semibold text-foreground"><bdi>{name}</bdi></dd>
             </div>
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">

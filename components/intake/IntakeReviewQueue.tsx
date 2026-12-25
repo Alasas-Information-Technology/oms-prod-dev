@@ -27,7 +27,7 @@ import {
   getLocationTypeLabel,
 } from "@/lib/intake/labels";
 
-const IMPORT_ENABLED = process.env.NEXT_PUBLIC_INTAKE_IMPORT_ENABLED === "true";
+const DEFAULT_IMPORT_ENABLED = false;
 
 export interface QueueSubmission {
   submission_id: string;
@@ -99,6 +99,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
     all: 0,
   });
   const [rounds, setRounds] = useState<RoundOption[]>([]);
+  const [importEnabled, setImportEnabled] = useState(DEFAULT_IMPORT_ENABLED);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -133,11 +134,12 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
       const [subRes, cntRes, rndRes] = await Promise.all([
         api.get<{ items: QueueSubmission[] }>(`/intake/submissions${qs.toString() ? `?${qs.toString()}` : ""}`),
         api.get<QueueCounts>(`/intake/submissions/counts${qs.toString() ? `?${qs.toString()}` : ""}`),
-        api.get<{ items: RoundOption[] }>("/intake/rounds"),
+        api.get<{ importEnabled?: boolean; items: RoundOption[] }>("/intake/rounds"),
       ]);
       setItems(subRes.data?.items ?? []);
       setCounts(cntRes.data ?? { needsReview: 0, sentBack: 0, approved: 0, imported: 0, linked: 0, all: 0 });
       setRounds(rndRes.data?.items ?? []);
+      setImportEnabled(Boolean(rndRes.data?.importEnabled));
       onCountsChange?.();
     } catch {
       setError("Could not load the review queue. Try again.");
@@ -156,12 +158,13 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
         const [subRes, cntRes, rndRes] = await Promise.all([
           api.get<{ items: QueueSubmission[] }>(`/intake/submissions${qs.toString() ? `?${qs.toString()}` : ""}`),
           api.get<QueueCounts>(`/intake/submissions/counts${qs.toString() ? `?${qs.toString()}` : ""}`),
-          api.get<{ items: RoundOption[] }>("/intake/rounds"),
+          api.get<{ importEnabled?: boolean; items: RoundOption[] }>("/intake/rounds"),
         ]);
         if (!cancelled) {
           setItems(subRes.data?.items ?? []);
           setCounts(cntRes.data ?? { needsReview: 0, sentBack: 0, approved: 0, imported: 0, linked: 0, all: 0 });
           setRounds(rndRes.data?.items ?? []);
+          setImportEnabled(Boolean(rndRes.data?.importEnabled));
           setError("");
         }
       } catch {
@@ -406,7 +409,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
             <Button type="button" variant="outline" size="sm" className="min-h-9" disabled={busy} onClick={() => setSendBackOpen(true)}>
               Send back…
             </Button>
-            {IMPORT_ENABLED && (
+            {importEnabled && (
               <Button
                 type="button"
                 variant="outline"
@@ -547,15 +550,17 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
         </div>
       )}
 
-      <IntakeImportSheet
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        submissionIds={approvedSelectedIds}
-        onDone={() => {
-          setSelectedIds([]);
-          void loadData();
-        }}
-      />
+      {importEnabled && (
+        <IntakeImportSheet
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          submissionIds={approvedSelectedIds}
+          onDone={() => {
+            setSelectedIds([]);
+            void loadData();
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -400,7 +400,7 @@ export default function VendorIntakeHomePage() {
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">Add one employee</p>
-              <p className="text-xs text-muted-foreground truncate">Guided 8-step form</p>
+              <p className="text-xs text-muted-foreground truncate">Guided 6-step form</p>
             </div>
           </Link>
 

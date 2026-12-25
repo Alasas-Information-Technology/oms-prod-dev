@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ExternalLink, Search } from "lucide-react";
 import api from "@/lib/api/axios";
 import { Badge } from "@/components/ui/badge";
+import { INTAKE_TERMS } from "@/lib/intake/labels";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -157,7 +158,7 @@ export function IntakeVendorPicker({
                 <th className="p-3 text-start font-medium">Vendor</th>
                 <th className="p-3 text-start font-medium">Contact email</th>
                 <th className="p-3 text-start font-medium">Accreditation</th>
-                <th className="p-3 text-start font-medium">Open round</th>
+                <th className="p-3 text-start font-medium">Open {INTAKE_TERMS.batch}</th>
               </tr>
             </thead>
             <tbody>
@@ -211,7 +212,7 @@ export function IntakeVendorPicker({
                     </td>
                     <td className="p-3 align-top">
                       {v.inOpenRound ? (
-                        <Badge tone="info">Already in an open round</Badge>
+                        <Badge tone="info">Already in an open {INTAKE_TERMS.batch}</Badge>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}

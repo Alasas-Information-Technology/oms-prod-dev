@@ -36,7 +36,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatIntakeDateDubai, formatRelativeDaysDubai } from "@/lib/intake/labels";
+import {
+  formatIntakeDateDubai,
+  formatRelativeDaysDubai,
+  INTAKE_TERMS,
+} from "@/lib/intake/labels";
 
 interface VendorCounts {
   draft: number;
@@ -148,7 +152,7 @@ export default function IntakeRoundDetailPage() {
       setRound(data);
       setError("");
     } catch {
-      setError("Could not load this intake round.");
+      setError(`Could not load this intake ${INTAKE_TERMS.batch}.`);
     } finally {
       setLoading(false);
     }
@@ -164,7 +168,7 @@ export default function IntakeRoundDetailPage() {
           setError("");
         }
       } catch {
-        if (!cancelled) setError("Could not load this intake round.");
+        if (!cancelled) setError(`Could not load this intake ${INTAKE_TERMS.batch}.`);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -387,11 +391,11 @@ export default function IntakeRoundDetailPage() {
         <Breadcrumb
           items={[
             { label: "Employee data collection", href: "/app/workforce/intake" },
-            { label: "Round" },
+            { label: INTAKE_TERMS.Batch },
           ]}
         />
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          <span>{error || "Round not found."}</span>
+          <span>{error || `${INTAKE_TERMS.Batch} not found.`}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Retry
@@ -523,7 +527,7 @@ export default function IntakeRoundDetailPage() {
         {editOpen && (
           <form onSubmit={saveEdit} className="mt-4 space-y-3 border-t border-border pt-4">
             <div className="space-y-1">
-              <Label htmlFor="edit-round-name">Round name</Label>
+              <Label htmlFor="edit-round-name">{INTAKE_TERMS.Batch} name</Label>
               <Input
                 id="edit-round-name"
                 value={editName}
@@ -609,7 +613,7 @@ export default function IntakeRoundDetailPage() {
       )}
 
       {/* Six clickable summary tiles */}
-      <section aria-label="Round summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section aria-label={`${INTAKE_TERMS.Batch} summary`} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {tiles.map((t) => (
           <Link
             key={t.label}
@@ -783,7 +787,7 @@ export default function IntakeRoundDetailPage() {
       <Sheet open={addOpen} onOpenChange={setAddOpen}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
           <SheetHeader>
-            <SheetTitle>Add vendors to round</SheetTitle>
+            <SheetTitle>Add vendors to {INTAKE_TERMS.batch}</SheetTitle>
             <SheetDescription>
               Pick active vendors with a contact email to invite to &ldquo;{round.name}&rdquo;.
             </SheetDescription>

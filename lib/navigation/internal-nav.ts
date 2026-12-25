@@ -16,6 +16,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { INTAKE_TERMS } from "@/lib/intake/labels";
+
 export interface NavSubItem {
   id?: string;
   title: string;
@@ -195,7 +197,7 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
   ]);
   group("workforce", "Workforce", [
     (can("EMPLOYEE_VIEW") || can("EMPLOYEE_VIEW_ALL")) && { id: "nav-employees", title: "Employees", url: "/app/employees", icon: Users },
-    can("INTAKE_MANAGE") && { id: "nav-employee-intake", title: "Employee intake", url: "/app/workforce/intake", icon: FileText },
+    can("INTAKE_MANAGE") && { id: "nav-employee-intake", title: INTAKE_TERMS.menuTitle, url: "/app/workforce/intake", icon: FileText },
     !!context.canViewTeam && { id: "nav-work-reports", title: "Work reports", url: "/app/work-reports", icon: Clock3 },
   ]);
   group("vendors", "Vendors", [

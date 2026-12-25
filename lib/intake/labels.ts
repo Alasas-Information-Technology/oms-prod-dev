@@ -51,6 +51,15 @@ export function getLocationTypeLabel(code?: string | null): IntakeLabelSpec {
   return LOCATION_TYPE_LABELS[key] ?? LOCATION_TYPE_LABELS.ONSHORE;
 }
 
+export const INTAKE_TERMS = {
+  menuTitle: "Employee data collection",
+  batch: "batch",
+  batches: "batches",
+  Batch: "Batch",
+  Batches: "Batches",
+  importDisabledMessage: "Import opens once the approval step is ready.",
+} as const;
+
 export function getAppDisplayName(): string {
   return (process.env.NEXT_PUBLIC_APP_DISPLAY_NAME || "DIEZ OMS").trim() || "DIEZ OMS";
 }
