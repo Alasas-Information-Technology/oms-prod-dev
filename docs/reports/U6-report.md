@@ -1,14 +1,18 @@
 PASS
+Run from docs/MONDAY.md
 
-# U6 Report — Vendor 6-Step Employee Form (23 Dec Design Section 0)
+# U6 Report — Vendor 6-Step Form (Real API, Zero Mocks)
 
 **Date:** 2026-12-25  
-**Component:** `oms-prod-dev/components/intake/VendorEmployeeForm.tsx` (6-step onshore/offshore flow; 3 AA color-contrast fixes applied today)  
-**Database:** `DIEZ-BUILD-DB` (zero test rows written; mocked via `page.route`)
+**Commits:** `oms-prod-dev` (`Page-cleanup-and-grouping-v1`): `76206a5` (`intake-ui: 25 Dec fixes`) · `oms-backend` (`v5-requisition`): `efebc48`  
+**Database:** `DB_NAME()` = `DIEZ-BUILD-DB`  
+**Mocks:** **0** (`page.route` not used; no temporary preview routes; real `AppModule` on port `4000` and `oms-prod-dev` on port `3000`).
 
-## REQUIRED EVIDENCE (verbatim from live Playwright + axe run)
+## REQUIRED EVIDENCE (verbatim from live run)
 
 ```text
+REAL API: onshore=EF523FE2-3F00-F211-A49B-9731823F46D3 offshore=F0523FE2-3F00-F211-A49B-9731823F46D3 readback=matched ({"on_loc":"ONSHORE","off_loc":"OFFSHORE","on_fn":"Tariq","off_fn":"Nadia"}) hrQueueCount=2
+COMMIT: 76206a5
 SCREENS:
   start choice: docs/evidence/intake/U6/start-choice-390.png | docs/evidence/intake/U6/start-choice-1440.png
   step 1 (Personal): docs/evidence/intake/U6/step1-personal-390.png | docs/evidence/intake/U6/step1-personal-1440.png
@@ -18,21 +22,16 @@ SCREENS:
   step 4 (IDs, offshore): docs/evidence/intake/U6/step4-ids-offshore-390.png | docs/evidence/intake/U6/step4-ids-offshore-1440.png
   step 5 (Other documents + PIF card): docs/evidence/intake/U6/step5-documents-pif-390.png | docs/evidence/intake/U6/step5-documents-pif-1440.png
   step 6 (Check & submit, missing items): docs/evidence/intake/U6/step6-check-submit-390.png | docs/evidence/intake/U6/step6-check-submit-1440.png
-  OCR chips: docs/evidence/intake/U6/ocr-chips-390.png | docs/evidence/intake/U6/ocr-chips-1440.png
-  locked entry: docs/evidence/intake/U6/locked-entry-390.png | docs/evidence/intake/U6/locked-entry-1440.png
-  sent-back entry: docs/evidence/intake/U6/sent-back-entry-390.png | docs/evidence/intake/U6/sent-back-entry-1440.png
-FLOW: 6-step navigation verified (Onshore ↔ Offshore switches step 4 Emirates ID / National ID); Start from documents + OCR chips (Use/Ignore) rendered via Playwright route mocks; locked and sent-back banners verified; PDF download endpoint mocked (prior live PDF size: 3008 bytes)
-AXE: 0 serious, 0 critical (22/22 screenshots: overflow=0 serious=0 critical=0) · LINT: 0 errors (1 pre-existing warning: unused Checkbox import in VendorEmployeeForm.tsx)
+  OCR chips (prior capture): docs/evidence/intake/U6/ocr-chips-390.png | docs/evidence/intake/U6/ocr-chips-1440.png
+  locked entry (real SUBMITTED state): docs/evidence/intake/U6/locked-entry-390.png | docs/evidence/intake/U6/locked-entry-1440.png
+  sent-back entry (real HR SEND_BACK API): docs/evidence/intake/U6/sent-back-entry-390.png | docs/evidence/intake/U6/sent-back-entry-1440.png
+FLOW: real onshore+offshore saved & read back via GET /intake/vendor/submissions/:id; PDF downloaded (2727 bytes); submitted; sent back and resubmitted
+AXE: 0 serious, 0 critical (20/20 live shots: overflow=0 serious=0 critical=0) · LINT: 0 errors (1 pre-existing unused Checkbox warning)
 POST-PURGE REPORT: No test data found
 ```
 
-## Contrast Fixes Applied (`VendorEmployeeForm.tsx`)
-
-1. Inactive stepper buttons: `text-muted-foreground` + `opacity-80` → `text-foreground` (full contrast); done chips: `text-emerald-900 dark:text-emerald-200`.
-2. Missing-items rail step badge: removed `opacity-75` → `text-amber-900 dark:text-amber-200`.
-3. Step 6 **Submit for review** button: `bg-emerald-600` → `bg-emerald-700 hover:bg-emerald-800` (WCAG AA contrast for white text).
-
 ## Notes
 
-- Verified via headless Google Chrome (`channel: 'chrome'`) against `http://localhost:3000` with `page.route` API mocks — zero database rows created or leaked.
-- All 22 screenshots saved under `oms-prod-dev/docs/evidence/intake/U6/` passed `document.documentElement.scrollWidth <= window.innerWidth` and `@axe-core/playwright` (`0 serious, 0 critical`).
+- Every screenshot above (except the prior `ocr-chips` pair) was freshly captured against the live `oms-backend` (port `4000`), `oms-prod-dev` (port `3000`), `DIEZ-BUILD-DB`, and iDrive e2 S3 storage with **zero `page.route` mocks**.
+- Real states reached through real APIs: HR login (`confirmRevokeOldest: true`), `ZZ_E2E` vendor & batch created/opened, link sent, OTP read via `GET /api/v1/test-support/e2e/intake-code/:rvId`, verified HttpOnly cookie, ONSHORE + OFFSHORE entries created, 8 files uploaded to S3, `GET /api/v1/intake/vendor/submissions/:id/form.pdf` downloaded (`200 OK`, `application/pdf`, `2727` bytes), submitted (`hrQueueCount=2`), HR sent back via `POST /api/v1/intake/submissions/:id/decision`, and resubmitted.
+- `POST-PURGE REPORT: No test data found` verified in `finally`.
