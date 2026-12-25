@@ -28,6 +28,11 @@ The five tasks are below, for reference. The line above runs them.
 
 ````
 TASK F1 (employee intake). Read docs/EMPLOYEE-INTAKE-21-DEC.md sections 2b and R6, and docs/reports/MASTER-RUN-21-DEC-E.md. BACKEND RULES and FAST TESTS of docs/REQUISITION-FLOW-REVISION-4-PROMPTS.md and the ALWAYS rules of docs/MASTER-PROMPT-21-DEC.md apply. Print DB_NAME() first (DIEZ-BUILD-DB). The only schema change allowed: step 0's two author-written SQL files, run exactly as written. This task is only the import; do nothing else.
+0b. (Third attempt, 25 Dec.) The second attempt passed the import but did not do step 0a, its report lacks the IMPORT ROW, ACTOR and DOCUMENT PATH lines, and its LINK test linked a test entry to REAL employee 1101994. Steps 0 and 0's SQL are already done: don't run those files again. Do this instead, in this order:
+   - Check employee 1101994 was not changed by that test: list every row the import or link path could have written for that employee (employee files and their versions and events, employee version history, audit rows, emergency contacts, family, qualifications, photo, outsourced and vendor fields) with a date of 22 Dec 2026 or later. If any came from the test, tell the author in the report with the table, key and column (no personal values), and change nothing by hand.
+   - Do step 0a in full (nothing in it is optional).
+   - FB1 has since changed the field set (EMPLOYEE-INTAKE-21-DEC.md section 0b, I19): father and mother, place of birth and relative in DIEZ are gone; onshore/offshore, one emergency contact with its relation, and the education completion date are in. The test entry and the section 2b mapping follow the new set. Where step 1 below names a dropped field, skip it.
+   - Import is switched off (INTAKE_IMPORT_ENABLED=false). The test sets INTAKE_IMPORT_ENABLED=true for its own process only; never change .env.
 0. (Second attempt, 22 Dec.) The first attempt imported correctly but its teardown was refused, so its test data is still in the database. Run oms-backend/docs/sql/qa-04-e2e-purge-v4.sql (GO batches; it replaces the purge and ends with a REPORT) and oms-backend/docs/sql/intake-02-fixes.sql. Then purge DELETE through the endpoint, and REPORT must say "No test data found" before you go on. Put the grids in the report.
 0a. Fix what the first attempt worked around, in commit "intake: import fixes":
    - store WOULD_CREATE and WOULD_LINK in intake.tbl_Import_Row as they are (intake-02 widened the column); remove the SKIPPED mapping;
@@ -43,9 +48,10 @@ DONE WHEN the test passes and the report contains the REQUIRED EVIDENCE. Commit 
 REQUIRED EVIDENCE (lines printed by the live run against DIEZ-BUILD-DB, copied into the report):
   DRY RUN: WOULD_CREATE
   IMPORT: CREATED <employeeId>
-  READBACK: documents=<count, at least 8> photo=yes emergencyContacts=2 family=2 qualifications=1 outsourced=yes vendor=<vendor code>
+  READBACK: documents=<count, at least 7> photo=yes emergencyContacts=1 qualifications=1 locationType=<ONSHORE|OFFSHORE> outsourced=yes vendor=<vendor code>
   STORAGE: employee files under DIEZ/<employee container>/... = <count>
-  LINK: LINKED <existing employeeId>
+  LINK: LINKED <employeeId> (a ZZ_E2E employee made by this test, never a real one)
+  REAL EMPLOYEE 1101994: rows written by the 22 Dec test = <count, expected 0>
   SECOND IMPORT: refused (<reason>)
   IMPORT ROW: WOULD_CREATE stored as WOULD_CREATE
   ACTOR: created_by = <HR user id of the test's HR persona>; an importer without EMPLOYEE_CREATE gets 403

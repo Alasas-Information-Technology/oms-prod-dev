@@ -750,14 +750,14 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
                       active
                         ? "border-secondary bg-secondary text-white shadow-xs dark:border-primary dark:bg-primary dark:text-secondary"
                         : done
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/15 dark:text-emerald-300"
-                          : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 hover:bg-emerald-500/15 dark:text-emerald-200"
+                          : "border-transparent text-foreground hover:bg-muted/60"
                     }`}
                   >
                     {done && !active ? (
                       <Check className="size-3.5 shrink-0" aria-hidden="true" />
                     ) : (
-                      <span className="tabular-nums opacity-80">{s.id}.</span>
+                      <span className="tabular-nums">{s.id}.</span>
                     )}
                     <span>{s.title}</span>
                   </button>
@@ -975,7 +975,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
 
                   {!locked && (
                     <div className="flex flex-wrap gap-3">
-                      <Button type="button" className="h-11 rounded-lg bg-emerald-600 font-semibold text-white hover:bg-emerald-700" disabled={busy} onClick={() => void submitEntry()}>
+                      <Button type="button" className="h-11 rounded-lg bg-emerald-700 font-semibold text-white hover:bg-emerald-800" disabled={busy} onClick={() => void submitEntry()}>
                         <Send className="size-4" />
                         Submit for review
                       </Button>
@@ -1075,7 +1075,7 @@ export function VendorEmployeeForm({ token, submissionId: initialId }: VendorEmp
                           className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-start text-xs text-amber-800 transition-colors hover:bg-amber-500/10 dark:text-amber-300 cursor-pointer"
                         >
                           <span className="truncate">{m.label}</span>
-                          <span className="shrink-0 font-mono text-[10px] opacity-75">Step {m.step}</span>
+                          <span className="shrink-0 font-mono text-[10px] text-amber-900 dark:text-amber-200">Step {m.step}</span>
                         </button>
                       </li>
                     ))}
