@@ -482,7 +482,7 @@ export default function IntakeSubmissionDetailPage() {
                 <bdi>{sub.full_name || "Draft entry"}</bdi>
               </h1>
               {sub.location_type && (
-                <Badge tone="neutral">{getLocationTypeLabel(sub.location_type)}</Badge>
+                <Badge tone="neutral">{getLocationTypeLabel(sub.location_type).hrLabel}</Badge>
               )}
               <IntakeStatusBadge kind="entry" code={sub.status} />
             </div>
