@@ -13,6 +13,7 @@ import {
   Compass,
   BriefcaseBusiness,
   Search,
+  Sparkles,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -71,7 +72,7 @@ export interface NavUserContext {
  * Normalized helper to test permissions with wildcard support.
  */
 export function userHasPermission(
-  permissions: string[],
+  permissions: string[] | undefined,
   perm: string
 ): boolean {
   if (!permissions || !Array.isArray(permissions)) {
@@ -213,6 +214,8 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
       { id: "sub-salary-grade", title: "Grades and salaries", url: "/app/administration/grades", icon: ShieldCheck },
     (securityActivity.some(can) || can("SECURITY.ADMIN") || can("IDENTITY_INTEGRITY_VIEW")) &&
       { id: "sub-security-dashboard", title: "Security", url: "/app/administration/security", icon: ShieldCheck },
+    can("FESTIVAL_THEME_MANAGE") &&
+      { id: "sub-festival-themes", title: "Festival themes", url: "/app/administration/festival-themes", icon: Sparkles },
   ]);
   return groups;
 }

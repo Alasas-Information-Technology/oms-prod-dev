@@ -10,6 +10,8 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/context/AuthContext";
+import { FestivalSlot, useFestival } from "@/components/festival/FestivalProvider";
+import type { FestivalMode } from "@/lib/festival/types";
 import { cn } from "@/lib/utils";
 import {
     ChevronRight,
@@ -150,6 +152,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                 {...props}
             >
                 <div className="relative shrink-0">
+                    <FestivalSlot name="avatar-hat" />
                     <Avatar
                         className={cn(
                             "size-8.5 transition-transform duration-200 group-hover:scale-105 group-active:scale-95 border shadow-2xs",
@@ -280,6 +283,7 @@ export function AccountHeader({
             <div className={cn("relative z-10 flex gap-3", inSidebar ? "items-center" : "items-start")}>
                 {/* Real-time User Photo / Avatar */}
                 <div className="relative shrink-0">
+                    <FestivalSlot name="avatar-hat" />
                     <Avatar
                         className={cn(
                             inSidebar ? "size-11 after:border-0" : "size-12 rounded-full border-2 shadow-sm",
@@ -509,6 +513,7 @@ export function AccountDropdown({
     const router = useRouter();
     const pathname = usePathname();
     const { user, logout } = useAuth();
+    const { enabled: festivalEnabled, mode: festivalMode, setMode: setFestivalMode } = useFestival();
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [open, setOpenState] = useState(defaultOpen || false);
@@ -741,6 +746,39 @@ export function AccountDropdown({
 
 
                         </DropdownMenuGroup>
+
+                        {festivalEnabled && (
+                            <>
+                                <DropdownMenuSeparator className="my-1.5 bg-border/60" />
+                                <div className="px-2.5 py-1.5" role="group" aria-label="Festive decorations">
+                                    <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+                                        Festive decorations
+                                    </p>
+                                    <div className="grid grid-cols-3 gap-1">
+                                        {(["on", "calm", "off"] as FestivalMode[]).map((option) => {
+                                            const active = festivalMode === option;
+                                            const label = option === "on" ? "On" : option === "calm" ? "Calm" : "Off";
+                                            return (
+                                                <button
+                                                    key={option}
+                                                    type="button"
+                                                    aria-pressed={active}
+                                                    onClick={() => setFestivalMode(option)}
+                                                    className={cn(
+                                                        "h-8 rounded-md border text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                                                        active
+                                                            ? "border-primary bg-primary text-primary-foreground"
+                                                            : "border-border bg-card text-foreground hover:bg-muted",
+                                                    )}
+                                                >
+                                                    {label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </>
+                        )}
                     </>
                 )}
 

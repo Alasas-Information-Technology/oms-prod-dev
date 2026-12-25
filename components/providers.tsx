@@ -7,6 +7,7 @@ import { ThemeProvider } from "./theme-provider";
 import { ConfirmProvider } from "@/hooks/use-confirm";
 import { TooltipProvider } from "./ui/tooltip";
 import { Toaster } from "./ui/sonner";
+import { FestivalProvider } from "./festival/FestivalProvider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(
@@ -31,10 +32,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
             >
                 <TooltipProvider>
                     <AuthProvider>
-                        <ConfirmProvider>
-                            {children}
-                            <Toaster />
-                        </ConfirmProvider>
+                        <FestivalProvider>
+                            <ConfirmProvider>
+                                {children}
+                                <Toaster />
+                            </ConfirmProvider>
+                        </FestivalProvider>
                     </AuthProvider>
                 </TooltipProvider>
             </ThemeProvider>
