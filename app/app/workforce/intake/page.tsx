@@ -171,7 +171,7 @@ export default function EmployeeIntakePage() {
       }
       void loadCounts();
     } catch {
-      setError("Could not load employee intake data. Check your permissions or try again.");
+      setError("Could not load employee data collection. Check your permissions or try again.");
     } finally {
       setLoading(false);
     }
@@ -194,7 +194,7 @@ export default function EmployeeIntakePage() {
         }
       } catch {
         if (!cancelled) {
-          setError("Could not load employee intake data. Check your permissions or try again.");
+          setError("Could not load employee data collection. Check your permissions or try again.");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -391,7 +391,7 @@ export default function EmployeeIntakePage() {
       {/* Segmented Dashboard Tab Bar */}
       <div
         role="tablist"
-        aria-label="Employee intake sections"
+        aria-label="Employee data collection sections"
         className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-muted/40 p-1"
       >
         <button

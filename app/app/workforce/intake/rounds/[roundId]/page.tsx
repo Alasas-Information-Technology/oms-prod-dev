@@ -386,7 +386,7 @@ export default function IntakeRoundDetailPage() {
       <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
         <Breadcrumb
           items={[
-            { label: "Employee intake", href: "/app/workforce/intake" },
+            { label: "Employee data collection", href: "/app/workforce/intake" },
             { label: "Round" },
           ]}
         />

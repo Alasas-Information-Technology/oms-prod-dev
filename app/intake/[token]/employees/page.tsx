@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { displayOrNotGiven, formatPassportMask } from "@/lib/intake/labels";
+import { displayOrNotGiven, formatPassportMask, getLocationTypeLabel } from "@/lib/intake/labels";
 
 function ReadinessRing({ percent, size = 76, stroke = 7 }: { percent: number; size?: number; stroke?: number }) {
   const clamped = Math.min(100, Math.max(0, Math.round(percent)));
@@ -466,7 +466,7 @@ export default function VendorIntakeHomePage() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name or staff no…"
+                placeholder="Search name or passport…"
                 aria-label="Search staff entries"
                 className="h-9 rounded-lg ps-9 pe-8 text-sm"
               />
@@ -582,6 +582,11 @@ export default function VendorIntakeHomePage() {
                         <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                           <bdi>{s.passportMasked ? formatPassportMask(s.passportMasked) : displayOrNotGiven(null)}</bdi>
                         </span>
+                        {s.location_type && (
+                          <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-foreground">
+                            {getLocationTypeLabel(s.location_type).vendorLabel}
+                          </span>
+                        )}
                         <IntakeStatusBadge kind="entry" code={s.status} audience="vendor" isReady={s.isReady} />
                       </div>
 

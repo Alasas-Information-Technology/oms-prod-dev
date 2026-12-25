@@ -23,10 +23,12 @@ const fontArabic = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
 });
 
+const appDisplayName = process.env.NEXT_PUBLIC_APP_DISPLAY_NAME || "DIEZ OMS";
+
 export const metadata: Metadata = {
   title: {
-    template: "%s | DIEZ OMS",
-    default: "DIEZ OMS - Enterprise Outsource Management",
+    template: `%s | ${appDisplayName}`,
+    default: `${appDisplayName} - Enterprise Outsource Management`,
   },
   description: "A unified enterprise platform to govern workforce engagement, accredit service providers, and automate the complete procurement lifecycle with government-grade security.",
 };

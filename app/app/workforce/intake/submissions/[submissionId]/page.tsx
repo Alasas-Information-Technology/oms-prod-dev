@@ -379,7 +379,7 @@ export default function IntakeSubmissionDetailPage() {
   if (error || !sub) {
     return (
       <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
-        <Breadcrumb items={[{ label: "Employee intake", href: "/app/workforce/intake?tab=review" }, { label: "Entry" }]} />
+        <Breadcrumb items={[{ label: "Employee data collection", href: "/app/workforce/intake?tab=review" }, { label: "Entry" }]} />
         <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           {error || "Entry not found."}
         </div>
@@ -709,6 +709,7 @@ export default function IntakeSubmissionDetailPage() {
                 {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : ""}
               </span>
             </div>
+            <p className="text-xs text-muted-foreground">Fields marked * are required.</p>
 
             <div className="space-y-1.5">
               <Label htmlFor="hr-emp-no" className="text-xs">Employee number</Label>
