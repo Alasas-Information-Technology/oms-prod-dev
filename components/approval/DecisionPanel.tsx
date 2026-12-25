@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { MyTaskInfo, DecisionAction, ApprovalSummary } from "@/lib/approval/types";
 import { submitDecision, submitBulkDecision, TaskConflictError } from "@/lib/approval/api";
+import { emitFestivalApproveBurst } from "@/lib/festival/types";
 import { getFinanceOptions, getRequestPage, readApiError, submitFinanceApproval } from "@/lib/request-flow/api";
 import { formatFilsToAed, parseAedToFils } from "@/lib/request-flow/budget-cost";
 import type { FinanceOptionsResult, FinanceRequesterLine, JobProfileSummary, LineScoring, RequestAdviceMix, RequestPage } from "@/lib/request-flow/types";
@@ -250,6 +251,7 @@ export function DecisionPanel({
       });
 
       toast.success("Finance allocation approved.", { id: toastId });
+      emitFestivalApproveBurst();
       onDecisionComplete?.();
     } catch (error) {
       const details = readApiError(error);
@@ -338,6 +340,7 @@ export function DecisionPanel({
           toast.error(outcome, { id: toastId });
         } else {
           toast.success(outcome, { id: toastId });
+          emitFestivalApproveBurst();
         }
       } else {
         await submitDecision(myTask.taskId, {
@@ -356,6 +359,7 @@ export function DecisionPanel({
                 : action === "COMMENT" ? "Comment saved." : "Decision saved.",
           { id: toastId },
         );
+        if (action === "APPROVE") emitFestivalApproveBurst();
       }
 
       setComment("");

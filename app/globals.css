@@ -1189,3 +1189,83 @@ section[data-band-height="list"]>div {
 html body {
   font-family: var(--font-ui);
 }
+
+/* ─── Festival Themes (scoped to [data-festival]) ─────────────────── */
+[data-festival="christmas"] {
+  --fest-red: #E24B4A;
+  --fest-green: #3B6D11;
+  --fest-gold: #EF9F27;
+  --fest-blue: #378ADD;
+  --fest-snow: rgb(133 183 235 / 0.75);
+  --fest-hat-trim: #FFFFFF;
+}
+
+.dark[data-festival="christmas"] {
+  --fest-red: #F09595;
+  --fest-green: #97C459;
+  --fest-gold: #FAC775;
+  --fest-blue: #85B7EB;
+  --fest-snow: rgb(230 241 251 / 0.85);
+  --fest-hat-trim: #EFEFEF;
+}
+
+/* FT-10: runtime primary colour override while preserving base focus ring. */
+html[data-festival][data-festival-has-primary="true"] {
+  --primary: var(--fest-primary);
+  --primary-foreground: var(--fest-on-primary);
+  --primary-dark: var(--fest-primary-text);
+  --primary-light: var(--fest-primary);
+  --ring: #4AB7B6;
+  --sidebar-ring: #4AB7B6;
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] {
+  --primary: var(--fest-primary);
+  --primary-foreground: var(--fest-on-primary);
+  --primary-dark: var(--fest-primary);
+  --primary-light: var(--fest-primary);
+  --ring: #6bd4d3;
+  --sidebar-ring: #6bd4d3;
+}
+
+html[data-festival][data-festival-has-primary="true"]:not(.dark) :is(.text-primary, .hover\:text-primary:hover) {
+  color: var(--fest-primary-text);
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] :is(.text-primary, .text-primary-dark, .hover\:text-primary:hover) {
+  color: var(--fest-primary);
+}
+
+@keyframes fest-bulb-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+[data-festival-motion="on"] .fest-bulb-twinkle {
+  animation: fest-bulb-twinkle 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fest-bulb-twinkle {
+    animation: none !important;
+  }
+}
+
+@media print {
+  [data-festival-decoration] {
+    display: none !important;
+  }
+
+  html[data-festival][data-festival-has-primary="true"] {
+    --primary: #4AB7B6;
+    --primary-foreground: #FFFFFF;
+    --primary-dark: #3A9796;
+    --primary-light: #6FC9C8;
+    --ring: #4AB7B6;
+    --sidebar-ring: #4AB7B6;
+  }
+
+  html[data-festival][data-festival-has-primary="true"]:not(.dark) :is(.text-primary, .hover\:text-primary:hover) {
+    color: #4AB7B6;
+  }
+}

@@ -2,6 +2,7 @@
 
 import { LoginForm } from "@/components/auth/login-form";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { FestivalSlot } from "@/components/festival/FestivalProvider";
 import Image from "next/image";
 import { shellIcons } from "@/components/ui/layouts/internal-shell-icons";
 
@@ -47,6 +48,7 @@ export default function LoginPage() {
             <p className="max-w-lg pe-5 text-sm leading-relaxed text-primary-foreground/80 dark:text-text-secondary lg:pe-0 lg:text-base">
               A single, highly secure system that makes it easy to manage your workers, approve contractors, and handle all your business purchasing from start to finish.
             </p>
+            <FestivalSlot name="login-scene" />
           </div>
 
           <Image
