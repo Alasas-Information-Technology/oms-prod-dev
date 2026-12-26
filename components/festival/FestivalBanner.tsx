@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useFestival } from "./FestivalProvider";
+import { ChristmasBannerSnow } from "./ChristmasButtonSnow";
 
 const dubaiDayFmt = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Dubai",
@@ -136,6 +137,7 @@ export function FestivalBannerBackdrop({ code }: { code: string | null }) {
             className="festival-banner-image absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-right dark:block"
           />
           <div className="festival-banner-gradient absolute inset-0" />
+          <ChristmasBannerSnow />
         </>
       )}
       {code === "NEW_YEAR" && (

@@ -295,17 +295,89 @@ export function ChristmasButtonSnow() {
       <Image
         height={3}
         width={30}
-        src="/images/illustrations/christmas/snow-4.png"
+        src="/images/illustrations/christmas/snow-3.png"
         alt=""
-        className="pointer-events-none absolute -top-[5px] right-0 h-3! w-30! origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[1.5px] group-active:scale-y-75 motion-reduce:transition-none"
+        className="pointer-events-none
+         absolute -top-[5px] right-0 h-4! w-20! 
+         object-cover
+         origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[1.5px] group-active:scale-y-75 motion-reduce:transition-none"
       />
       <Image
         height={3}
         width={25}
         src="/images/illustrations/christmas/snow-1.png"
         alt=""
-        className="pointer-events-none absolute -top-[7px] left-0 h-3! w-30! origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[2px] group-active:scale-y-75 motion-reduce:transition-none"
+        className="pointer-events-none absolute -top-[4px] left-0 h-3! w-30! origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[2px] group-active:scale-y-75 motion-reduce:transition-none"
+      />
+
+      <Image
+        height={3}
+        width={25}
+        src="/images/illustrations/christmas/snow-5.png"
+        alt=""
+        className="pointer-events-none absolute -top-[12px] right-0 h-5! w-5! origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[2px] group-active:scale-y-75 motion-reduce:transition-none"
       />
     </span>
+  );
+}
+
+/**
+ * Interactive snow drift along the top edge of Christmas welcome banners:
+ * brushing the top ledge or pressing the banner kicks loose the same
+ * 3-tier soft snowball physics on the shared canvas.
+ */
+export function ChristmasBannerSnow() {
+  const { effectiveMotion } = useFestival();
+  const anchorRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    const anchor = anchorRef.current;
+    const banner = anchor?.parentElement?.parentElement;
+    if (!banner || effectiveMotion !== "on") return;
+
+    let lastBrush = 0;
+    const onDown = (e: PointerEvent) => {
+      emitSnowBurst(banner.getBoundingClientRect(), e.clientX, false);
+    };
+    const onMove = (e: PointerEvent) => {
+      const rect = banner.getBoundingClientRect();
+      if (e.clientY - rect.top > 36 || e.clientY < rect.top - 8) return;
+      const now = performance.now();
+      if (now - lastBrush < 55) return;
+      lastBrush = now;
+      emitSnowBurst(rect, e.clientX, true);
+    };
+
+    banner.addEventListener("pointerdown", onDown, { passive: true });
+    banner.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      banner.removeEventListener("pointerdown", onDown);
+      banner.removeEventListener("pointermove", onMove);
+    };
+  }, [effectiveMotion]);
+
+  return (
+    <div
+      ref={anchorRef}
+      aria-hidden="true"
+      data-festival-decoration="christmas-banner-snow"
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-5 items-start justify-between overflow-hidden print:hidden"
+    >
+      <img
+        src="/images/illustrations/christmas/snow-1.png"
+        alt=""
+        className="h-4 w-44 max-w-[35%] object-cover object-top opacity-95"
+      />
+      <img
+        src="/images/illustrations/christmas/snow-3.png"
+        alt=""
+        className="h-4 w-48 max-w-[35%] object-cover object-top opacity-95"
+      />
+      <img
+        src="/images/illustrations/christmas/snow-4.png"
+        alt=""
+        className="hidden h-4 w-44 max-w-[30%] object-cover object-top opacity-95 sm:block"
+      />
+    </div>
   );
 }
