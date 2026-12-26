@@ -85,7 +85,7 @@ export function HRWelcomeBanner({
 
   return (
     <section
-      className={`relative isolate overflow-hidden rounded-2xl bg-secondary text-white ${
+      className={`relative isolate rounded-2xl bg-secondary text-white ${
         fest.hasPrimary ? "festival-welcome-banner" : ""
       }`}
     >

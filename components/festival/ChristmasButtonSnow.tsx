@@ -295,10 +295,10 @@ export function ChristmasButtonSnow() {
       <Image
         height={3}
         width={30}
-        src="/images/illustrations/christmas/snow-3.png"
+        src="/images/illustrations/christmas/snow-4.png"
         alt=""
         className="pointer-events-none
-         absolute -top-[5px] right-0 h-4! w-20! 
+         absolute -top-[7px] right-0 h-4! w-20! 
          object-cover
          origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[1.5px] group-active:scale-y-75 motion-reduce:transition-none"
       />
@@ -307,7 +307,9 @@ export function ChristmasButtonSnow() {
         width={25}
         src="/images/illustrations/christmas/snow-1.png"
         alt=""
-        className="pointer-events-none absolute -top-[4px] left-0 h-3! w-30! origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[2px] group-active:scale-y-75 motion-reduce:transition-none"
+        className="pointer-events-none absolute 
+        -top-[7px] right-18 left-0 h-3! w-30! 
+        origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[2px] group-active:scale-y-75 motion-reduce:transition-none"
       />
 
       <Image
@@ -315,7 +317,8 @@ export function ChristmasButtonSnow() {
         width={25}
         src="/images/illustrations/christmas/snow-5.png"
         alt=""
-        className="pointer-events-none absolute -top-[12px] right-0 h-5! w-5! origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[2px] group-active:scale-y-75 motion-reduce:transition-none"
+        className="pointer-events-none absolute -top-[15px] right-0 h-5! w-5!
+         origin-bottom transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:translate-y-[2px] group-active:scale-y-75 motion-reduce:transition-none"
       />
     </span>
   );
@@ -332,7 +335,7 @@ export function ChristmasBannerSnow() {
 
   React.useEffect(() => {
     const anchor = anchorRef.current;
-    const banner = anchor?.parentElement?.parentElement;
+    const banner = anchor?.parentElement;
     if (!banner || effectiveMotion !== "on") return;
 
     let lastBrush = 0;
@@ -367,7 +370,7 @@ export function ChristmasBannerSnow() {
       <svg
         viewBox="0 0 1200 36"
         preserveAspectRatio="none"
-        className="block h-full w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]"
+        className="block h-full w-full rounded-t-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]"
       >
         <defs>
           <linearGradient id="banner-snow-back" x1="0" y1="0" x2="0" y2="1">
@@ -396,6 +399,40 @@ export function ChristmasBannerSnow() {
         <circle cx="535" cy="18" r="1.9" fill="#FFFFFF" opacity="0.8" />
         <circle cx="828" cy="19" r="2.1" fill="#E6F0FA" opacity="0.8" />
         <circle cx="1062" cy="16" r="1.8" fill="#FFFFFF" opacity="0.85" />
+      </svg>
+
+      {/* Snowman perched on top of the banner snowbank */}
+      <svg
+        viewBox="0 0 64 72"
+        className="pointer-events-none absolute -top-11 right-28 hidden h-14 w-12 drop-shadow-[0_3px_5px_rgba(0,0,0,0.22)] sm:block"
+        aria-hidden="true"
+      >
+        {/* Stick arms */}
+        <path d="M18 46 L5 36 M9 39 L6 33 M46 46 L59 36 M55 39 L58 33" stroke="#6B4423" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        {/* Body */}
+        <circle cx="32" cy="54" r="15" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" />
+        {/* Buttons */}
+        <circle cx="32" cy="49" r="1.7" fill="#1E293B" />
+        <circle cx="32" cy="55" r="1.7" fill="#1E293B" />
+        <circle cx="32" cy="61" r="1.7" fill="#1E293B" />
+        {/* Head */}
+        <circle cx="32" cy="30" r="11" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
+        {/* Scarf */}
+        <rect x="20" y="38" width="24" height="5" rx="2.5" fill="#B10021" />
+        <path d="M37 42 L41 53 L35 53 L33 42 Z" fill="#B10021" />
+        {/* Eyes & smile */}
+        <circle cx="28" cy="28" r="1.5" fill="#0F172A" />
+        <circle cx="36" cy="28" r="1.5" fill="#0F172A" />
+        <circle cx="27.5" cy="34" r="0.9" fill="#0F172A" />
+        <circle cx="30" cy="35.3" r="0.9" fill="#0F172A" />
+        <circle cx="33" cy="35.3" r="0.9" fill="#0F172A" />
+        <circle cx="35.5" cy="34" r="0.9" fill="#0F172A" />
+        {/* Carrot nose */}
+        <path d="M32 30 L42 32 L32 33.5 Z" fill="#F97316" />
+        {/* Top hat */}
+        <rect x="19" y="18" width="26" height="3.6" rx="1.8" fill="#1E293B" />
+        <rect x="23" y="4" width="18" height="15" rx="2" fill="#1E293B" />
+        <rect x="23" y="14" width="18" height="3.2" fill="#B10021" />
       </svg>
     </div>
   );
