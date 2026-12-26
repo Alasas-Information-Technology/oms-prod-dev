@@ -103,9 +103,9 @@ const PREVIEW_DEFAULTS: Record<string, ActiveFestival> = {
     greeting: "Happy New Year",
     motionAllowed: true,
     endsOn: `${new Date().getFullYear() + 1}-01-03`,
-    primaryColor: null,
-    onPrimary: null,
-    primaryText: null,
+    primaryColor: "#B8862B",
+    onPrimary: "#2E220B",
+    primaryText: "#815E1E",
   },
   CHRISTMAS: {
     code: "CHRISTMAS",
@@ -113,7 +113,7 @@ const PREVIEW_DEFAULTS: Record<string, ActiveFestival> = {
     motionAllowed: true,
     endsOn: `${new Date().getFullYear()}-12-30`,
     primaryColor: "#E95E5E",
-    onPrimary: "#3A0F0F",
+    onPrimary: "#FFFFFF",
     primaryText: "#A34242",
   },
 };

@@ -216,6 +216,18 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             </>
           )
         }
+        {/* New Year Special */}
+        {festival?.code === "NEW_YEAR" && (variant === 'primary' || variant === 'default' || !variant)
+          && (
+            <img
+              src="/images/illustrations/new-year/button-star.svg"
+              alt=""
+              aria-hidden="true"
+              data-festival-decoration="new-year-button-star"
+              className="pointer-events-none absolute -top-1 -right-1 size-3 print:hidden"
+            />
+          )
+        }
 
 
 

@@ -87,6 +87,7 @@ function toPayload(f: AdminFestival): UpdateAdminFestivalPayload {
     motionAllowed: f.motionAllowed,
     priority: f.priority,
     primaryColor: f.primaryColor,
+    onPrimaryColor: f.onPrimaryColor ?? null,
     rowVer: f.rowVer,
   };
 }
@@ -288,7 +289,7 @@ export function FestivalThemesPage() {
   const winner = festivals.filter(f => getFestivalStatus(f, todayIso) === "Showing now")
     .sort((a, b) => a.priority - b.priority)[0];
   const colourCheck = palette && edited?.primaryColor
-    ? checkFestivalColour(edited.primaryColor, palette.dark, palette.white)
+    ? checkFestivalColour(edited.primaryColor, palette.dark, palette.white, edited.onPrimaryColor)
     : null;
 
   return (
@@ -560,6 +561,29 @@ export function FestivalThemesPage() {
                     </p>
                   )}
 
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="festival-label-colour"
+                      className="text-sm font-medium text-foreground"
+                    >
+                      Label colour (optional)
+                    </label>
+                    <Input
+                      id="festival-label-colour"
+                      placeholder="Auto (e.g. #FFFFFF)"
+                      value={edited.onPrimaryColor ?? ""}
+                      onChange={(e) =>
+                        setEdited({
+                          ...edited,
+                          onPrimaryColor: e.target.value
+                            ? e.target.value.toUpperCase()
+                            : null,
+                        })
+                      }
+                      className="min-h-11 font-mono"
+                    />
+                  </div>
+
                   {colourCheck && colourCheck.isHexValid && (
                     <div className="space-y-3 rounded-xl border border-border p-3.5">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -592,8 +616,8 @@ export function FestivalThemesPage() {
                         </div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-muted-foreground">Label {colourCheck.onPrimary} on fill (need 4.5:1)</span>
-                          <span className={colourCheck.onPrimaryPasses ? "font-medium text-success" : "font-medium text-destructive"}>
-                            {colourCheck.onPrimaryRatio.toFixed(2)}:1 — {colourCheck.onPrimaryPasses ? "Passes" : "Too light"}
+                          <span className={colourCheck.onPrimaryPasses ? "font-medium text-success" : "font-medium text-warning"}>
+                            {colourCheck.onPrimaryRatio.toFixed(2)}:1 — {colourCheck.onPrimaryPasses ? "Passes" : (colourCheck.onPrimaryWarning || "Harder to read: below 4.5:1")}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">

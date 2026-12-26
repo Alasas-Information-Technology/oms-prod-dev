@@ -14,6 +14,7 @@ export interface AdminFestival {
   motionAllowed: boolean;
   priority: number;
   primaryColor: string | null;
+  onPrimaryColor?: string | null;
   onPrimary: string | null;
   primaryText: string | null;
   updatedAt: string | null;
@@ -33,6 +34,7 @@ export interface UpdateAdminFestivalPayload {
   motionAllowed: boolean;
   priority: number;
   primaryColor: string | null;
+  onPrimaryColor?: string | null;
   rowVer: string;
 }
 

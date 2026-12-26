@@ -150,6 +150,15 @@ export function InternalSidebar() {
                               className="festival-nav-image pointer-events-none absolute inset-y-0 right-0 h-full w-auto max-w-none object-right print:hidden"
                             />
                           )}
+                          {isActive && festival?.code === "NEW_YEAR" && (
+                            <img
+                              src="/images/illustrations/new-year/new-year-nav.svg"
+                              alt=""
+                              aria-hidden="true"
+                              data-festival-decoration="new-year-nav"
+                              className="festival-nav-image pointer-events-none absolute inset-y-0 right-0 h-full w-auto max-w-none object-right print:hidden"
+                            />
+                          )}
                           <Icon icon={internalSidebarIcons[item.id]} aria-hidden="true" className="relative z-10 size-5! shrink-0" />
                           {isExpanded && <span className="relative z-10 min-w-0 flex-1 truncate">{item.title}</span>}
                           {isExpanded && item.id === "nav-approvals" && (
