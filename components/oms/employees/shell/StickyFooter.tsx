@@ -22,9 +22,11 @@ export function StickyFooter({
   activeStep,
   totalSteps,
   nextStepTitle,
+  isStepOptionalOrSatisfied,
   isReadyToCreate,
   onBack,
   onContinue,
+  onSkipForNow,
   onCreate,
 }: StickyFooterProps) {
   const isFirstStep = activeStep === 1;
@@ -55,14 +57,26 @@ export function StickyFooter({
           <span>Back</span>
         </Button>
 
+        <div className="hidden md:flex items-center">
+          {!isLastStep && isStepOptionalOrSatisfied && (
+            <button
+              type="button"
+              onClick={onSkipForNow}
+              className="px-3 text-xs font-semibold text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
+            >
+              Skip for now (optional step)
+            </button>
+          )}
+        </div>
+
         <div className="flex items-center gap-2.5 sm:gap-3">
           {!isLastStep && (
             <Button
               type="button"
-              variant="outline"
+              disabled={!isStepOptionalOrSatisfied}
               onClick={onContinue}
               data-testid="continue-btn"
-              className="h-10 gap-2 rounded-xl border-border bg-background px-3.5 text-xs font-semibold text-foreground hover:bg-muted sm:px-5 sm:text-sm"
+              className="h-10 gap-2 rounded-xl bg-primary px-3.5 text-xs font-semibold text-secondary hover:bg-primary/90 sm:px-5 sm:text-sm disabled:opacity-50"
             >
               <span className="max-w-[140px] truncate sm:max-w-[240px]">
                 {nextStepTitle ? `Continue to ${nextStepTitle}` : "Continue"}

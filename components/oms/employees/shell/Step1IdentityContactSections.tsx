@@ -1,14 +1,12 @@
 "use client";
 
 import * as React from "react";
-import * as SwitchPrimitive from "@radix-ui/react-switch";
 import {
   ArrowLeft,
   ArrowRight,
-  Calendar,
+  Calendar as CalendarIcon,
   Camera,
   CheckCircle2,
-  ChevronDown,
   Languages as LanguagesIcon,
   Pencil,
   Plus,
@@ -16,6 +14,19 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { AvatarUploader } from "@/components/oms/employees/photo";
 import type { HrmsRow } from "@/components/oms/employees/employee-hrms";
 import type { EmployeeRecord } from "@/components/oms/employees/employee-store";
@@ -56,10 +67,24 @@ const LANGUAGE_OPTIONS = [
 ];
 
 const inputClass =
-  "h-10 w-full min-w-0 rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-10 rounded-xl bg-muted/40 text-sm focus-visible:bg-background";
 
-const selectClass =
-  "h-10 w-full min-w-0 appearance-none rounded-xl border border-border bg-muted/40 pl-3 pr-9 text-sm text-foreground outline-none transition-colors focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer";
+const selectTriggerClass =
+  "h-10 w-full rounded-xl bg-muted/40 text-sm focus-visible:bg-background";
+
+function parseIsoDate(value: string): Date | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function formatIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 
 function FieldLabel({
   htmlFor,
@@ -134,12 +159,14 @@ function Step1FooterNav({
   onPrev,
   nextLabel,
   onNext,
+  nextDisabled,
   rightSlot,
 }: {
   prevLabel?: string;
   onPrev?: () => void;
   nextLabel?: string;
   onNext?: () => void;
+  nextDisabled?: boolean;
   rightSlot?: React.ReactNode;
 }) {
   return (
@@ -159,22 +186,21 @@ function Step1FooterNav({
         )}
       </div>
 
-      <div>
-        {rightSlot
-          ? rightSlot
-          : nextLabel &&
-          onNext && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onNext}
-              className="h-9 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-foreground hover:bg-primary/20"
-            >
-              <span>Next: {nextLabel}</span>
-              <ArrowRight className="size-3.5" />
-            </Button>
-          )}
+      <div className="flex flex-wrap items-center gap-2">
+        {rightSlot}
+        {nextLabel && onNext && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={nextDisabled}
+            onClick={onNext}
+            className="h-9 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-foreground hover:bg-primary/20 disabled:opacity-50"
+          >
+            <span>Next: {nextLabel}</span>
+            <ArrowRight className="size-3.5" />
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -231,6 +257,114 @@ function SegmentedOptionGrid({
   );
 }
 
+function DateInput({
+  id,
+  testId,
+  ariaLabel,
+  calendarAriaLabel,
+  value,
+  onChange,
+  disabled,
+}: {
+  id: string;
+  testId?: string;
+  ariaLabel: string;
+  calendarAriaLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const selectedDate = React.useMemo(() => parseIsoDate(value), [value]);
+
+  return (
+    <div className="relative flex items-center">
+      <Input
+        id={id}
+        data-testid={testId}
+        aria-label={ariaLabel}
+        type="date"
+        inputSize="md"
+        disabled={disabled}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(
+          inputClass,
+          "pr-10 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none",
+        )}
+      />
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={calendarAriaLabel}
+            disabled={disabled}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <CalendarIcon className="size-4" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-auto p-0">
+          <Calendar
+            mode="single"
+            selected={selectedDate}
+            defaultMonth={selectedDate}
+            onSelect={(date) => {
+              if (date) {
+                onChange(formatIsoDate(date));
+                setOpen(false);
+              }
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function SelectControl({
+  id,
+  testId,
+  ariaLabel,
+  placeholder,
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  id?: string;
+  testId?: string;
+  ariaLabel: string;
+  placeholder: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger
+        id={id}
+        data-testid={testId}
+        aria-label={ariaLabel}
+        size="md"
+        className={selectTriggerClass}
+      >
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option} value={option}>
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 function SwitchControl({
   id,
   checked,
@@ -245,20 +379,13 @@ function SwitchControl({
   ariaLabel: string;
 }) {
   return (
-    <SwitchPrimitive.Root
+    <Switch
       id={id}
       aria-label={ariaLabel}
       disabled={disabled}
       checked={checked}
       onCheckedChange={onCheckedChange}
-      className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-slate-300 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:bg-slate-700",
-        "data-[state=checked]:bg-secondary dark:data-[state=checked]:bg-primary",
-        disabled && "cursor-not-allowed opacity-50",
-      )}
-    >
-      <SwitchPrimitive.Thumb className="pointer-events-none block size-5 translate-x-0.5 rounded-full bg-white shadow-xs transition-transform data-[state=checked]:translate-x-5.5" />
-    </SwitchPrimitive.Root>
+    />
   );
 }
 
@@ -270,6 +397,9 @@ export interface Step1SectionProps {
   missing: RequiredFieldMissing[];
   mode: "create" | "edit" | "view";
   onNavigateSection: (sectionId: string) => void;
+  nextStepTitle?: string;
+  stepHasMissing?: boolean;
+  onContinueStep?: () => void;
 }
 
 export function Step1IdentityContactSection({
@@ -278,6 +408,9 @@ export function Step1IdentityContactSection({
   missing,
   mode,
   onNavigateSection,
+  nextStepTitle,
+  stepHasMissing = false,
+  onContinueStep,
 }: Step1SectionProps) {
   const fullState = state.state;
   const { employee, extras } = fullState.data;
@@ -406,10 +539,11 @@ export function Step1IdentityContactSection({
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-employeeId" label="Employee number" required />
             <div className="relative flex items-center">
-              <input
+              <Input
                 id="field-employeeId"
                 data-testid="field-employeeId"
                 type="text"
+                inputSize="md"
                 value={emp("employeeId")}
                 disabled={readOnly}
                 placeholder="e.g. EMP-2026-0412"
@@ -418,17 +552,19 @@ export function Step1IdentityContactSection({
                 className={cn(inputClass, "pr-20 font-mono")}
               />
               {!readOnly && (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     const year = new Date().getFullYear();
                     const suffix = String(Math.floor(1000 + Math.random() * 9000));
                     setEmp("employeeId", `EMP-${year}-${suffix}`);
                   }}
-                  className="absolute right-1.5 rounded-lg bg-primary/15 px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-primary/25"
+                  className="absolute right-1.5 h-7 rounded-lg bg-primary/15 px-2.5 text-[11px] font-semibold text-foreground hover:bg-primary/25"
                 >
                   Auto-fill
-                </button>
+                </Button>
               )}
             </div>
             {errorFor("employeeId") && (
@@ -443,10 +579,11 @@ export function Step1IdentityContactSection({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-firstName" label="First name" required />
-            <input
+            <Input
               id="field-firstName"
               data-testid="field-firstName"
               type="text"
+              inputSize="md"
               autoComplete="given-name"
               placeholder="First name"
               disabled={readOnly}
@@ -464,10 +601,11 @@ export function Step1IdentityContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-middleName" label="Middle name" />
-            <input
+            <Input
               id="field-middleName"
               data-testid="field-middleName"
               type="text"
+              inputSize="md"
               placeholder="Optional"
               disabled={readOnly}
               value={middleName}
@@ -478,10 +616,11 @@ export function Step1IdentityContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-lastName" label="Last name" required />
-            <input
+            <Input
               id="field-lastName"
               data-testid="field-lastName"
               type="text"
+              inputSize="md"
               autoComplete="family-name"
               placeholder="Last name"
               disabled={readOnly}
@@ -500,6 +639,7 @@ export function Step1IdentityContactSection({
 
         <Step1FooterNav
           nextLabel="Personal details"
+          nextDisabled={remainingCount > 0}
           onNext={() => onNavigateSection("personal")}
         />
       </section>
@@ -509,8 +649,6 @@ export function Step1IdentityContactSection({
   if (sectionId === "personal") {
     const heightVal = Number(get("height")) || 170;
     const weightVal = Number(get("weight")) || 70;
-    const heightPercent = ((heightVal - 120) / (220 - 120)) * 100;
-    const weightPercent = ((weightVal - 40) / (180 - 40)) * 100;
     const remainingCount = ["nationality", "dateOfBirth", "gender"].filter(
       (key) => missing.some((item) => item.fieldKey === key),
     ).length;
@@ -528,28 +666,16 @@ export function Step1IdentityContactSection({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-nationality" label="Nationality" required />
-            <div className="relative">
-              <select
-                id="field-nationality"
-                data-testid="field-nationality"
-                aria-label="Nationality"
-                disabled={readOnly}
-                value={get("nationality")}
-                onChange={(event) => set("nationality", event.target.value)}
-                className={cn(
-                  selectClass,
-                  !get("nationality") && "text-muted-foreground",
-                )}
-              >
-                <option value="">Select country</option>
-                {COUNTRY_LIST.map((country) => (
-                  <option key={country} value={country}>
-                    {country}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-            </div>
+            <SelectControl
+              id="field-nationality"
+              testId="field-nationality"
+              ariaLabel="Nationality"
+              placeholder="Select country"
+              disabled={readOnly}
+              value={get("nationality")}
+              options={COUNTRY_LIST}
+              onChange={(value) => set("nationality", value)}
+            />
             {errorFor("nationality") && (
               <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
                 {errorFor("nationality")}
@@ -559,22 +685,15 @@ export function Step1IdentityContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-dateOfBirth" label="Date of birth" required />
-            <div className="relative">
-              <input
-                id="field-dateOfBirth"
-                data-testid="field-dateOfBirth"
-                aria-label="Date of birth"
-                type="date"
-                disabled={readOnly}
-                value={emp("dateOfBirth")}
-                onChange={(event) => setEmp("dateOfBirth", event.target.value)}
-                className={cn(
-                  inputClass,
-                  "pr-9 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer",
-                )}
-              />
-              <Calendar className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-            </div>
+            <DateInput
+              id="field-dateOfBirth"
+              testId="field-dateOfBirth"
+              ariaLabel="Date of birth"
+              calendarAriaLabel="Open date of birth calendar"
+              disabled={readOnly}
+              value={emp("dateOfBirth")}
+              onChange={(value) => setEmp("dateOfBirth", value)}
+            />
             {errorFor("dateOfBirth") && (
               <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
                 {errorFor("dateOfBirth")}
@@ -584,27 +703,15 @@ export function Step1IdentityContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-countryOfBirth" label="Country of birth" />
-            <div className="relative">
-              <select
-                id="field-countryOfBirth"
-                aria-label="Country of birth"
-                disabled={readOnly}
-                value={get("countryOfBirth")}
-                onChange={(event) => set("countryOfBirth", event.target.value)}
-                className={cn(
-                  selectClass,
-                  !get("countryOfBirth") && "text-muted-foreground",
-                )}
-              >
-                <option value="">Select country</option>
-                {COUNTRY_LIST.map((country) => (
-                  <option key={country} value={country}>
-                    {country}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-            </div>
+            <SelectControl
+              id="field-countryOfBirth"
+              ariaLabel="Country of birth"
+              placeholder="Select country"
+              disabled={readOnly}
+              value={get("countryOfBirth")}
+              options={COUNTRY_LIST}
+              onChange={(value) => set("countryOfBirth", value)}
+            />
           </div>
         </div>
 
@@ -644,26 +751,21 @@ export function Step1IdentityContactSection({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-3 rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="field-height" className="text-xs font-semibold text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 Height (cm)
-              </label>
+              </span>
               <span className="rounded-full bg-secondary px-3 py-0.5 text-xs font-bold tabular-nums text-white">
                 {heightVal} cm
               </span>
             </div>
-            <input
-              id="field-height"
-              type="range"
+            <Slider
               aria-label="Height (cm)"
               min={120}
               max={220}
-              value={heightVal}
+              step={1}
+              value={[heightVal]}
               disabled={readOnly}
-              onChange={(event) => set("height", event.target.value)}
-              style={{
-                background: `linear-gradient(to right, var(--secondary) 0%, var(--secondary) ${heightPercent}%, var(--muted) ${heightPercent}%, var(--muted) 100%)`,
-              }}
-              className="h-2 w-full cursor-pointer appearance-none rounded-full [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-secondary [&::-webkit-slider-thumb]:bg-white"
+              onValueChange={([value]) => set("height", String(value))}
             />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>120 cm</span>
@@ -673,26 +775,21 @@ export function Step1IdentityContactSection({
 
           <div className="space-y-3 rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="field-weight" className="text-xs font-semibold text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 Weight (kg)
-              </label>
+              </span>
               <span className="rounded-full bg-secondary px-3 py-0.5 text-xs font-bold tabular-nums text-white">
                 {weightVal} kg
               </span>
             </div>
-            <input
-              id="field-weight"
-              type="range"
+            <Slider
               aria-label="Weight (kg)"
               min={40}
               max={180}
-              value={weightVal}
+              step={1}
+              value={[weightVal]}
               disabled={readOnly}
-              onChange={(event) => set("weight", event.target.value)}
-              style={{
-                background: `linear-gradient(to right, var(--secondary) 0%, var(--secondary) ${weightPercent}%, var(--muted) ${weightPercent}%, var(--muted) 100%)`,
-              }}
-              className="h-2 w-full cursor-pointer appearance-none rounded-full [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-secondary [&::-webkit-slider-thumb]:bg-white"
+              onValueChange={([value]) => set("weight", String(value))}
             />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>40 kg</span>
@@ -705,6 +802,7 @@ export function Step1IdentityContactSection({
           prevLabel="Identity"
           onPrev={() => onNavigateSection("identity")}
           nextLabel="Contact & Address"
+          nextDisabled={remainingCount > 0}
           onNext={() => onNavigateSection("contact")}
         />
       </section>
@@ -752,34 +850,23 @@ export function Step1IdentityContactSection({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <FieldLabel htmlFor="field-previousNationality" label="Previous nationality" />
-          <div className="relative">
-            <select
-              id="field-previousNationality"
-              aria-label="Previous nationality"
-              disabled={readOnly}
-              value={get("previousNationality")}
-              onChange={(event) => set("previousNationality", event.target.value)}
-              className={cn(
-                selectClass,
-                !get("previousNationality") && "text-muted-foreground",
-              )}
-            >
-              <option value="">Select country</option>
-              {COUNTRY_LIST.map((country) => (
-                <option key={country} value={country}>
-                  {country}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-          </div>
+          <SelectControl
+            id="field-previousNationality"
+            ariaLabel="Previous nationality"
+            placeholder="Select country"
+            disabled={readOnly}
+            value={get("previousNationality")}
+            options={COUNTRY_LIST}
+            onChange={(value) => set("previousNationality", value)}
+          />
         </div>
 
         <div className="space-y-1.5">
           <FieldLabel htmlFor="field-regionOfBirth" label="Region of birth" />
-          <input
+          <Input
             id="field-regionOfBirth"
             type="text"
+            inputSize="md"
             placeholder="State or province"
             disabled={readOnly}
             value={get("regionOfBirth")}
@@ -790,9 +877,10 @@ export function Step1IdentityContactSection({
 
         <div className="space-y-1.5">
           <FieldLabel htmlFor="field-firstPointOfEntry" label="First point of entry" />
-          <input
+          <Input
             id="field-firstPointOfEntry"
             type="text"
+            inputSize="md"
             placeholder="Port or airport of entry"
             disabled={readOnly}
             value={get("firstPointOfEntry")}
@@ -803,39 +891,37 @@ export function Step1IdentityContactSection({
 
         <div className="space-y-1.5">
           <FieldLabel htmlFor="field-dateOfDeath" label="Date of death" />
-          <div className="relative">
-            <input
-              id="field-dateOfDeath"
-              type="date"
-              disabled
-              value={get("dateOfDeath")}
-              onChange={(event) => set("dateOfDeath", event.target.value)}
-              className={cn(
-                inputClass,
-                "pr-9 [&::-webkit-calendar-picker-indicator]:opacity-0",
-              )}
-            />
-            <Calendar className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-          </div>
+          <DateInput
+            id="field-dateOfDeath"
+            testId="field-dateOfDeath"
+            ariaLabel="Date of death"
+            calendarAriaLabel="Open date of death calendar"
+            disabled={readOnly}
+            value={get("dateOfDeath")}
+            onChange={(value) => set("dateOfDeath", value)}
+          />
         </div>
       </div>
 
       <div className="space-y-1.5">
         <FieldLabel htmlFor="field-notes" label="Notes" />
-        <textarea
+        <Textarea
           id="field-notes"
           rows={3}
           disabled={readOnly}
           placeholder="Any additional onboarding context..."
           value={get("notes")}
           onChange={(event) => set("notes", event.target.value)}
-          className="min-h-24 w-full rounded-xl border border-border bg-muted/40 p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+          className="min-h-24 rounded-xl bg-muted/40 text-sm focus-visible:bg-background"
         />
       </div>
 
       <Step1FooterNav
         prevLabel="Languages"
         onPrev={() => onNavigateSection("languages")}
+        nextLabel={nextStepTitle || "Career & records"}
+        nextDisabled={stepHasMissing}
+        onNext={onContinueStep}
         rightSlot={
           <Button
             type="button"
@@ -1007,10 +1093,11 @@ function Step1ContactSection({
         <div className="space-y-1.5">
           <FieldLabel htmlFor="field-workEmail" label="Work email" required />
           <div className="relative">
-            <input
+            <Input
               id="field-workEmail"
               data-testid="field-workEmail"
               type="email"
+              inputSize="md"
               placeholder="name@company.com"
               disabled={readOnly}
               value={workEmail}
@@ -1022,7 +1109,7 @@ function Step1ContactSection({
               }}
               className={cn(
                 inputClass,
-                "border-primary/60 bg-background focus:border-primary",
+                "border-primary/60 bg-background focus-visible:border-primary",
               )}
             />
             {checkingEmail && (
@@ -1040,9 +1127,10 @@ function Step1ContactSection({
 
         <div className="space-y-1.5">
           <FieldLabel htmlFor="field-personalEmail" label="Personal email" />
-          <input
+          <Input
             id="field-personalEmail"
             type="email"
+            inputSize="md"
             placeholder="personal@domain.com"
             disabled={readOnly}
             value={get("personal_email") || get("personalEmail")}
@@ -1120,9 +1208,10 @@ function Step1ContactSection({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-presentFlat" label="Flat / Unit" required />
-            <input
+            <Input
               id="field-presentFlat"
               type="text"
+              inputSize="md"
               placeholder="e.g. Apt 402"
               disabled={readOnly}
               value={get("present_flat") || get("presentFlatNumber")}
@@ -1135,9 +1224,10 @@ function Step1ContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-presentBuilding" label="Building" required />
-            <input
+            <Input
               id="field-presentBuilding"
               type="text"
+              inputSize="md"
               placeholder="Building name"
               disabled={readOnly}
               value={get("present_building") || get("presentBuildingName")}
@@ -1150,9 +1240,10 @@ function Step1ContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-presentPostal" label="Postal code" required />
-            <input
+            <Input
               id="field-presentPostal"
               type="text"
+              inputSize="md"
               placeholder="00000"
               disabled={readOnly}
               value={get("present_postal") || get("presentPostalCode")}
@@ -1165,36 +1256,27 @@ function Step1ContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-presentCountry" label="Country" required />
-            <div className="relative">
-              <select
-                id="field-presentCountry"
-                aria-label="Present country"
-                disabled={readOnly}
-                value={
-                  get("present_country") ||
-                  get("presentCountry") ||
-                  "United Arab Emirates"
-                }
-                onChange={(event) =>
-                  updatePresentPart("country", "presentCountry", event.target.value)
-                }
-                className={selectClass}
-              >
-                {COUNTRY_LIST.map((country) => (
-                  <option key={country} value={country}>
-                    {country}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-            </div>
+            <SelectControl
+              id="field-presentCountry"
+              ariaLabel="Present country"
+              placeholder="Select country"
+              disabled={readOnly}
+              value={
+                get("present_country") ||
+                get("presentCountry") ||
+                "United Arab Emirates"
+              }
+              options={COUNTRY_LIST}
+              onChange={(value) => updatePresentPart("country", "presentCountry", value)}
+            />
           </div>
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-presentCity" label="City" required />
-            <input
+            <Input
               id="field-presentCity"
               type="text"
+              inputSize="md"
               placeholder="Dubai"
               disabled={readOnly}
               value={get("present_city") || get("presentCity")}
@@ -1207,9 +1289,10 @@ function Step1ContactSection({
 
           <div className="space-y-1.5">
             <FieldLabel htmlFor="field-presentMobile" label="Mobile" required />
-            <input
+            <Input
               id="field-presentMobile"
               type="tel"
+              inputSize="md"
               placeholder="+971"
               disabled={readOnly}
               value={get("present_mobile") || "+971"}
@@ -1280,8 +1363,9 @@ function Step1ContactSection({
             ].map((item) => (
               <div key={item.snake} className="space-y-1.5">
                 <FieldLabel label={item.label} />
-                <input
+                <Input
                   type="text"
+                  inputSize="md"
                   disabled={readOnly}
                   value={get(`permanent_${item.snake}`) || get(item.payload)}
                   onChange={(event) =>
@@ -1341,8 +1425,9 @@ function Step1ContactSection({
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <FieldLabel label="Contact name" required />
-              <input
+              <Input
                 type="text"
+                inputSize="md"
                 placeholder="Full name"
                 value={emergencyDraft.name}
                 onChange={(event) =>
@@ -1353,28 +1438,21 @@ function Step1ContactSection({
             </div>
             <div className="space-y-1.5">
               <FieldLabel label="Relationship" />
-              <div className="relative">
-                <select
-                  value={emergencyDraft.relation}
-                  onChange={(event) =>
-                    setEmergencyDraft((d) => ({ ...d, relation: event.target.value }))
-                  }
-                  className={selectClass}
-                >
-                  <option value="">Select relation</option>
-                  {EMERGENCY_RELATIONS.map((rel) => (
-                    <option key={rel} value={rel}>
-                      {rel}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-              </div>
+              <SelectControl
+                ariaLabel="Relationship"
+                placeholder="Select relation"
+                value={emergencyDraft.relation}
+                options={EMERGENCY_RELATIONS}
+                onChange={(value) =>
+                  setEmergencyDraft((d) => ({ ...d, relation: value }))
+                }
+              />
             </div>
             <div className="space-y-1.5">
               <FieldLabel label="Mobile" />
-              <input
+              <Input
                 type="tel"
+                inputSize="md"
                 placeholder="+971"
                 value={emergencyDraft.mobile}
                 onChange={(event) =>
@@ -1385,8 +1463,9 @@ function Step1ContactSection({
             </div>
             <div className="space-y-1.5">
               <FieldLabel label="Email" />
-              <input
+              <Input
                 type="email"
+                inputSize="md"
                 placeholder="contact@domain.com"
                 value={emergencyDraft.email}
                 onChange={(event) =>
@@ -1462,6 +1541,7 @@ function Step1ContactSection({
         prevLabel="Personal"
         onPrev={() => onNavigateSection("personal")}
         nextLabel="Languages"
+        nextDisabled={remainingCount > 0}
         onNext={() => onNavigateSection("languages")}
       />
     </section>
@@ -1534,41 +1614,29 @@ function Step1LanguagesSection({
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:grid-cols-4">
           <div className="space-y-1.5">
             <FieldLabel label="Language" required />
-            <div className="relative">
-              <select
-                value={draft.language}
-                onChange={(event) =>
-                  setDraft((d) => (d ? { ...d, language: event.target.value } : d))
-                }
-                className={selectClass}
-              >
-                <option value="">Select language</option>
-                {LANGUAGE_OPTIONS.map((lang) => (
-                  <option key={lang} value={lang}>
-                    {lang}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-            </div>
+            <SelectControl
+              ariaLabel="Language"
+              placeholder="Select language"
+              value={draft.language}
+              options={LANGUAGE_OPTIONS}
+              onChange={(value) =>
+                setDraft((d) => (d ? { ...d, language: value } : d))
+              }
+            />
           </div>
 
           {(["read", "write", "speak"] as const).map((skill) => (
             <div key={skill} className="space-y-1.5">
               <FieldLabel label={skill.charAt(0).toUpperCase() + skill.slice(1)} />
-              <div className="relative">
-                <select
-                  value={draft[skill]}
-                  onChange={(event) =>
-                    setDraft((d) => (d ? { ...d, [skill]: event.target.value } : d))
-                  }
-                  className={selectClass}
-                >
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
-              </div>
+              <SelectControl
+                ariaLabel={skill.charAt(0).toUpperCase() + skill.slice(1)}
+                placeholder="Select"
+                value={draft[skill]}
+                options={["Yes", "No"]}
+                onChange={(value) =>
+                  setDraft((d) => (d ? { ...d, [skill]: value } : d))
+                }
+              />
             </div>
           ))}
 

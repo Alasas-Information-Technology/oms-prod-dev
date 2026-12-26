@@ -2,12 +2,22 @@
 
 import * as React from "react";
 import { Step1IdentityContactSection } from "./Step1IdentityContactSections";
+import { Step2CareerRecordsSection, type Step2SectionId } from "./Step2CareerRecordsSections";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { FormSectionDef, FormSectionDef as SectionDef, SectionState, RequiredFieldMissing } from "@/lib/employees/form/types";
 import { FORM_STEPS } from "@/lib/employees/form/steps";
 import { EmployeeDocumentsSection } from "@/components/oms/employees/documents";
 import { AvatarUploader } from "@/components/oms/employees/photo";
 import { AutoGrowTextarea, ChipGroup, CountryBox, DateField, DateRangeField, EntityPicker, MoneyNumberField, MonthYearField, OrgUnitPicker, PhoneField, RatingDots, SearchableCombobox, SegmentedChoice, SliderField, YesNoSwitch, type CountryOption, type EntityOption } from "@/components/oms/employees/form-kit";
-import { Lock, Plus, Trash2, Pencil, Star, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Lock, Plus, Trash2, Pencil, Star, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { checkWorkEmail } from "@/lib/api/employees";
 import { getFieldValue } from "@/lib/employees/form/progress-engine";
 
@@ -51,14 +61,15 @@ function TextField({ label, value, onChange, required, type = "text", errorText,
   const generatedId = React.useId(); const id = fieldKey ? `field-${fieldKey}` : generatedId; const helpId = `${id}-error`;
   return (
     <div className="min-w-0 space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {label}
-        {required && <><span aria-hidden="true" className="ml-1 text-rose-700">*</span><span className="sr-only"> required</span></>}
+        {required && <><span aria-hidden="true" className="ml-1 text-rose-700 dark:text-rose-400">*</span><span className="sr-only"> required</span></>}
       </label>
-      <input
+      <Input
         id={id}
         data-testid={fieldKey ? `field-${fieldKey}` : undefined}
         type={type}
+        inputSize="md"
         autoComplete={autoComplete}
         value={value || ""}
         placeholder={placeholder}
@@ -67,9 +78,9 @@ function TextField({ label, value, onChange, required, type = "text", errorText,
         onChange={event => onChange(event.target.value)}
         aria-invalid={!!errorText}
         aria-describedby={errorText ? helpId : undefined}
-        className="min-h-11 h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition-all duration-150 focus-visible:border-[#252d55] focus-visible:ring-2 focus-visible:ring-[#252d55]/30 disabled:bg-slate-100 read-only:bg-slate-50 hover:border-slate-400"
+        className="h-11 rounded-md"
       />
-      {errorText && <p id={helpId} role="alert" className="text-sm text-rose-700">{errorText}</p>}
+      {errorText && <p id={helpId} role="alert" className="text-sm text-rose-700 dark:text-rose-400">{errorText}</p>}
     </div>
   );
 }
@@ -79,21 +90,24 @@ function SelectField({ label, value, onChange, values, required, fieldKey, disab
   const id = fieldKey ? `field-${fieldKey}` : generatedId;
   return (
     <div className="min-w-0 space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">
         {label}
-        {required && <><span aria-hidden="true" className="ml-1 text-rose-700">*</span><span className="sr-only"> required</span></>}
+        {required && <><span aria-hidden="true" className="ml-1 text-rose-700 dark:text-rose-400">*</span><span className="sr-only"> required</span></>}
       </label>
-      <select
-        id={id}
-        data-testid={fieldKey ? `field-${fieldKey}` : undefined}
-        value={value || ""}
-        disabled={disabled}
-        onChange={event => onChange(event.target.value)}
-        className="min-h-11 h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-[#252d55]/30 disabled:bg-slate-100 hover:border-slate-400 cursor-pointer"
-      >
-        <option value="">Select…</option>
-        {values.map(item => <option key={item} value={item}>{item}</option>)}
-      </select>
+      <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger
+          id={id}
+          data-testid={fieldKey ? `field-${fieldKey}` : undefined}
+          aria-label={label}
+          size="md"
+          className="h-11 w-full rounded-md"
+        >
+          <SelectValue placeholder="Select…" />
+        </SelectTrigger>
+        <SelectContent>
+          {values.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -327,7 +341,7 @@ function EntrySection({ state, listKey, title, fields, locked = false }: { state
 
       {/* Editor Draft Form */}
       {draft && !locked && (
-        <div role="group" aria-label={`New ${title.toLowerCase()}`} className="grid gap-4 rounded-xl border border-blue-200 bg-blue-50/40 p-4 sm:grid-cols-2 animate-in fade-in-50">
+        <div role="group" aria-label={`New ${title.toLowerCase()}`} className="grid gap-4 rounded-xl border-[0.5px] border-accent/75 bg-accent/5 p-4 sm:grid-cols-2 animate-in fade-in-50">
           {fields.map(field => {
             const isColSpan2 = !isSkills && (field.key === "remarks" || field.key === "responsibility" || field.key === "attestedDetail" || field.key === "otherEligibility");
             return (
@@ -628,7 +642,7 @@ function SectionFields({ section, state, missing, mode }: { section: FormSection
     case "benefits": return <div className="space-y-5"><ChipGroup label="Quick add benefit" mode="multi" options={options(["Accommodation allowance", "Air ticket", "Medical", "Insurance", "Transport", "Bonus"])} value={(extras.lists.benefits || []).map((row: any) => row.benefit || "").filter(Boolean)} onChange={value => { const chosen = value as string[]; state.setList("benefits", chosen.map(benefit => (extras.lists.benefits as any[] || []).find((row: any) => row.benefit === benefit) || { id: `benefit-${benefit}`, benefit, beneficiary: "Employee", start: "", end: "", sector: "", amount: "" })); }} /><EntrySection state={state} listKey="benefits" title="benefit" fields={[{ key: "beneficiary", label: "Beneficiary", options: ["Employee", ...(extras.lists.family || []).map((row: any) => row.name || "Family member")] }, { key: "benefit", label: "Benefit" }, { key: "start", label: "Start date", type: "date" }, { key: "end", label: "End date", type: "date" }, { key: "sector", label: "Air ticket sector" }, { key: "amount", label: "Air ticket amount" }]} /></div>;
     case "tenancy": return <div className="space-y-4"><SelectField label="Lease type" value={get("tenancyType")} values={["Company lease", "Employee lease", "Other"]} onChange={value => set("tenancyType", value)} /><Fields><TextField label="Name in contract" value={get("tenancyName")} onChange={value => set("tenancyName", value)} /><TextField label="Address" value={get("tenancyAddress")} onChange={value => set("tenancyAddress", value)} /></Fields><DateRangeField label="Tenancy period" value={{ start: get("tenancyStart"), end: get("tenancyEnd") }} presets={TENANCY_PRESETS} onChange={value => { set("tenancyStart", toIsoDate(value.start)); set("tenancyEnd", toIsoDate(value.end)); }} />{commonNone}</div>;
     case "assets": return <div className="space-y-4"><Fields><TextField label="Vehicle number" value={emp("vehicleNumber")} onChange={value => setEmp("vehicleNumber", value)} /><TextField label="Plate number 1" value={get("plateNumber1")} onChange={value => set("plateNumber1", value)} /><TextField label="Plate number 2" value={get("plateNumber2")} onChange={value => set("plateNumber2", value)} /><TextField label="Tag number 1" value={get("tagNumber1")} onChange={value => set("tagNumber1", value)} /><TextField label="Tag number 2" value={get("tagNumber2")} onChange={value => set("tagNumber2", value)} /></Fields><ToggleField label="Company accommodation" value={get("companyAccommodation") === "Yes"} onChange={value => set("companyAccommodation", value ? "Yes" : "No")} />{get("companyAccommodation") === "Yes" && <TextField label="Accommodation details" value={get("accommodationDetails")} onChange={value => set("accommodationDetails", value)} />}</div>;
-    case "employment": return <Fields><DateField label="Joining date" required value={emp("dateOfJoin")} errorText={error("dateOfJoin")} onChange={value => setEmp("dateOfJoin", toIsoDate(value))} readOnly={readOnly} /><SegmentedChoice label="Employment type" required value={emp("employmentType")} options={options(["PERMANENT", "FIXED_TERM", "TEMPORARY", "PART_TIME", "INTERN"])} errorText={error("employmentType")} onChange={value => setEmp("employmentType", value)} readOnly={readOnly} /><SegmentedChoice label="Status" required value={emp("status")} options={options(["ACTIVE", "ON_LEAVE", "INACTIVE"])} errorText={error("status")} onChange={value => setEmp("status", value)} readOnly={readOnly} /><TextField label="Legal employer" fieldKey="companyName" required value={emp("companyName")} errorText={error("companyName")} onChange={value => setEmp("companyName", value)} disabled={readOnly} /><TextField label="Offer letter reference" fieldKey="offerLetter" required value={get("offerLetter")} errorText={error("offerLetter")} onChange={value => set("offerLetter", value)} disabled={readOnly} /><SelectField label="Organisation type" value={get("organisationType")} values={["Government", "Government-owned", "Private", "Other"]} onChange={value => set("organisationType", value)} /><SelectField label="End of service" value={get("endOfService")} values={["None", "End of service benefit", "Gratuity"]} onChange={value => set("endOfService", value)} /></Fields>;
+    case "employment": return <Fields><DateField label="Joining date" fieldKey="dateOfJoin" required value={emp("dateOfJoin")} errorText={error("dateOfJoin")} onChange={value => setEmp("dateOfJoin", toIsoDate(value))} readOnly={readOnly} /><SegmentedChoice label="Employment type" required value={emp("employmentType")} options={options(["PERMANENT", "FIXED_TERM", "TEMPORARY", "PART_TIME", "INTERN"])} errorText={error("employmentType")} onChange={value => setEmp("employmentType", value)} readOnly={readOnly} /><SegmentedChoice label="Status" required value={emp("status")} options={options(["ACTIVE", "ON_LEAVE", "INACTIVE"])} errorText={error("status")} onChange={value => setEmp("status", value)} readOnly={readOnly} /><TextField label="Legal employer" fieldKey="companyName" required value={emp("companyName")} errorText={error("companyName")} onChange={value => setEmp("companyName", value)} disabled={readOnly} /><TextField label="Offer letter reference" fieldKey="offerLetter" required value={get("offerLetter")} errorText={error("offerLetter")} onChange={value => set("offerLetter", value)} disabled={readOnly} /><SelectField label="Organisation type" value={get("organisationType")} values={["Government", "Government-owned", "Private", "Other"]} onChange={value => set("organisationType", value)} /><SelectField label="End of service" value={get("endOfService")} values={["None", "End of service benefit", "Gratuity"]} onChange={value => set("endOfService", value)} /></Fields>;
     case "placement": return <Fields><OrgUnitPicker label="Organisation unit" units={UNIT_OPTIONS} value={get("orgUnitId") || get("orgUnit") || emp("businessUnit")} required errorText={error("businessUnit")} onChange={value => { const unit = UNIT_OPTIONS.find(item => item.id === value); const selected = unit?.name || value || ""; const unitId = value || selected; const unitPath = unit ? ["DIEZ Authority", unit.name].filter((name, index, values) => values.indexOf(name) === index).join(" > ") : selected; set("orgUnit", selected); set("orgUnitId", unitId); setEmp("businessUnit", selected); setEmp("department", selected); setEmp("section", unitPath); setEmp("costCenter", get("costCenter") || ""); }} readOnly={readOnly} /><EntityPicker label="Designation" entities={entityOptions("designation")} value={get("designationId") || emp("position")} required errorText={error("position")} onChange={value => { set("designationId", value || ""); setEmp("position", value || ""); }} readOnly={readOnly} /><EntityPicker label="Grade" entities={entityOptions("grade")} value={get("gradeId") || emp("gradeNumber")} onChange={value => { const grade = entityOptions("grade").find(option => option.value === value || option.id === value); set("gradeId", value || ""); setEmp("gradeNumber", value || ""); setEmp("gradeName", grade?.label || ""); }} readOnly={readOnly} /><TextField label="Grade name" value={emp("gradeName")} onChange={value => setEmp("gradeName", value)} disabled={readOnly} /><EntityPicker label="Reporting manager" entities={entityOptions("manager")} value={get("reportingManagerId") || emp("reportingManager")} required errorText={error("reportingManager")} onChange={value => { set("reportingManagerId", value || ""); setEmp("reportingManager", value || ""); }} readOnly={readOnly} /><TextField label="Plant manager" value={emp("plantManager")} onChange={value => setEmp("plantManager", value)} disabled={readOnly} /><TextField label="Plant administrator" value={emp("plantAdmin")} onChange={value => setEmp("plantAdmin", value)} disabled={readOnly} /><TextField label="Branch head" value={emp("branchHead")} onChange={value => setEmp("branchHead", value)} disabled={readOnly} /><TextField label="Cost centre" value={emp("costCenter")} onChange={value => setEmp("costCenter", value)} disabled={readOnly} /></Fields>;
     case "workSetup": return <Fields><TextField label="Work location" disabled={readOnly} required value={emp("location")} errorText={error("location")} onChange={value => setEmp("location", value)} /><TextField label="Site code" disabled={readOnly} value={emp("siteCode")} onChange={value => setEmp("siteCode", value || "")} /><SegmentedChoice label="Shift" readOnly={readOnly} required value={emp("shift")} options={options(["General Shift", "Morning Shift", "Night Shift", "Rotating Shift"])} errorText={error("shift")} onChange={value => setEmp("shift", value)} /><SegmentedChoice label="Work arrangement" readOnly={readOnly} required value={emp("workArrangement")} options={options(["ONSITE", "HYBRID", "REMOTE"])} errorText={error("workArrangement")} onChange={value => setEmp("workArrangement", value)} /><ToggleField label="Overtime eligible" required value={employee.otEligible} disabled={readOnly} onChange={value => setEmp("otEligible", value)} /><ToggleField label="Attendance tracking" required value={employee.attendanceRequired ?? false} disabled={readOnly} onChange={value => setEmp("attendanceRequired", value)} /><ToggleField label="Outsourced" required value={employee.outsourced} disabled={readOnly} onChange={value => setEmp("outsourced", value)} />{employee.otEligible && <MoneyNumberField label="Overtime rate" readOnly={readOnly} value={get("overtimeRate")} onChange={value => set("overtimeRate", value == null ? "" : String(value))} currency="AED/hour" />}{employee.outsourced && <EntityPicker label="Vendor" required entities={entityOptions("vendor")} value={emp("outsourceVendor")} errorText={error("outsourceVendor")} onChange={value => { set("vendorId", value || ""); setEmp("outsourceVendor", value || ""); }} />}<TextField label="Machine code" disabled={readOnly} value={get("machineCode")} onChange={value => set("machineCode", value)} /><ToggleField label="Full-time availability" value={get("fullTimeAvailability") === "Yes"} onChange={value => set("fullTimeAvailability", value ? "Yes" : "No")} /><ToggleField label="Portal access requested" value={get("portalAccess") === "Yes"} onChange={value => set("portalAccess", value ? "Yes" : "No")} /></Fields>;
     case "contractProbation": return <div className="space-y-4"><Fields><DateField label="Contract end date" value={emp("contractEndDate")} errorText={error("contractEndDate")} onChange={value => setEmp("contractEndDate", toIsoDate(value))} /><DateField label="Offer date" value={get("offerDate")} errorText={error("offerDate")} onChange={value => set("offerDate", toIsoDate(value))} /><DateField label="Confirmation date" value={get("confirmationDate")} errorText={error("confirmationDate")} onChange={value => set("confirmationDate", toIsoDate(value))} /><ToggleField label="Probation applies" value={get("probationApplicable") === "Yes"} onChange={value => { set("probationApplicable", value ? "Yes" : "No"); if (value && emp("dateOfJoin")) { const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + Number(get("probationMonths") || 3)); set("probationEndDate", end.toISOString().slice(0, 10)); } }} />{get("probationApplicable") === "Yes" && <><TextField label="Probation months" type="number" value={get("probationMonths")} onChange={value => { set("probationMonths", value); if (emp("dateOfJoin") && Number(value) > 0) { const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + Number(value)); set("probationEndDate", end.toISOString().slice(0, 10)); } }} /><DateField label="Probation end date" value={get("probationEndDate")} errorText={error("probationEndDate")} onChange={value => set("probationEndDate", toIsoDate(value))} /></>}</Fields><div className="flex flex-wrap gap-2">{[6, 12, 24].map(months => <button key={months} type="button" disabled={readOnly} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium disabled:opacity-50 hover:bg-slate-50 active:scale-[0.98] transition-all" onClick={() => { if (!emp("dateOfJoin")) return; const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + months); setEmp("contractEndDate", end.toISOString().slice(0, 10)); }}>+{months === 12 ? "1 year" : months === 24 ? "2 years" : "6 months"}</button>)}</div>{mode === "edit" && <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer text-sm font-semibold">HR record</summary><Fields><DateField label="Last date verified" value={get("lastDateVerified")} onChange={value => set("lastDateVerified", toIsoDate(value))} /><TextField label="Change reason" value={get("changeReason")} onChange={value => set("changeReason", value)} /><TextField label="AD path" value={get("adPath")} onChange={value => set("adPath", value)} /><TextField label="Organisation reference" value={get("organisationReference")} onChange={value => set("organisationReference", value)} /><TextField label="Location reference" value={get("locationReference")} onChange={value => set("locationReference", value)} /><TextField label="Area reference" value={get("areaReference")} onChange={value => set("areaReference", value)} /></Fields></details>}</div>;
@@ -637,12 +651,28 @@ function SectionFields({ section, state, missing, mode }: { section: FormSection
   }
 }
 
-export function EmployeeStepContent({ state, sectionStates, requiredMissing, mode = "create" }: { state: any; sectionStates: Record<string, SectionState>; requiredMissing: Missing[]; mode?: "create" | "edit" | "view" }) {
+export function EmployeeStepContent({
+  state,
+  sectionStates,
+  requiredMissing,
+  mode = "create",
+  nextStepTitle,
+  onContinueStep,
+}: {
+  state: any;
+  sectionStates: Record<string, SectionState>;
+  requiredMissing: Missing[];
+  mode?: "create" | "edit" | "view";
+  nextStepTitle?: string;
+  onContinueStep?: () => void;
+}) {
   const fullState = state?.state || state;
   const ui = fullState?.ui || { activeStep: 1, activeSection: "identity", noneFlags: {}, lockedSections: {}, attemptedCreate: false };
   const step = FORM_STEPS.find(item => item.id === ui.activeStep) || FORM_STEPS[0];
   const visibleSections = step.sections.filter(section => section.id !== "sponsorship");
-  const activeSection = visibleSections.find(section => section.id === ui.activeSection) || visibleSections[0];
+  const activeIndex = Math.max(0, visibleSections.findIndex(section => section.id === ui.activeSection));
+  const activeSection = visibleSections[activeIndex] || visibleSections[0];
+  const stepHasMissing = requiredMissing.some(item => item.stepId === step.id);
 
   if (step.id === 1 && activeSection) {
     return (
@@ -652,9 +682,34 @@ export function EmployeeStepContent({ state, sectionStates, requiredMissing, mod
         missing={requiredMissing.filter(item => item.sectionId === activeSection.id)}
         mode={mode}
         onNavigateSection={(nextId) => state.setActiveSection(nextId)}
+        nextStepTitle={nextStepTitle}
+        stepHasMissing={stepHasMissing}
+        onContinueStep={onContinueStep}
       />
     );
   }
+
+  if (step.id === 2 && activeSection) {
+    return (
+      <Step2CareerRecordsSection
+        sectionId={activeSection.id as Step2SectionId}
+        state={state}
+        status={sectionStates[activeSection.id] || "not_started"}
+        missing={requiredMissing.filter(item => item.sectionId === activeSection.id)}
+        mode={mode}
+        onNavigateSection={(nextId) => state.setActiveSection(nextId)}
+        nextStepTitle={nextStepTitle}
+        stepHasMissing={stepHasMissing}
+        onContinueStep={onContinueStep}
+      />
+    );
+  }
+
+  const prevSection = activeIndex > 0 ? visibleSections[activeIndex - 1] : null;
+  const nextSection = activeIndex < visibleSections.length - 1 ? visibleSections[activeIndex + 1] : null;
+  const activeSectionMissing = activeSection
+    ? requiredMissing.filter(item => item.sectionId === activeSection.id)
+    : [];
 
   return (
     <div className="space-y-4">
@@ -668,9 +723,54 @@ export function EmployeeStepContent({ state, sectionStates, requiredMissing, mod
           <SectionFields
             section={activeSection}
             state={state}
-            missing={requiredMissing.filter(item => item.sectionId === activeSection.id)}
+            missing={activeSectionMissing}
             mode={mode}
           />
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <div>
+              {prevSection && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => state.setActiveSection(prevSection.id)}
+                  className="h-9 gap-1.5 rounded-xl border-border bg-muted/30 px-3.5 text-xs font-semibold text-foreground hover:bg-muted"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  <span>{prevSection.title}</span>
+                </Button>
+              )}
+            </div>
+
+            <div>
+              {nextSection ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={activeSectionMissing.length > 0}
+                  onClick={() => state.setActiveSection(nextSection.id)}
+                  className="h-9 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-foreground hover:bg-primary/20 disabled:opacity-50"
+                >
+                  <span>Next: {nextSection.title}</span>
+                  <ArrowRight className="size-3.5" />
+                </Button>
+              ) : nextStepTitle && onContinueStep ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={stepHasMissing}
+                  onClick={onContinueStep}
+                  className="h-9 gap-1.5 rounded-xl border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-foreground hover:bg-primary/20 disabled:opacity-50"
+                >
+                  <span>Next: {nextStepTitle}</span>
+                  <ArrowRight className="size-3.5" />
+                </Button>
+              ) : null}
+            </div>
+          </div>
         </Card>
       )}
     </div>

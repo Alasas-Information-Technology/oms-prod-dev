@@ -189,10 +189,88 @@ export function EmployeeFormShell({
   }, [visibleSections, activeSectionDef]);
 
   const stepMissing = useMemo(() => {
-    return requiredProgress.missingList.filter(
+    const baseMissing = requiredProgress.missingList.filter(
       (item) => item.stepId === activeStepDef.id,
     );
-  }, [requiredProgress.missingList, activeStepDef.id]);
+    if (baseMissing.length > 0 || activeStepDef.id !== 2) {
+      return baseMissing;
+    }
+
+    const lists = state.data.extras.lists || {};
+    const noneFlags = state.ui.noneFlags || {};
+    const editors = state.ui.entryEditors || {};
+    const step2Required: Array<{
+      stepId: number;
+      sectionId: string;
+      fieldKey: string;
+      label: string;
+    }> = [];
+
+    if ((lists.qualification?.length || 0) === 0 && !noneFlags.qualification) {
+      if (!editors.qualification?.qualification?.trim()) {
+        step2Required.push({
+          stepId: 2,
+          sectionId: "qualification",
+          fieldKey: "qual-degree",
+          label: "Degree / Certificate",
+        });
+      }
+      if (!editors.qualification?.university?.trim()) {
+        step2Required.push({
+          stepId: 2,
+          sectionId: "qualification",
+          fieldKey: "qual-university",
+          label: "Institution",
+        });
+      }
+    }
+    if ((lists.experience?.length || 0) === 0 && !noneFlags.experience) {
+      if (!editors.experience?.employer?.trim()) {
+        step2Required.push({
+          stepId: 2,
+          sectionId: "experience",
+          fieldKey: "exp-employer",
+          label: "Company name",
+        });
+      }
+      if (!editors.experience?.designation?.trim()) {
+        step2Required.push({
+          stepId: 2,
+          sectionId: "experience",
+          fieldKey: "exp-designation",
+          label: "Designation / Role",
+        });
+      }
+    }
+    if ((lists.skills?.length || 0) === 0 && !noneFlags.skills) {
+      if (!editors.skills?.name?.trim()) {
+        step2Required.push({
+          stepId: 2,
+          sectionId: "skills",
+          fieldKey: "skill-name",
+          label: "Skill name",
+        });
+      }
+    }
+    if ((lists.awards?.length || 0) === 0 && !noneFlags.awards) {
+      if (!editors.awards?.type?.trim()) {
+        step2Required.push({
+          stepId: 2,
+          sectionId: "awards",
+          fieldKey: "award-title",
+          label: "Award title",
+        });
+      }
+    }
+
+    return step2Required;
+  }, [
+    requiredProgress.missingList,
+    activeStepDef.id,
+    state.data.extras.lists,
+    state.ui.noneFlags,
+    state.ui.entryEditors,
+  ]);
 
   const isCurrentStepSatisfiedOrOptional = useMemo(() => {
     const curProg = stepProgress[state.ui.activeStep];
@@ -345,6 +423,16 @@ export function EmployeeFormShell({
   const [createdEmployeeId, setCreatedEmployeeId] = useState<string | null>(null);
   const handleCreate = useCallback(async (confirmDuplicate = false) => {
     if (savingEmployee) return;
+    if (requiredProgress.missingList.length > 0) {
+      setAttemptedCreate(true);
+      const firstMissing = requiredProgress.missingList[0];
+      handleJumpToField(
+        firstMissing.stepId,
+        firstMissing.sectionId,
+        firstMissing.fieldKey,
+      );
+      return;
+    }
     setCreateError("");
     setSaveError("");
     if (!confirmDuplicate) setDuplicateWarning(null);
@@ -405,6 +493,9 @@ export function EmployeeFormShell({
     activeDraftId,
     mode,
     savingEmployee,
+    requiredProgress.missingList,
+    setAttemptedCreate,
+    handleJumpToField,
   ]);
 
   const pageTitle =
@@ -537,6 +628,8 @@ return (
             completedRequired={requiredProgress.completedRequired}
             totalRequired={requiredProgress.totalRequired}
             requiredPercent={requiredProgress.percentage}
+            missingRequired={requiredProgress.missingList}
+            onJumpToField={handleJumpToField}
           />
         </div>
 
@@ -580,21 +673,33 @@ return (
           </div>
 
           {/* Required Details Remaining Strip */}
-          {stepMissing.length > 0 && (
-            <div
-              data-testid="step-required-strip"
-              className="border-b border-border bg-muted/20 px-5 py-3 sm:px-6 space-y-2.5"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                  <span className="size-2 rounded-full bg-amber-500" aria-hidden="true" />
-                  Required details
-                </span>
+          <div
+            data-testid="step-required-strip"
+            className="border-b border-border bg-muted/20 px-5 py-3 sm:px-6 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    stepMissing.length === 0 ? "bg-emerald-500" : "bg-amber-500",
+                  )}
+                  aria-hidden="true"
+                />
+                Required details
+              </span>
+              {stepMissing.length > 0 ? (
                 <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
                   {stepMissing.length} remaining
                 </span>
-              </div>
+              ) : (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  0 remaining
+                </span>
+              )}
+            </div>
 
+            {stepMissing.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 {stepMissing.map((item) => (
                   <button
@@ -610,8 +715,8 @@ return (
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Horizontal Numbered Section Tabs */}
           <div
@@ -704,6 +809,8 @@ return (
               sectionStates={sectionStates}
               requiredMissing={requiredProgress.missingList}
               mode={mode}
+              nextStepTitle={nextStepDef?.title}
+              onContinueStep={handleContinue}
             />
           </div>
         </div>

@@ -32,6 +32,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
   window.scrollTo = vi.fn();
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
   mocks.getEmployeeLookups.mockResolvedValue({
     departments: [],
     designations: [],
@@ -57,6 +62,10 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(screen.getByText("Section 1 of 5")).toBeInTheDocument();
     expect(screen.getByTestId("step-required-strip")).toBeInTheDocument();
 
+    // Next & Continue are disabled while required fields are empty
+    expect(screen.getByRole("button", { name: /Next: Personal details/i })).toBeDisabled();
+    expect(screen.getByTestId("continue-btn")).toBeDisabled();
+
     // Auto-fill and name preview in Identity tab
     fireEvent.click(screen.getByRole("button", { name: "Auto-fill" }));
     const empIdInput = screen.getByTestId("field-employeeId") as HTMLInputElement;
@@ -80,16 +89,28 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(screen.getByText("Aarav Nair Menon")).toBeInTheDocument();
 
     // Navigate through all 5 tabs of Step 1
-    fireEvent.click(screen.getByRole("button", { name: /Next: Personal details/i }));
+    const nextPersonalBtn = screen.getByRole("button", { name: /Next: Personal details/i });
+    expect(nextPersonalBtn).toBeEnabled();
+    fireEvent.click(nextPersonalBtn);
     expect(screen.getByText("Section 2 of 5")).toBeInTheDocument();
-    expect(screen.getByLabelText(/Nationality/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Date of birth/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Next: Contact & Address/i })).toBeDisabled();
+
+    // Fill required Personal fields (Nationality, Date of birth, Gender)
+    fireEvent.click(screen.getByRole("combobox", { name: "Nationality" }));
+    fireEvent.click(screen.getByRole("option", { name: "India" }));
+    fireEvent.change(screen.getByTestId("field-dateOfBirth"), {
+      target: { value: "1992-08-14" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Male" }));
     expect(screen.getByText("170 cm")).toBeInTheDocument();
     expect(screen.getByText("70 kg")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Next: Contact & Address/i }));
     expect(screen.getByText("Section 3 of 5")).toBeInTheDocument();
-    expect(screen.getByTestId("field-workEmail")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Next: Languages/i })).toBeDisabled();
+    fireEvent.change(screen.getByTestId("field-workEmail"), {
+      target: { value: "aarav.menon@company.com" },
+    });
     expect(screen.getByTestId("account-preview-card")).toBeInTheDocument();
     expect(screen.getByTestId("preview-account-status")).toHaveTextContent("INVITED");
     fireEvent.click(screen.getByLabelText("Send 7-day activation link"));
@@ -104,12 +125,68 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     fireEvent.click(screen.getByRole("button", { name: /Next: More details/i }));
     expect(screen.getByText("Section 5 of 5")).toBeInTheDocument();
     expect(screen.getByLabelText("Region of birth")).toBeInTheDocument();
+    const dateOfDeathInput = screen.getByTestId("field-dateOfDeath") as HTMLInputElement;
+    expect(dateOfDeathInput).toBeEnabled();
+    fireEvent.change(dateOfDeathInput, { target: { value: "2024-01-10" } });
+    expect(dateOfDeathInput.value).toBe("2024-01-10");
     expect(screen.getByLabelText("Notes")).toBeInTheDocument();
 
-    // Footer controls
+    // Footer controls & last substep Next Step button
+    expect(screen.getByTestId("continue-btn")).toBeEnabled();
     expect(screen.getByTestId("continue-btn")).toHaveTextContent(
       "Continue to Career & records",
     );
     expect(screen.getByTestId("create-btn")).toHaveTextContent("Create Employee");
+
+    fireEvent.click(screen.getByRole("button", { name: /Next: Career & records/i }));
+    expect(screen.getByTestId("step-2-heading")).toHaveTextContent("Career & records");
+
+    // Step 2: Qualification -> Experience -> Skills -> Awards -> Disciplinary
+    expect(
+      screen.getByText(/No qualification recorded\. Add an entry or choose/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Missing required")).toBeInTheDocument();
+    const step2RequiredStrip = screen.getByTestId("step-required-strip");
+    expect(step2RequiredStrip).toHaveTextContent("6 remaining");
+    expect(step2RequiredStrip).toHaveTextContent("Degree / Certificate");
+    expect(step2RequiredStrip).toHaveTextContent("Institution");
+    expect(step2RequiredStrip).not.toHaveTextContent("Joining Date");
+    expect(screen.getByRole("button", { name: "Save entry" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Next: Experience/i })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText(/Degree \/ Certificate/i), {
+      target: { value: "B.Sc. Computer Science" },
+    });
+    expect(step2RequiredStrip).toHaveTextContent("5 remaining");
+    expect(step2RequiredStrip).not.toHaveTextContent("Degree / Certificate");
+    expect(screen.getByRole("button", { name: /Next: Experience/i })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Institution/i), {
+      target: { value: "Dubai University" },
+    });
+    expect(step2RequiredStrip).toHaveTextContent("4 remaining");
+    expect(step2RequiredStrip).not.toHaveTextContent("Institution");
+    const saveEntryBtn = screen.getByRole("button", { name: "Save entry" });
+    expect(saveEntryBtn).toBeEnabled();
+    fireEvent.click(saveEntryBtn);
+    expect(screen.getByText("B.Sc. Computer Science")).toBeInTheDocument();
+    expect(step2RequiredStrip).toHaveTextContent("4 remaining");
+
+    fireEvent.click(screen.getByRole("button", { name: /Next: Experience/i }));
+    expect(screen.getByText("Section 2 of 5")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Skills/i }));
+    expect(screen.getByText("Section 3 of 5")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Awards/i }));
+    expect(screen.getByText("Section 4 of 5")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Disciplinary/i }));
+    expect(screen.getByText("Section 5 of 5")).toBeInTheDocument();
+    expect(screen.getByText(/disciplinary-records/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Next: Family & sponsorship/i })).toBeEnabled();
+
+    // Step 6: Joining date is a required field using the UI DateField control
+    fireEvent.click(screen.getByRole("button", { name: /Job & approval/i }));
+    expect(screen.getByTestId("step-6-heading")).toHaveTextContent("Job & approval");
+    const joinInput = screen.getByTestId("field-dateOfJoin") as HTMLInputElement;
+    expect(joinInput).toBeInTheDocument();
+    fireEvent.change(joinInput, { target: { value: "2026-02-01" } });
+    expect(joinInput.value).toBe("2026-02-01");
   });
 });

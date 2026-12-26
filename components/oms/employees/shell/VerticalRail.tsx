@@ -14,6 +14,7 @@ import {
 import type {
   FormStepDef,
   FormSectionDef,
+  RequiredFieldMissing,
   StepProgressResult,
   SectionState,
 } from "@/lib/employees/form/types";
@@ -32,6 +33,8 @@ export interface VerticalRailProps {
   completedRequired?: number;
   totalRequired?: number;
   requiredPercent?: number;
+  missingRequired?: RequiredFieldMissing[];
+  onJumpToField?: (stepId: number, sectionId: string, fieldKey: string) => void;
   className?: string;
 }
 
@@ -84,6 +87,8 @@ export function VerticalRail({
   completedRequired = 0,
   totalRequired = 20,
   requiredPercent = 0,
+  missingRequired = [],
+  onJumpToField,
   className = "",
 }: VerticalRailProps) {
   const displayName = employeeName?.trim() || "New Employee";
@@ -331,6 +336,62 @@ export function VerticalRail({
           );
         })}
       </ol>
+
+      {missingRequired.length > 0 && (
+        <div className="mt-4 border-t border-border pt-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Missing required
+            </span>
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+              {missingRequired.length} left
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {Array.from(
+              missingRequired.reduce((map, item) => {
+                const existing = map.get(item.stepId);
+                if (existing) {
+                  existing.count += 1;
+                } else {
+                  map.set(item.stepId, { count: 1, first: item });
+                }
+                return map;
+              }, new Map<number, { count: number; first: RequiredFieldMissing }>()),
+            ).map(([stepId, group]) => {
+              const unit =
+                stepId === 4
+                  ? group.count === 1
+                    ? "doc"
+                    : "docs"
+                  : stepId === 6
+                    ? group.count === 1
+                      ? "job field"
+                      : "job fields"
+                    : group.count === 1
+                      ? "item"
+                      : "items";
+              return (
+                <button
+                  key={stepId}
+                  type="button"
+                  onClick={() =>
+                    onJumpToField?.(
+                      group.first.stepId,
+                      group.first.sectionId,
+                      group.first.fieldKey,
+                    )
+                  }
+                  className="rounded-lg border border-border bg-muted/30 px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-muted"
+                >
+                  Step {stepId} · {group.count} {unit}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </nav>
   );
 }
