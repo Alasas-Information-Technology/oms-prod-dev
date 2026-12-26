@@ -50,7 +50,7 @@ function getNewYearProgress(nowMs: number) {
 }
 
 /** The New Year Fuse (replaces the string of lights under the top bar). */
-function NewYearFuse({ effectiveMotion }: FestivalSlotProps) {
+function NewYearFuse({ motion }: FestivalSlotProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const prevIsDec31 = useRef<boolean | null>(null);
 
@@ -60,7 +60,7 @@ function NewYearFuse({ effectiveMotion }: FestivalSlotProps) {
   }, []);
 
   const state = getNewYearProgress(nowMs);
-  const isAnimated = effectiveMotion === "on";
+  const isAnimated = motion === "on";
 
   useEffect(() => {
     if (prevIsDec31.current === true && state.isDec31 === false) {
@@ -157,7 +157,7 @@ function NewYearCanvas({
   userId,
   burstTick,
   burstOrigin,
-  effectiveMotion,
+  motion,
   snowEnabled,
 }: FestivalSlotProps) {
   const home = usePathname() === "/app";
@@ -167,18 +167,18 @@ function NewYearCanvas({
 
   // Midnight hand-off triggers fireworks show
   useEffect(() => {
-    if (effectiveMotion !== "on" || !snowEnabled) return;
+    if (motion !== "on" || !snowEnabled) return;
     const onMidnight = () => {
       isLongShowRef.current = false;
       setShowTrigger((t) => t + 1);
     };
     window.addEventListener("oms:festival-midnight", onMidnight);
     return () => window.removeEventListener("oms:festival-midnight", onMidnight);
-  }, [effectiveMotion, snowEnabled]);
+  }, [motion, snowEnabled]);
 
   // Easter egg: typing the target year (e.g. "2027") outside an input plays a 6s fireworks show
   useEffect(() => {
-    if (effectiveMotion !== "on") return;
+    if (motion !== "on") return;
     const ny = getNewYearProgress(Date.now());
     const targetWord = String(ny.targetYear);
     let buffer = "";
@@ -201,11 +201,11 @@ function NewYearCanvas({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [effectiveMotion]);
+  }, [motion]);
 
   // Fireworks burst + approval gold confetti
   useEffect(() => {
-    if (effectiveMotion !== "on") return;
+    if (motion !== "on") return;
     const approval = burstTick !== lastBurst.current && burstOrigin;
     lastBurst.current = burstTick;
     const triggered = showTrigger > 0;
@@ -340,11 +340,11 @@ function NewYearCanvas({
     document.addEventListener("visibilitychange", onVis);
     frame = requestAnimationFrame(draw);
     return clear;
-  }, [home, userId, burstTick, burstOrigin, effectiveMotion, showTrigger]);
+  }, [home, userId, burstTick, burstOrigin, motion, showTrigger]);
 
   // Persistent drifting gold sparkles on home (12 desktop, 6 mobile, paused when hidden)
   useEffect(() => {
-    if (!home || effectiveMotion !== "on" || !snowEnabled) return;
+    if (!home || motion !== "on" || !snowEnabled) return;
     const node = document.createElement("canvas");
     node.setAttribute("aria-hidden", "true");
     node.dataset.festivalDecoration = "new-year-sparkles";
@@ -416,7 +416,7 @@ function NewYearCanvas({
       document.removeEventListener("visibilitychange", onVis);
       node.remove();
     };
-  }, [home, effectiveMotion, snowEnabled]);
+  }, [home, motion, snowEnabled]);
 
   return null;
 }
