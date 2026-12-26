@@ -4,10 +4,9 @@ import { Slot, Slottable } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { useFestival } from "../festival/FestivalProvider";
+import { ChristmasButtonSnow } from "../festival/ChristmasButtonSnow";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { cn } from "./utils";
-import { Sparkle } from "lucide-react";
-import Image from "next/image";
 
 const buttonVariants = cva(
   "group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:focus-visible:ring-ring/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] cursor-pointer disabled:cursor-not-allowed",
@@ -209,12 +208,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
         {/* Christmas Special */}
         {festival?.code === "CHRISTMAS" && (variant === 'primary' || variant === 'default' || !variant)
-          && (
-            <>
-              <Image height={3} width={30} src="/images/illustrations/christmas/snow-4.png" alt="Christmas Snow" className="ml-1 absolute top-[-5px] right-0 h-3! w-30! " />
-              <Image height={3} width={25} src="/images/illustrations/christmas/snow-1.png" alt="Christmas Snow" className="ml-1 absolute top-[-7px] left-0 h-3! w-30! " />
-            </>
-          )
+          && <ChristmasButtonSnow />
         }
         {/* New Year Special */}
         {festival?.code === "NEW_YEAR" && (variant === 'primary' || variant === 'default' || !variant)
