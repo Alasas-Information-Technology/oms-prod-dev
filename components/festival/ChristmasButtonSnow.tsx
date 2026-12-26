@@ -361,23 +361,42 @@ export function ChristmasBannerSnow() {
       ref={anchorRef}
       aria-hidden="true"
       data-festival-decoration="christmas-banner-snow"
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-5 items-start justify-between overflow-hidden print:hidden"
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 h-7 print:hidden"
     >
-      <img
-        src="/images/illustrations/christmas/snow-1.png"
-        alt=""
-        className="h-4 w-44 max-w-[35%] object-cover object-top opacity-95"
-      />
-      <img
-        src="/images/illustrations/christmas/snow-3.png"
-        alt=""
-        className="h-4 w-48 max-w-[35%] object-cover object-top opacity-95"
-      />
-      <img
-        src="/images/illustrations/christmas/snow-4.png"
-        alt=""
-        className="hidden h-4 w-44 max-w-[30%] object-cover object-top opacity-95 sm:block"
-      />
+      {/* Continuous layered procedural snowbank — zero stretched images */}
+      <svg
+        viewBox="0 0 1200 36"
+        preserveAspectRatio="none"
+        className="block h-full w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]"
+      >
+        <defs>
+          <linearGradient id="banner-snow-back" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+            <stop offset="70%" stopColor="#E6F0FA" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#CBDCEF" stopOpacity="0.55" />
+          </linearGradient>
+          <linearGradient id="banner-snow-front" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+            <stop offset="62%" stopColor="#F5F9FF" stopOpacity="0.96" />
+            <stop offset="100%" stopColor="#DCE8F5" stopOpacity="0.8" />
+          </linearGradient>
+        </defs>
+        {/* Soft background drift */}
+        <path
+          d="M0,0 L1200,0 L1200,14 C1150,24 1090,10 1030,19 C960,29 895,9 820,16 C750,23 685,7 610,17 C540,26 470,11 395,18 C325,25 250,8 175,18 C110,27 48,12 0,20 Z"
+          fill="url(#banner-snow-back)"
+        />
+        {/* Crisp foreground sculpted snow lip */}
+        <path
+          d="M0,0 L1200,0 L1200,10 C1160,16 1115,6 1065,13 C1015,20 970,7 910,12 C845,18 790,6 725,13 C660,20 605,5 540,14 C475,22 420,7 355,12 C285,18 230,6 165,15 C105,22 50,8 0,13 Z"
+          fill="url(#banner-snow-front)"
+        />
+        {/* Subtle melted edge droop beads */}
+        <circle cx="170" cy="18" r="2.2" fill="#F1F5F9" opacity="0.85" />
+        <circle cx="535" cy="18" r="1.9" fill="#FFFFFF" opacity="0.8" />
+        <circle cx="828" cy="19" r="2.1" fill="#E6F0FA" opacity="0.8" />
+        <circle cx="1062" cy="16" r="1.8" fill="#FFFFFF" opacity="0.85" />
+      </svg>
     </div>
   );
 }
