@@ -16,6 +16,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
 import {
   DepartmentHeadWelcomeBanner,
 } from "./DepartmentHeadWelcomeBanner";
@@ -183,6 +184,8 @@ export default function DepartmentHeadDashboard() {
         sectorName={profile.sectorName}
         summary={departmentSummary}
       />
+
+      <YearReviewStrip />
 
       {/* DEPARTMENT KPI CARDS */}
 

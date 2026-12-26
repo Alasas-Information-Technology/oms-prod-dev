@@ -4,6 +4,7 @@ import {
   PageBarBreadcrumbs,
 } from "@/components/ui/layouts/page-bar-context";
 
+import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
 import {
   RequestorWelcomeBanner,
 } from "./RequestorWelcomeBanner";
@@ -92,6 +93,8 @@ export default function RequestorDashboard() {
         sectionHeadName={section.headName}
         summary={summary}
       />
+
+      <YearReviewStrip />
 
       {/* KPI CARDS */}
 

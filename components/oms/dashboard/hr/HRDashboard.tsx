@@ -28,6 +28,7 @@ import {
 
 import { Card } from "@/components/ui/card";
 
+import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
 import {
   HRWelcomeBanner,
 } from "./HRWelcomeBanner";
@@ -1315,6 +1316,8 @@ export default function HRDashboard() {
       <HRWelcomeBanner
         summary={pendingSummary}
       />
+
+      <YearReviewStrip />
 
       {/* FOUR KPI CARDS */}
 

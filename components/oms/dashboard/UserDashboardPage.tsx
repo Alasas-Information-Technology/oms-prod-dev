@@ -52,7 +52,7 @@ export default function UserDashboardPage() {
     <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-3 pt-3">
       <FestivalSlot name="home-snow" />
       {!hasWelcomeBanner && <FestivalSlot name="home-card" />}
-      <YearReviewStrip />
+      {!hasWelcomeBanner && <YearReviewStrip inset />}
       <NewYearWelcomeDialog />
 
       {!dashboardView && modules.length > 0 && (

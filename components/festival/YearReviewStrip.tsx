@@ -37,7 +37,7 @@ function getNewYearReviewYear(): number | null {
  * FT5: "Your <year> in OMS" strip shown on 1 to 3 Jan (On, Calm, and Off — no motion).
  * Never shown on vendor pages. Renders nothing if there are no non-zero items.
  */
-export function YearReviewStrip() {
+export function YearReviewStrip({ inset = false }: { inset?: boolean }) {
   const pathname = usePathname();
   const { festival } = useFestival();
   const [data, setData] = React.useState<YearReviewPayload | null>(null);
@@ -72,7 +72,7 @@ export function YearReviewStrip() {
     <section
       aria-label={`Your ${data.year} in OMS`}
       data-testid="year-review-strip"
-      className="mx-auto w-full px-4 sm:px-6 print:hidden"
+      className={inset ? "mx-auto w-full px-4 sm:px-6 print:hidden" : "w-full print:hidden"}
     >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border/70 bg-card px-4 py-3 text-sm shadow-xs">
         <span className="font-semibold text-foreground">

@@ -4,6 +4,7 @@ import {
   PageBarBreadcrumbs,
 } from "@/components/ui/layouts/page-bar-context";
 
+import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
 import {
   SectionHeadWelcomeBanner,
 } from "./SectionHeadWelcomeBanner";
@@ -127,6 +128,8 @@ export default function SectionHeadDashboard() {
         pendingApprovals={pendingApprovals}
         approvalCategories={approvalCategories}
       />
+
+      <YearReviewStrip />
 
       {/* KPI CARDS */}
 
