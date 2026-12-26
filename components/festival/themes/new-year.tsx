@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
+import { FireworksBackground } from "@/components/ui/fireworks-background";
 import {
   safeStorageGet,
   safeStorageSet,
@@ -162,19 +163,40 @@ function NewYearCanvas({
 }: FestivalSlotProps) {
   const home = usePathname() === "/app";
   const lastBurst = useRef(burstTick);
-  const [showTrigger, setShowTrigger] = useState(0);
-  const isLongShowRef = useRef(false);
+  const [fireworksActive, setFireworksActive] = useState(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Midnight hand-off triggers fireworks show
+  const launchFireworks = (durationMs: number) => {
+    setFireworksActive(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => setFireworksActive(false), durationMs);
+  };
+
   useEffect(() => {
-    if (motion !== "on" || !snowEnabled) return;
-    const onMidnight = () => {
-      isLongShowRef.current = false;
-      setShowTrigger((t) => t + 1);
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
+  }, []);
+
+  // First home visit of the Dubai day launches the shadcn.io FireworksBackground show
+  useEffect(() => {
+    if (!home || motion !== "on" || !snowEnabled) return;
+    const key = "oms_festival_fireworks:" + (userId || "anon");
+    const day = dubaiFmt.format(new Date());
+    if (safeStorageGet(key) === day || visits.get(key) === day) return;
+    visits.set(key, day);
+    safeStorageSet(key, day);
+    const id = window.setTimeout(() => launchFireworks(2800), 0);
+    return () => window.clearTimeout(id);
+  }, [home, userId, motion, snowEnabled]);
+
+  // Midnight hand-off & Jan 1 dialog close trigger the fireworks show
+  useEffect(() => {
+    if (motion !== "on") return;
+    const onMidnight = () => launchFireworks(4000);
     window.addEventListener("oms:festival-midnight", onMidnight);
     return () => window.removeEventListener("oms:festival-midnight", onMidnight);
-  }, [motion, snowEnabled]);
+  }, [motion]);
 
   // Easter egg: typing the target year (e.g. "2027") outside an input plays a 6s fireworks show
   useEffect(() => {
@@ -195,152 +217,76 @@ function NewYearCanvas({
       buffer = (buffer + e.key).slice(-4);
       if (buffer === targetWord) {
         buffer = "";
-        isLongShowRef.current = true;
-        setShowTrigger((t) => t + 1);
+        launchFireworks(6000);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [motion]);
 
-  // Fireworks burst + approval gold confetti
+  // Approval gold confetti burst
   useEffect(() => {
     if (motion !== "on") return;
     const approval = burstTick !== lastBurst.current && burstOrigin;
     lastBurst.current = burstTick;
-    const triggered = showTrigger > 0;
-    if (!approval && !home && !triggered) return;
-
-    const key = "oms_festival_fireworks:" + (userId || "anon");
-    const day = dubaiFmt.format(new Date());
-    if (!approval && !triggered && (safeStorageGet(key) === day || visits.get(key) === day)) {
-      return;
-    }
+    if (!approval) return;
 
     const node = document.createElement("canvas");
     node.setAttribute("aria-hidden", "true");
-    node.dataset.festivalDecoration = approval ? "new-year-confetti" : "new-year-fireworks";
+    node.dataset.festivalDecoration = "new-year-confetti";
     node.className = "pointer-events-none fixed inset-0 z-20 h-full w-full print:hidden";
     const ctx = node.getContext("2d");
     if (!ctx) return;
 
-    const isLong = isLongShowRef.current && triggered && !approval;
-    const duration = approval ? 800 : isLong ? 6000 : 2500;
+    const duration = 800;
     const width = window.innerWidth;
     const height = window.innerHeight;
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    const gold = "#B8862B";
-    const brightGold = "#E0B040";
-    const cream = "#FFF8DC";
-    const navy = "#282C52";
-
-    const confetti = approval
-      ? Array.from({ length: 24 }, (_, i) => {
-          const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
-          const speed = 70 + Math.random() * 110;
-          return {
-            x: approval.x,
-            y: approval.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 60,
-            rot: Math.random() * Math.PI,
-            color: [gold, brightGold, cream, navy][i % 4],
-          };
-        })
-      : [];
-
-    const radius = Math.min(145, width * 0.19, height * 0.2);
-    const centers = isLong
-      ? [
-          [width * 0.28, height * 0.3, 0],
-          [width * 0.72, height * 0.28, 700],
-          [width * 0.5, height * 0.22, 1600],
-          [width * 0.35, height * 0.34, 2800],
-          [width * 0.68, height * 0.26, 3900],
-        ]
-      : [
-          [width * 0.36, height * 0.29, 0],
-          [width * 0.82, height * 0.35, 440],
-          [width * 0.59, height * 0.24, 1060],
-        ];
-    const rays = Array.from({ length: 32 }, (_, i) => {
-      const angle = (2 * Math.PI * i) / 32;
-      const speed = radius * (0.55 + Math.random() * 0.45);
-      return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
+    const colors = ["#B8862B", "#E0B040", "#FFF8DC", "#282C52"];
+    const confetti = Array.from({ length: 24 }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
+      const speed = 70 + Math.random() * 110;
+      return {
+        x: approval.x,
+        y: approval.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 60,
+        rot: Math.random() * Math.PI,
+        color: colors[i % 4],
+      };
     });
 
+    node.width = Math.floor(width * ratio);
+    node.height = Math.floor(height * ratio);
+    ctx.scale(ratio, ratio);
+    document.body.appendChild(node);
+
     let start: number | undefined;
-    let last = -Infinity;
     let frame = 0;
     const clear = () => {
       cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", onVis);
       node.remove();
     };
-
     const draw = (now: number) => {
-      if (document.hidden) return;
-      if (start === undefined) {
-        if (!approval && !triggered) {
-          visits.set(key, day);
-          safeStorageSet(key, day);
-        }
-        start = now;
-        node.width = Math.floor(width * ratio);
-        node.height = Math.floor(height * ratio);
-        ctx.scale(ratio, ratio);
-        ctx.lineCap = "round";
-        document.body.appendChild(node);
-      }
+      if (start === undefined) start = now;
       const elapsed = now - start;
       if (elapsed >= duration) return clear();
-      frame = requestAnimationFrame(draw);
-      if (now - last < 1000 / 30) return;
-      last = now;
+      const t = elapsed / duration;
       ctx.clearRect(0, 0, width, height);
-
-      if (approval) {
-        const t = elapsed / duration;
-        ctx.globalAlpha = Math.max(0, 1 - t);
-        for (const p of confetti) {
-          const px = p.x + p.vx * t;
-          const py = p.y + p.vy * t + 160 * t * t;
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.rotate(p.rot + t * 5);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-3.5, -2, 7, 4);
-          ctx.restore();
-        }
-        return;
+      ctx.globalAlpha = Math.max(0, 1 - t);
+      for (const p of confetti) {
+        ctx.save();
+        ctx.translate(p.x + p.vx * t, p.y + p.vy * t + 160 * t * t);
+        ctx.rotate(p.rot + t * 5);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-3.5, -2, 7, 4);
+        ctx.restore();
       }
-
-      for (const [cx, cy, delay] of centers) {
-        const t = (elapsed - delay) / 1440;
-        if (t < 0 || t >= 1) continue;
-        const dist = 1 - (1 - t) ** 3;
-        const fall = radius * t * t * 0.55;
-        ctx.globalAlpha = (1 - t * t) * 0.9;
-        rays.forEach(({ x, y }, i) => {
-          ctx.strokeStyle = i % 4 === 0 ? cream : brightGold;
-          ctx.lineWidth = 2.5 - t * 1.5;
-          const tail = Math.max(0, dist - 0.18 * (1 - t));
-          ctx.beginPath();
-          ctx.moveTo(cx + x * tail, cy + y * tail + fall);
-          ctx.lineTo(cx + x * dist, cy + y * dist + fall);
-          ctx.stroke();
-        });
-      }
+      frame = requestAnimationFrame(draw);
     };
-
-    const onVis = () => {
-      if (document.hidden) cancelAnimationFrame(frame);
-      else frame = requestAnimationFrame(draw);
-    };
-    document.addEventListener("visibilitychange", onVis);
     frame = requestAnimationFrame(draw);
     return clear;
-  }, [home, userId, burstTick, burstOrigin, motion, showTrigger]);
+  }, [burstTick, burstOrigin, motion]);
 
   // Persistent drifting gold sparkles on home (12 desktop, 6 mobile, paused when hidden)
   useEffect(() => {
@@ -418,7 +364,7 @@ function NewYearCanvas({
     };
   }, [home, motion, snowEnabled]);
 
-  return null;
+  return fireworksActive && motion === "on" ? <FireworksBackground active /> : null;
 }
 
 const theme: FestivalThemeModule = {
