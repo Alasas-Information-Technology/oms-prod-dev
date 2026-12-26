@@ -13,6 +13,7 @@ export interface FestivalColourCheck {
   fillPasses: boolean;
   onPrimaryPasses: boolean;
   primaryTextPasses: boolean;
+  onPrimaryWarning: string | null;
 }
 
 function parseRgb(hex: string): [number, number, number] {
@@ -52,7 +53,25 @@ export function mixWithBlack(hex: string, keepRatio = 0.7): string {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function checkFestivalColour(rawHex: string, darkLabel: string, white: string): FestivalColourCheck {
+export function resolveFestivalOnPrimary(
+  primaryColor: string,
+  white: string,
+  overrideOnPrimary?: string | null,
+): string {
+  const cleanOverride = overrideOnPrimary?.trim().toUpperCase();
+  if (cleanOverride && HEX_RE.test(cleanOverride)) return cleanOverride;
+  if (contrastRatio(primaryColor, white) >= 4.5) return white;
+  const deepMix = mixWithBlack(primaryColor, 0.25);
+  if (contrastRatio(primaryColor, deepMix) >= 4.5) return deepMix;
+  return "#1A1A1A";
+}
+
+export function checkFestivalColour(
+  rawHex: string,
+  _darkLabel: string,
+  white: string,
+  overrideOnPrimary?: string | null,
+): FestivalColourCheck {
   const primaryColor = rawHex.trim().toUpperCase();
   if (!HEX_RE.test(primaryColor)) {
     return {
@@ -67,23 +86,24 @@ export function checkFestivalColour(rawHex: string, darkLabel: string, white: st
       fillPasses: false,
       onPrimaryPasses: false,
       primaryTextPasses: false,
+      onPrimaryWarning: null,
     };
   }
 
   const fillOnWhite = contrastRatio(primaryColor, white);
-  const darkRatio = contrastRatio(primaryColor, darkLabel);
-  const whiteRatio = contrastRatio(primaryColor, white);
-  const onPrimary = darkRatio >= whiteRatio ? darkLabel : white;
-  const onPrimaryRatio = Math.max(darkRatio, whiteRatio);
+  const onPrimary = resolveFestivalOnPrimary(primaryColor, white, overrideOnPrimary);
+  const onPrimaryRatio = contrastRatio(primaryColor, onPrimary);
   const primaryText = mixWithBlack(primaryColor, 0.7);
   const primaryTextOnWhite = contrastRatio(primaryText, white);
 
   const fillPasses = fillOnWhite >= 3.0;
   const onPrimaryPasses = onPrimaryRatio >= 4.5;
   const primaryTextPasses = primaryTextOnWhite >= 4.5;
+  const hasValidOverride =
+    Boolean(overrideOnPrimary?.trim()) && HEX_RE.test(overrideOnPrimary!.trim().toUpperCase());
 
   return {
-    valid: fillPasses && onPrimaryPasses && primaryTextPasses,
+    valid: fillPasses && primaryTextPasses && (hasValidOverride || onPrimaryPasses),
     isHexValid: true,
     primaryColor,
     onPrimary,
@@ -94,5 +114,6 @@ export function checkFestivalColour(rawHex: string, darkLabel: string, white: st
     fillPasses,
     onPrimaryPasses,
     primaryTextPasses,
+    onPrimaryWarning: onPrimaryPasses ? null : "Harder to read: below 4.5:1",
   };
 }
