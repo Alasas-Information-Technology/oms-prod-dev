@@ -13,6 +13,7 @@
     "test:all": "npm run test:unit && npm run test:ui"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.5.2",
     "@animateicons/react": "^0.4.3",
     "@base-ui/react": "^1.9.0",
     "@faker-js/faker": "^10.6.0",

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
-import { FireworksBackground } from "@/components/ui/fireworks-background";
+import { FireworksBackground } from "@/components/animate-ui/backgrounds/fireworks";
 import {
   safeStorageGet,
   safeStorageSet,
@@ -364,7 +364,19 @@ function NewYearCanvas({
     };
   }, [home, motion, snowEnabled]);
 
-  return fireworksActive && motion === "on" ? <FireworksBackground active /> : null;
+  return fireworksActive && motion === "on" ? (
+    <div
+      aria-hidden="true"
+      data-festival-decoration="new-year-fireworks"
+      className="pointer-events-none fixed inset-0 z-20 print:hidden"
+    >
+      <FireworksBackground
+        color={["#B8862B", "#E0B040", "#FFF8DC", "#F59E0B", "#FFFFFF"]}
+        population={1.5}
+        className="pointer-events-none"
+      />
+    </div>
+  ) : null;
 }
 
 const theme: FestivalThemeModule = {
