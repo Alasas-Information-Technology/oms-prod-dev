@@ -141,15 +141,16 @@ export function FestivalBannerBackdrop({ code }: { code: string | null }) {
       {code === "NEW_YEAR" && (
         <>
           <img
-            src="/images/illustrations/new-year/new-year-day.svg"
+            src="/images/illustrations/new-year/new-year-day.avif"
             alt=""
-            className="absolute inset-y-0 left-0 h-full w-auto max-w-none object-left dark:hidden"
+            className="festival-banner-image absolute inset-y-0 left-0 h-full w-auto max-w-none object-left dark:hidden"
           />
           <img
             src="/images/illustrations/new-year/new-year-night.svg"
             alt=""
-            className="absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-right dark:block"
+            className="festival-banner-image absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-right dark:block"
           />
+          <div className="festival-banner-gradient absolute inset-0" />
         </>
       )}
     </div>
