@@ -127,7 +127,11 @@ export function NewYearWelcomeDialog() {
     if (!nextOpen && open) {
       setOpen(false);
       if (storageKey) safeStorageSet(storageKey, "1");
-      if (mode === "on") fireMagicUiConfetti();
+      if (mode === "on") {
+        fireMagicUiConfetti();
+        // Trigger the existing New Year fireworks show alongside confetti
+        window.dispatchEvent(new CustomEvent("oms:festival-midnight"));
+      }
     } else {
       setOpen(nextOpen);
     }
