@@ -16,7 +16,11 @@ const rand = (min: number, max: number): number =>
 const randInt = (min: number, max: number): number =>
   Math.floor(Math.random() * (max - min) + min);
 
-const randColor = (): string => `hsl(${randInt(0, 360)}, 100%, 50%)`;
+let lastHue = Math.floor(Math.random() * 360);
+const randColor = (): string => {
+  lastHue = (lastHue + 137.5 + rand(-15, 15)) % 360;
+  return `hsl(${Math.round(lastHue)}, 100%, 58%)`;
+};
 
 type ParticleType = {
   x: number;
@@ -31,6 +35,8 @@ type ParticleType = {
   alpha: number;
   decay: number;
   size: number;
+  trail: { x: number; y: number }[];
+  trailLength: number;
   update: () => void;
   draw: (ctx: CanvasRenderingContext2D) => void;
   isAlive: () => boolean;
@@ -49,7 +55,9 @@ function createParticle(
   const vx = Math.cos(direction) * speed;
   const vy = Math.sin(direction) * speed;
   const alpha = 1;
-  const decay = rand(0.005, 0.02);
+  const decay = rand(0.006, 0.02);
+  const trail: { x: number; y: number }[] = [];
+  const trailLength = randInt(6, 12);
 
   return {
     x,
@@ -64,7 +72,13 @@ function createParticle(
     alpha,
     decay,
     size,
+    trail,
+    trailLength,
     update() {
+      this.trail.push({ x: this.x, y: this.y });
+      if (this.trail.length > this.trailLength) {
+        this.trail.shift();
+      }
       this.vx *= this.friction;
       this.vy *= this.friction;
       this.vy += this.gravity;
@@ -73,7 +87,21 @@ function createParticle(
       this.alpha -= this.decay;
     },
     draw(ctx: CanvasRenderingContext2D) {
-      ctx.globalAlpha = this.alpha;
+      if (this.trail.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(this.trail[0]?.x ?? this.x, this.trail[0]?.y ?? this.y);
+        for (const point of this.trail) {
+          ctx.lineTo(point.x, point.y);
+        }
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = Math.max(0.8, this.size * 0.9);
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = Math.max(0, this.alpha * 0.55);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = Math.max(0, this.alpha);
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
       ctx.fillStyle = this.color;
@@ -220,7 +248,7 @@ function FireworksBackgroundContent({
   canvasProps,
   population = 1,
   color,
-  fireworkSpeed = { min: 4, max: 8 },
+  fireworkSpeed = { min: 14, max: 22 },
   fireworkSize = { min: 2, max: 5 },
   particleSpeed = { min: 2, max: 7 },
   particleSize = { min: 1, max: 5 },

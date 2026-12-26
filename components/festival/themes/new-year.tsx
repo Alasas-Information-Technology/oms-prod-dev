@@ -371,8 +371,10 @@ function NewYearCanvas({
       className="pointer-events-none fixed inset-0 z-20 print:hidden"
     >
       <FireworksBackground
-        color={["#B8862B", "#E0B040", "#FFF8DC", "#F59E0B", "#FFFFFF"]}
-        population={1.5}
+        population={1.8}
+        fireworkSpeed={{ min: 14, max: 22 }}
+        particleSpeed={{ min: 2.5, max: 8 }}
+        particleSize={{ min: 1.5, max: 3.5 }}
         className="pointer-events-none"
       />
     </div>
