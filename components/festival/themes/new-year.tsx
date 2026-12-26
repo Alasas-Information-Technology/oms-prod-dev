@@ -163,22 +163,13 @@ function NewYearCanvas({
 }: FestivalSlotProps) {
   const home = usePathname() === "/app";
   const lastBurst = useRef(burstTick);
-  const [fireworksActive, setFireworksActive] = useState(false);
-  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [fireworksRun, setFireworksRun] = useState<{ id: number; count: number } | null>(null);
 
-  const launchFireworks = (durationMs: number) => {
-    setFireworksActive(true);
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = setTimeout(() => setFireworksActive(false), durationMs);
+  const launchFireworks = (count = 5) => {
+    setFireworksRun((prev) => ({ id: (prev?.id ?? 0) + 1, count }));
   };
 
-  useEffect(() => {
-    return () => {
-      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    };
-  }, []);
-
-  // First home visit of the Dubai day launches the shadcn.io FireworksBackground show
+  // First home visit of the Dubai day launches the FireworksBackground show (5 rockets, full fade-out)
   useEffect(() => {
     if (!home || motion !== "on" || !snowEnabled) return;
     const key = "oms_festival_fireworks:" + (userId || "anon");
@@ -186,19 +177,19 @@ function NewYearCanvas({
     if (safeStorageGet(key) === day || visits.get(key) === day) return;
     visits.set(key, day);
     safeStorageSet(key, day);
-    const id = window.setTimeout(() => launchFireworks(2800), 0);
+    const id = window.setTimeout(() => launchFireworks(5), 0);
     return () => window.clearTimeout(id);
   }, [home, userId, motion, snowEnabled]);
 
   // Midnight hand-off & Jan 1 dialog close trigger the fireworks show
   useEffect(() => {
     if (motion !== "on") return;
-    const onMidnight = () => launchFireworks(4000);
+    const onMidnight = () => launchFireworks(5);
     window.addEventListener("oms:festival-midnight", onMidnight);
     return () => window.removeEventListener("oms:festival-midnight", onMidnight);
   }, [motion]);
 
-  // Easter egg: typing the target year (e.g. "2027") outside an input plays a 6s fireworks show
+  // Easter egg: typing the target year (e.g. "2027") outside an input plays a 5-firework show
   useEffect(() => {
     if (motion !== "on") return;
     const ny = getNewYearProgress(Date.now());
@@ -217,7 +208,7 @@ function NewYearCanvas({
       buffer = (buffer + e.key).slice(-4);
       if (buffer === targetWord) {
         buffer = "";
-        launchFireworks(6000);
+        launchFireworks(5);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -364,8 +355,9 @@ function NewYearCanvas({
     };
   }, [home, motion, snowEnabled]);
 
-  return fireworksActive && motion === "on" ? (
+  return fireworksRun && motion === "on" ? (
     <div
+      key={fireworksRun.id}
       aria-hidden="true"
       data-festival-decoration="new-year-fireworks"
       className="pointer-events-none fixed inset-0 z-20 print:hidden"
@@ -375,6 +367,8 @@ function NewYearCanvas({
         fireworkSpeed={{ min: 14, max: 22 }}
         particleSpeed={{ min: 2.5, max: 8 }}
         particleSize={{ min: 1.5, max: 3.5 }}
+        maxFireworks={fireworksRun.count}
+        onComplete={() => setFireworksRun(null)}
         className="pointer-events-none"
       />
     </div>

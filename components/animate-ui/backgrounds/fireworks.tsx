@@ -240,6 +240,8 @@ type FireworksBackgroundProps = Omit<React.ComponentProps<'div'>, 'color'> & {
   fireworkSize?: { min: number; max: number } | number;
   particleSpeed?: { min: number; max: number } | number;
   particleSize?: { min: number; max: number } | number;
+  maxFireworks?: number;
+  onComplete?: () => void;
 };
 
 function FireworksBackgroundContent({
@@ -252,6 +254,8 @@ function FireworksBackgroundContent({
   fireworkSize = { min: 2, max: 5 },
   particleSpeed = { min: 2, max: 7 },
   particleSize = { min: 1, max: 5 },
+  maxFireworks,
+  onComplete,
   ...props
 }: FireworksBackgroundProps) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
@@ -273,6 +277,8 @@ function FireworksBackgroundContent({
     fireworkSize,
     particleSpeed,
     particleSize,
+    maxFireworks,
+    onComplete,
   });
   React.useEffect(() => {
     optionsRef.current = {
@@ -282,6 +288,8 @@ function FireworksBackgroundContent({
       fireworkSize,
       particleSpeed,
       particleSize,
+      maxFireworks,
+      onComplete,
     };
   });
 
@@ -308,6 +316,8 @@ function FireworksBackgroundContent({
     let running = false;
     let frameId = 0;
     let launchTimeoutId: ReturnType<typeof setTimeout> | undefined;
+    let launchedCount = 0;
+    let completed = false;
 
     const clear = () => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -361,10 +371,14 @@ function FireworksBackgroundContent({
     };
 
     const launchFirework = () => {
-      const { population } = optionsRef.current;
-      if (population > 0)
+      const { population, maxFireworks } = optionsRef.current;
+      if (maxFireworks !== undefined && launchedCount >= maxFireworks) return;
+      if (population > 0) {
         addFirework(rand(maxX * 0.1, maxX * 0.9), rand(maxY * 0.1, maxY * 0.4));
-      const timeout = rand(300, 800) / (population > 0 ? population : 1);
+        launchedCount += 1;
+      }
+      if (maxFireworks !== undefined && launchedCount >= maxFireworks) return;
+      const timeout = rand(280, 650) / (population > 0 ? population : 1);
       launchTimeoutId = setTimeout(launchFirework, timeout);
     };
 
@@ -388,6 +402,21 @@ function FireworksBackgroundContent({
         } else {
           explosions.splice(i, 1);
         }
+      }
+
+      const { maxFireworks, onComplete } = optionsRef.current;
+      if (
+        maxFireworks !== undefined &&
+        launchedCount >= maxFireworks &&
+        fireworks.length === 0 &&
+        explosions.length === 0
+      ) {
+        stop();
+        if (!completed) {
+          completed = true;
+          onComplete?.();
+        }
+        return;
       }
 
       frameId = requestAnimationFrame(animate);
