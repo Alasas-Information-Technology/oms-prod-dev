@@ -41,9 +41,17 @@ export function YearReviewStrip({ inset = false }: { inset?: boolean }) {
   const pathname = usePathname();
   const { festival } = useFestival();
   const [data, setData] = React.useState<YearReviewPayload | null>(null);
+  const [testJan1, setTestJan1] = React.useState(false);
+
+  React.useEffect(() => {
+    const onTrigger = () => setTestJan1(true);
+    window.addEventListener("oms:test-jan1-new-year", onTrigger);
+    return () => window.removeEventListener("oms:test-jan1-new-year", onTrigger);
+  }, []);
 
   const isVendor = pathname?.startsWith("/vendor") || pathname?.startsWith("/intake");
-  const reviewYear = getNewYearReviewYear();
+  const naturalYear = getNewYearReviewYear();
+  const reviewYear = naturalYear ?? (testJan1 ? new Date().getFullYear() : null);
   const active = !isVendor && reviewYear !== null && (!festival || festival.code === "NEW_YEAR");
 
   React.useEffect(() => {

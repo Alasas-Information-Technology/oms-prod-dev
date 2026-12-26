@@ -92,8 +92,10 @@ export function NewYearWelcomeDialog() {
   const { user } = useAuth();
   const { festival, mode } = useFestival();
   const [open, setOpen] = React.useState(false);
+  const [testTriggered, setTestTriggered] = React.useState(false);
 
-  const year = getNewYearDialogYear();
+  const naturalYear = getNewYearDialogYear();
+  const year = naturalYear ?? (testTriggered ? new Date().getFullYear() + 1 : null);
   const userId = user?.userId || user?.username || "";
   const storageKey = year && userId ? `oms_new_year_dialog_seen:${userId}:${year}` : "";
   const eligible =
@@ -102,11 +104,24 @@ export function NewYearWelcomeDialog() {
     (!festival || festival.code === "NEW_YEAR");
 
   React.useEffect(() => {
-    if (!eligible || !storageKey) return;
+    const onTrigger = () => {
+      const targetYear = getNewYearDialogYear() ?? new Date().getFullYear() + 1;
+      if (userId) {
+        safeStorageSet(`oms_new_year_dialog_seen:${userId}:${targetYear}`, "");
+      }
+      setTestTriggered(true);
+      setOpen(true);
+    };
+    window.addEventListener("oms:test-jan1-new-year", onTrigger);
+    return () => window.removeEventListener("oms:test-jan1-new-year", onTrigger);
+  }, [userId]);
+
+  React.useEffect(() => {
+    if (!naturalYear || !eligible || !storageKey) return;
     if (safeStorageGet(storageKey) === "1") return;
     const id = window.setTimeout(() => setOpen(true), 250);
     return () => window.clearTimeout(id);
-  }, [eligible, storageKey]);
+  }, [naturalYear, eligible, storageKey]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen && open) {

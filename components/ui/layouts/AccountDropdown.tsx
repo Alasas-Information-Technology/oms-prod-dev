@@ -25,6 +25,7 @@ import {
     Check,
     Copy,
     Shield,
+    Sparkles,
     type LucideIcon,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -513,7 +514,7 @@ export function AccountDropdown({
     const router = useRouter();
     const pathname = usePathname();
     const { user, logout } = useAuth();
-    const { enabled: festivalEnabled, mode: festivalMode, setMode: setFestivalMode } = useFestival();
+    const { festival, enabled: festivalEnabled, mode: festivalMode, setMode: setFestivalMode } = useFestival();
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [open, setOpenState] = useState(defaultOpen || false);
@@ -777,6 +778,20 @@ export function AccountDropdown({
                                         })}
                                     </div>
                                 </div>
+                                {/* Temporary Jan 1 test trigger (remove after New Year QA) */}
+                                {festival?.code === "NEW_YEAR" && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setOpen(false);
+                                            window.dispatchEvent(new CustomEvent("oms:test-jan1-new-year"));
+                                        }}
+                                        className="mx-2.5 mb-1.5 flex w-[calc(100%-1.25rem)] items-center justify-center gap-1.5 rounded-md border border-dashed border-primary/50 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                    >
+                                        <Sparkles className="size-3.5" aria-hidden="true" />
+                                        Test Jan 1 New Year
+                                    </button>
+                                )}
                             </>
                         )}
                     </>
