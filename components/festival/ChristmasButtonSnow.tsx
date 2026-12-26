@@ -4,41 +4,32 @@ import * as React from "react";
 import Image from "next/image";
 import { useFestival } from "./FestivalProvider";
 
-interface SnowPuff {
+type SnowTier = "mist" | "granule" | "chunk";
+
+interface SnowParticle {
   x: number;
   y: number;
   vx: number;
   vy: number;
-  size: number;
-  rotation: number;
-  spin: number;
+  radius: number;
+  tier: SnowTier;
   alpha: number;
+  life: number;
+  maxLife: number;
   phase: number;
-  decay: number;
+  freq: number;
+  windBias: number;
+  bounced: boolean;
+  floorY: number;
 }
 
-// Single shared lightweight canvas + pre-rasterized snowflake sprites for all
-// button snow puffs so pressing multiple buttons never allocates duplicates.
+// Single shared canvas for all button snow interactions so pressing multiple
+// buttons never creates duplicate full-screen canvases.
 let sharedCanvas: HTMLCanvasElement | null = null;
 let sharedCtx: CanvasRenderingContext2D | null = null;
-let spriteLight: HTMLCanvasElement | null = null;
-let spriteDark: HTMLCanvasElement | null = null;
-const puffs: SnowPuff[] = [];
+const particles: SnowParticle[] = [];
 let rafId = 0;
-
-function ensureSprite(src: string): HTMLCanvasElement | null {
-  if (typeof document === "undefined") return null;
-  const off = document.createElement("canvas");
-  off.width = 48;
-  off.height = 48;
-  const oCtx = off.getContext("2d");
-  const img = new window.Image();
-  img.src = src;
-  img.onload = () => {
-    oCtx?.drawImage(img, 0, 0, 48, 48);
-  };
-  return off;
-}
+let lastTime = 0;
 
 function ensureCanvas(): CanvasRenderingContext2D | null {
   if (typeof document === "undefined") return null;
@@ -64,103 +55,209 @@ function ensureCanvas(): CanvasRenderingContext2D | null {
   return sharedCtx;
 }
 
-function tickSnowPuffs() {
+function drawSoftSnowball(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  alpha: number,
+  isDark: boolean,
+) {
+  if (r <= 1.6) {
+    // Fast crisp dot for fine powder mist
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = isDark ? "#F1F5F9" : "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  // Soft 3D snow gradient (bright white center -> cool icy rim)
+  const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, r * 0.1, x, y, r);
+  if (isDark) {
+    g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+    g.addColorStop(0.65, `rgba(226,232,240,${alpha * 0.88})`);
+    g.addColorStop(1, `rgba(203,213,225,0)`);
+  } else {
+    g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+    g.addColorStop(0.65, `rgba(241,245,249,${alpha * 0.88})`);
+    g.addColorStop(1, `rgba(186,214,242,0)`);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function tick(now: number) {
   const ctx = ensureCanvas();
   if (!ctx || !sharedCanvas) {
     rafId = 0;
     return;
   }
-  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-  for (let i = puffs.length - 1; i >= 0; i--) {
-    const p = puffs[i];
-    const isDark = document.documentElement.classList.contains("dark");
-    if (!spriteLight) spriteLight = ensureSprite("/images/illustrations/christmas/snowflake-light.png");
-    if (!spriteDark) spriteDark = ensureSprite("/images/illustrations/christmas/snowflake-dark.png");
-    const sprite = isDark ? spriteDark : spriteLight;
+  // Clamp dt so tab switches never teleport particles
+  const dt = lastTime ? Math.min(2.2, (now - lastTime) / 16.67) : 1;
+  lastTime = now;
 
-    p.phase += 0.14;
-    p.rotation += p.spin;
-    p.vx *= 0.96;
-    p.vy = p.vy * 0.97 + 0.11; // soft snowflake gravity
-    p.x += p.vx + Math.sin(p.phase) * 0.4; // gentle sideways flutter
-    p.y += p.vy;
-    p.alpha -= p.decay;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const isDark = document.documentElement.classList.contains("dark");
+  const globalGust = Math.sin(now * 0.0018) * 0.045;
 
-    if (p.alpha <= 0.02 || p.y > window.innerHeight + 24) {
-      puffs.splice(i, 1);
+  ctx.clearRect(0, 0, vw, vh);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life += dt;
+
+    // Tier-specific mass, drag, and gravity
+    const gravity = p.tier === "chunk" ? 0.28 : p.tier === "granule" ? 0.13 : 0.045;
+    const drag = p.tier === "chunk" ? 0.985 : p.tier === "granule" ? 0.96 : 0.935;
+    const sway = p.tier === "chunk" ? 0.08 : p.tier === "granule" ? 0.34 : 0.52;
+
+    p.phase += p.freq * dt;
+    p.vx = p.vx * Math.pow(drag, dt) + (globalGust + p.windBias) * dt;
+    p.vy = p.vy * Math.pow(drag, dt) + gravity * dt;
+    p.x += (p.vx + Math.sin(p.phase) * sway) * dt;
+    p.y += p.vy * dt;
+
+    // Heavier snow chunks bounce once off the button's bottom ledge and shatter into mist
+    if (p.tier === "chunk" && !p.bounced && p.vy > 0 && p.y >= p.floorY) {
+      p.bounced = true;
+      p.y = p.floorY;
+      p.vy = -p.vy * 0.3;
+      p.vx *= 0.65;
+      p.radius *= 0.78;
+      // Shatter into 2–3 fine powder flecks
+      const shards = 2 + Math.floor(Math.random() * 2);
+      for (let s = 0; s < shards; s++) {
+        particles.push({
+          x: p.x + (Math.random() - 0.5) * 4,
+          y: p.floorY - 1,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -(0.6 + Math.random() * 1.4),
+          radius: 0.9 + Math.random() * 0.9,
+          tier: "mist",
+          alpha: 0.72,
+          life: 0,
+          maxLife: 34 + Math.random() * 26,
+          phase: Math.random() * Math.PI * 2,
+          freq: 0.14 + Math.random() * 0.08,
+          windBias: (Math.random() - 0.5) * 0.04,
+          bounced: true,
+          floorY: p.floorY,
+        });
+      }
+    }
+
+    const lifeRatio = p.life / p.maxLife;
+    const fade =
+      lifeRatio < 0.12
+        ? lifeRatio / 0.12
+        : Math.max(0, 1 - Math.pow((lifeRatio - 0.12) / 0.88, 1.5));
+    const currentAlpha = p.alpha * fade;
+
+    if (p.life >= p.maxLife || currentAlpha <= 0.015 || p.y > vh + 16) {
+      particles.splice(i, 1);
       continue;
     }
 
-    ctx.save();
-    ctx.globalAlpha = p.alpha;
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rotation);
-    if (sprite) {
-      ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
-    } else {
-      ctx.beginPath();
-      ctx.arc(0, 0, p.size * 0.35, 0, Math.PI * 2);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fill();
-    }
-    ctx.restore();
+    drawSoftSnowball(ctx, p.x, p.y, p.radius, currentAlpha, isDark);
   }
   ctx.globalAlpha = 1;
 
-  if (puffs.length > 0) {
-    rafId = requestAnimationFrame(tickSnowPuffs);
+  if (particles.length > 0) {
+    rafId = requestAnimationFrame(tick);
   } else {
     rafId = 0;
+    lastTime = 0;
     sharedCanvas.remove();
     sharedCanvas = null;
     sharedCtx = null;
   }
 }
 
-function spawnSnowPuff(rect: DOMRect, clientX?: number) {
+function emitSnowBurst(rect: DOMRect, clientX: number | undefined, isRelease: boolean) {
   if (
     typeof window === "undefined" ||
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   ) {
     return;
   }
-  const impactX = clientX ?? rect.left + rect.width / 2;
-  const count = Math.min(22, Math.max(12, Math.round(rect.width / 8)));
 
-  for (let i = 0; i < count; i++) {
-    // Cluster loosely along the top snow cap, biased slightly around where the user pressed
+  const impactX = clientX ?? rect.left + rect.width / 2;
+  const total = isRelease
+    ? Math.min(8, Math.max(4, Math.round(rect.width / 26)))
+    : Math.min(34, Math.max(18, Math.round(rect.width / 5.5)));
+
+  for (let i = 0; i < total; i++) {
+    const roll = Math.random();
+    const tier: SnowTier = isRelease
+      ? "mist"
+      : roll < 0.55
+        ? "mist"
+        : roll < 0.87
+          ? "granule"
+          : "chunk";
+
+    const radius =
+      tier === "mist"
+        ? 0.9 + Math.random() * 1.1
+        : tier === "granule"
+          ? 2.0 + Math.random() * 1.7
+          : 3.8 + Math.random() * 2.2;
+
+    // Bias spawn tightly along the top snow cap & around the exact press coordinate
     const x =
-      i % 3 === 0
-        ? impactX + (Math.random() - 0.5) * 28
+      i % 2 === 0
+        ? impactX + (Math.random() - 0.5) * Math.min(rect.width * 0.65, 56)
         : rect.left + Math.random() * rect.width;
-    const distFromTap = (x - impactX) / Math.max(rect.width, 1);
-    // Weighted mix: mostly tiny/medium flakes (5–11px) with occasional larger flakes (12–18px)
-    const size =
-      Math.random() < 0.25 ? 12 + Math.random() * 6 : 5 + Math.random() * 6;
-    puffs.push({
+    const dist = (x - impactX) / Math.max(rect.width * 0.5, 24);
+    const speedScale = isRelease ? 0.55 : 1;
+
+    particles.push({
       x,
-      y: rect.top - 1 + (Math.random() - 0.5) * 4,
-      vx: distFromTap * 2.4 + (Math.random() - 0.5) * 1.9,
-      vy: -(0.8 + Math.random() * 2.4),
-      size,
-      rotation: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.08,
-      alpha: 0.78 + Math.random() * 0.22,
+      y: rect.top - (isRelease ? 2 : 0) + (Math.random() - 0.5) * 4,
+      vx: (dist * 2.8 + (Math.random() - 0.5) * 2.2) * speedScale,
+      vy: -(
+        tier === "chunk"
+          ? 2.4 + Math.random() * 2.1
+          : tier === "granule"
+            ? 1.6 + Math.random() * 2.2
+            : 0.7 + Math.random() * 1.8
+      ) * speedScale,
+      radius,
+      tier,
+      alpha: tier === "mist" ? 0.65 + Math.random() * 0.25 : 0.85 + Math.random() * 0.15,
+      life: 0,
+      maxLife:
+        tier === "mist"
+          ? 48 + Math.random() * 38
+          : tier === "granule"
+            ? 56 + Math.random() * 32
+            : 64 + Math.random() * 28,
       phase: Math.random() * Math.PI * 2,
-      decay: 0.012 + Math.random() * 0.014,
+      freq: 0.08 + Math.random() * 0.1,
+      windBias: (Math.random() - 0.5) * 0.03,
+      bounced: false,
+      floorY: rect.bottom - 1,
     });
   }
 
   if (!rafId) {
-    rafId = requestAnimationFrame(tickSnowPuffs);
+    lastTime = 0;
+    rafId = requestAnimationFrame(tick);
   }
 }
 
 /**
- * Tactile snow caps for Christmas primary buttons:
- * pressing compresses the snow slightly and shakes loose a soft powder burst
- * with gravity, air drag, and sideways flutter.
+ * Ultra-realistic snow physics for Christmas primary buttons:
+ * - Pressing squishes the snow cap and kicks loose varying-size powder mist,
+ *   soft snow granules, and heavier clumped chunks that bounce & shatter once.
+ * - Releasing springs the cap back up and pops a light secondary mist puff.
  */
 export function ChristmasButtonSnow() {
   const { effectiveMotion } = useFestival();
@@ -173,11 +270,19 @@ export function ChristmasButtonSnow() {
 
     const onDown = (e: PointerEvent) => {
       if ((btn as HTMLButtonElement).disabled) return;
-      spawnSnowPuff(btn.getBoundingClientRect(), e.clientX);
+      emitSnowBurst(btn.getBoundingClientRect(), e.clientX, false);
+    };
+    const onUp = (e: PointerEvent) => {
+      if ((btn as HTMLButtonElement).disabled) return;
+      emitSnowBurst(btn.getBoundingClientRect(), e.clientX, true);
     };
 
     btn.addEventListener("pointerdown", onDown, { passive: true });
-    return () => btn.removeEventListener("pointerdown", onDown);
+    btn.addEventListener("pointerup", onUp, { passive: true });
+    return () => {
+      btn.removeEventListener("pointerdown", onDown);
+      btn.removeEventListener("pointerup", onUp);
+    };
   }, [effectiveMotion]);
 
   return (
