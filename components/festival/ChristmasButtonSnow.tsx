@@ -9,18 +9,36 @@ interface SnowPuff {
   y: number;
   vx: number;
   vy: number;
-  radius: number;
+  size: number;
+  rotation: number;
+  spin: number;
   alpha: number;
   phase: number;
   decay: number;
 }
 
-// Single shared lightweight canvas for all button snow puffs so pressing multiple
-// buttons never allocates duplicate full-screen canvases.
+// Single shared lightweight canvas + pre-rasterized snowflake sprites for all
+// button snow puffs so pressing multiple buttons never allocates duplicates.
 let sharedCanvas: HTMLCanvasElement | null = null;
 let sharedCtx: CanvasRenderingContext2D | null = null;
+let spriteLight: HTMLCanvasElement | null = null;
+let spriteDark: HTMLCanvasElement | null = null;
 const puffs: SnowPuff[] = [];
 let rafId = 0;
+
+function ensureSprite(src: string): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const off = document.createElement("canvas");
+  off.width = 48;
+  off.height = 48;
+  const oCtx = off.getContext("2d");
+  const img = new window.Image();
+  img.src = src;
+  img.onload = () => {
+    oCtx?.drawImage(img, 0, 0, 48, 48);
+  };
+  return off;
+}
 
 function ensureCanvas(): CanvasRenderingContext2D | null {
   if (typeof document === "undefined") return null;
@@ -56,23 +74,37 @@ function tickSnowPuffs() {
 
   for (let i = puffs.length - 1; i >= 0; i--) {
     const p = puffs[i];
+    const isDark = document.documentElement.classList.contains("dark");
+    if (!spriteLight) spriteLight = ensureSprite("/images/illustrations/christmas/snowflake-light.png");
+    if (!spriteDark) spriteDark = ensureSprite("/images/illustrations/christmas/snowflake-dark.png");
+    const sprite = isDark ? spriteDark : spriteLight;
+
     p.phase += 0.14;
+    p.rotation += p.spin;
     p.vx *= 0.96;
-    p.vy = p.vy * 0.97 + 0.13; // soft powder gravity
-    p.x += p.vx + Math.sin(p.phase) * 0.35; // gentle sideways flutter
+    p.vy = p.vy * 0.97 + 0.11; // soft snowflake gravity
+    p.x += p.vx + Math.sin(p.phase) * 0.4; // gentle sideways flutter
     p.y += p.vy;
     p.alpha -= p.decay;
 
-    if (p.alpha <= 0.02 || p.y > window.innerHeight + 12) {
+    if (p.alpha <= 0.02 || p.y > window.innerHeight + 24) {
       puffs.splice(i, 1);
       continue;
     }
 
+    ctx.save();
     ctx.globalAlpha = p.alpha;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fill();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation);
+    if (sprite) {
+      ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+    }
+    ctx.restore();
   }
   ctx.globalAlpha = 1;
 
@@ -103,15 +135,20 @@ function spawnSnowPuff(rect: DOMRect, clientX?: number) {
         ? impactX + (Math.random() - 0.5) * 28
         : rect.left + Math.random() * rect.width;
     const distFromTap = (x - impactX) / Math.max(rect.width, 1);
+    // Weighted mix: mostly tiny/medium flakes (5–11px) with occasional larger flakes (12–18px)
+    const size =
+      Math.random() < 0.25 ? 12 + Math.random() * 6 : 5 + Math.random() * 6;
     puffs.push({
       x,
       y: rect.top - 1 + (Math.random() - 0.5) * 4,
       vx: distFromTap * 2.4 + (Math.random() - 0.5) * 1.9,
       vy: -(0.8 + Math.random() * 2.4),
-      radius: 1.2 + Math.random() * 2.4,
+      size,
+      rotation: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.08,
       alpha: 0.78 + Math.random() * 0.22,
       phase: Math.random() * Math.PI * 2,
-      decay: 0.014 + Math.random() * 0.016,
+      decay: 0.012 + Math.random() * 0.014,
     });
   }
 
