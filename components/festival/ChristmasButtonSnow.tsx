@@ -401,38 +401,136 @@ export function ChristmasBannerSnow() {
         <circle cx="1062" cy="16" r="1.8" fill="#FFFFFF" opacity="0.85" />
       </svg>
 
-      {/* Snowman perched on top of the banner snowbank */}
+      {/* Classic 3-tier snowman settled into the top snowbank */}
       <svg
-        viewBox="0 0 64 72"
-        className="pointer-events-none absolute -top-11 right-28 hidden h-14 w-12 drop-shadow-[0_3px_5px_rgba(0,0,0,0.22)] sm:block"
+        viewBox="0 0 96 92"
+        className="pointer-events-none absolute -top-[60px] right-24 hidden h-[74px] w-[78px] drop-shadow-[0_3px_6px_rgba(15,23,42,0.18)] sm:block"
         aria-hidden="true"
       >
-        {/* Stick arms */}
-        <path d="M18 46 L5 36 M9 39 L6 33 M46 46 L59 36 M55 39 L58 33" stroke="#6B4423" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-        {/* Body */}
-        <circle cx="32" cy="54" r="15" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" />
-        {/* Buttons */}
-        <circle cx="32" cy="49" r="1.7" fill="#1E293B" />
-        <circle cx="32" cy="55" r="1.7" fill="#1E293B" />
-        <circle cx="32" cy="61" r="1.7" fill="#1E293B" />
-        {/* Head */}
-        <circle cx="32" cy="30" r="11" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
-        {/* Scarf */}
-        <rect x="20" y="38" width="24" height="5" rx="2.5" fill="#B10021" />
-        <path d="M37 42 L41 53 L35 53 L33 42 Z" fill="#B10021" />
-        {/* Eyes & smile */}
-        <circle cx="28" cy="28" r="1.5" fill="#0F172A" />
-        <circle cx="36" cy="28" r="1.5" fill="#0F172A" />
-        <circle cx="27.5" cy="34" r="0.9" fill="#0F172A" />
-        <circle cx="30" cy="35.3" r="0.9" fill="#0F172A" />
-        <circle cx="33" cy="35.3" r="0.9" fill="#0F172A" />
-        <circle cx="35.5" cy="34" r="0.9" fill="#0F172A" />
-        {/* Carrot nose */}
-        <path d="M32 30 L42 32 L32 33.5 Z" fill="#F97316" />
-        {/* Top hat */}
-        <rect x="19" y="18" width="26" height="3.6" rx="1.8" fill="#1E293B" />
-        <rect x="23" y="4" width="18" height="15" rx="2" fill="#1E293B" />
-        <rect x="23" y="14" width="18" height="3.2" fill="#B10021" />
+        <defs>
+          <radialGradient id="sm-ball-lg" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="58%" stopColor="#F3F7FC" />
+            <stop offset="86%" stopColor="#DCE6F3" />
+            <stop offset="100%" stopColor="#C4D4E7" />
+          </radialGradient>
+          <radialGradient id="sm-ball-md" cx="37%" cy="30%" r="68%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="55%" stopColor="#F5F8FC" />
+            <stop offset="84%" stopColor="#DCE6F2" />
+            <stop offset="100%" stopColor="#C6D6E8" />
+          </radialGradient>
+          <radialGradient id="sm-ball-sm" cx="36%" cy="28%" r="66%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="60%" stopColor="#F7FAFE" />
+            <stop offset="88%" stopColor="#DDE7F3" />
+            <stop offset="100%" stopColor="#C8D7E9" />
+          </radialGradient>
+          <linearGradient id="sm-scarf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#C8102E" />
+            <stop offset="55%" stopColor="#A5001E" />
+            <stop offset="100%" stopColor="#7C0017" />
+          </linearGradient>
+          <linearGradient id="sm-carrot" x1="0" y1="0" x2="1" y2="0.4">
+            <stop offset="0%" stopColor="#FB923C" />
+            <stop offset="60%" stopColor="#EA580C" />
+            <stop offset="100%" stopColor="#C2410C" />
+          </linearGradient>
+          <linearGradient id="sm-hat" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#334155" />
+            <stop offset="40%" stopColor="#1E293B" />
+            <stop offset="100%" stopColor="#0F172A" />
+          </linearGradient>
+          <linearGradient id="sm-mound" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="55%" stopColor="#EDF3FA" />
+            <stop offset="100%" stopColor="#DCE7F3" />
+          </linearGradient>
+        </defs>
+
+        {/* Ground contact shadow on the snowbank */}
+        <ellipse cx="48" cy="83.5" rx="26" ry="4.5" fill="#94A3B8" opacity="0.28" />
+
+        {/* Natural curved twig arms */}
+        <g stroke="#5C3A21" strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <path d="M31 53 C23 50 17 46 10 40" strokeWidth="2.3" />
+          <path d="M18 46.5 L15 40.5" strokeWidth="1.4" />
+          <path d="M14 43.5 L10 44" strokeWidth="1.2" />
+          <path d="M65 53 C73 49 79 45 86 38" strokeWidth="2.3" />
+          <path d="M77.5 45 L80 39" strokeWidth="1.4" />
+          <path d="M81 42 L86 42" strokeWidth="1.2" />
+        </g>
+
+        {/* Bottom snowball */}
+        <ellipse cx="48" cy="71" rx="20.5" ry="15.5" fill="url(#sm-ball-lg)" stroke="#94A3B8" strokeOpacity="0.45" strokeWidth="0.9" />
+        {/* Soft shadow cast by middle ball */}
+        <ellipse cx="48" cy="60.5" rx="12" ry="3.2" fill="#94A3B8" opacity="0.32" />
+
+        {/* Middle snowball (torso) */}
+        <ellipse cx="48" cy="51.5" rx="15" ry="12.5" fill="url(#sm-ball-md)" stroke="#94A3B8" strokeOpacity="0.45" strokeWidth="0.9" />
+        {/* Soft shadow cast by head/scarf */}
+        <ellipse cx="48" cy="42.5" rx="9.5" ry="2.6" fill="#94A3B8" opacity="0.3" />
+
+        {/* Coal buttons */}
+        <g fill="#1E293B">
+          <circle cx="48.5" cy="48.5" r="1.55" />
+          <circle cx="49" cy="54.2" r="1.65" />
+          <circle cx="48.5" cy="60.2" r="1.6" />
+          <circle cx="48.2" cy="68.5" r="1.65" />
+        </g>
+        <g fill="#475569" opacity="0.6">
+          <circle cx="48" cy="48" r="0.45" />
+          <circle cx="48.5" cy="53.7" r="0.45" />
+          <circle cx="48" cy="59.7" r="0.45" />
+        </g>
+
+        {/* Knitted scarf wrapped around neck + tail */}
+        <path d="M53.5 39.5 C57 44 59 50 58 58 L51.5 57.5 C52.5 50.5 51 44.5 48.5 40.5 Z" fill="url(#sm-scarf)" />
+        {/* Scarf fringe */}
+        <path d="M52 57.5 L51.5 60.5 M53.8 57.8 L53.5 60.8 M55.8 57.9 L55.8 60.9 M57.4 58 L57.7 60.8" stroke="#881337" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M37 38.5 C42 42 54 42 59 38.5 C59.8 40.8 58.6 43 56.2 43.3 C50.5 44.1 45 44.1 39.8 43.3 C37.4 43 36.2 40.8 37 38.5 Z" fill="url(#sm-scarf)" />
+        {/* Subtle knit stripe */}
+        <path d="M39 41.2 C44 42.7 52 42.7 57 41.2" stroke="#FCA5A5" strokeOpacity="0.45" strokeWidth="0.9" fill="none" strokeDasharray="2 1.8" />
+
+        {/* Head snowball */}
+        <ellipse cx="48" cy="31.5" rx="10.8" ry="10.2" fill="url(#sm-ball-sm)" stroke="#94A3B8" strokeOpacity="0.45" strokeWidth="0.9" />
+
+        {/* Subtle rosy cheeks */}
+        <ellipse cx="42.2" cy="33.2" rx="2.1" ry="1.15" fill="#F43F5E" opacity="0.22" />
+        <ellipse cx="53.8" cy="33.2" rx="2.1" ry="1.15" fill="#F43F5E" opacity="0.22" />
+
+        {/* Coal eyes with subtle catchlight */}
+        <circle cx="44.4" cy="29.3" r="1.45" fill="#0F172A" />
+        <circle cx="51.6" cy="29.3" r="1.45" fill="#0F172A" />
+        <circle cx="43.9" cy="28.8" r="0.45" fill="#FFFFFF" opacity="0.85" />
+        <circle cx="51.1" cy="28.8" r="0.45" fill="#FFFFFF" opacity="0.85" />
+
+        {/* Coal pebble smile */}
+        <g fill="#1E293B">
+          <circle cx="43.5" cy="34.8" r="0.85" />
+          <circle cx="45.6" cy="36.2" r="0.9" />
+          <circle cx="48" cy="36.8" r="0.95" />
+          <circle cx="50.4" cy="36.2" r="0.9" />
+          <circle cx="52.5" cy="34.8" r="0.85" />
+        </g>
+
+        {/* Tapered carrot nose */}
+        <path d="M47.8 31.2 C47.3 32.1 47.4 33.4 48.2 33.9 L57.5 32.4 C58.1 32.3 58.1 31.6 57.5 31.5 Z" fill="url(#sm-carrot)" />
+        <path d="M50.8 31.5 L50.6 33.2 M53.5 31.6 L53.4 32.8" stroke="#9A3412" strokeOpacity="0.4" strokeWidth="0.6" />
+
+        {/* Slightly tilted classic felt top hat */}
+        <g transform="rotate(-7 48 21)">
+          <ellipse cx="48" cy="21.5" rx="13.5" ry="2.8" fill="url(#sm-hat)" />
+          <path d="M39.5 21 L40.4 7.5 C40.5 6.4 41.4 5.7 42.5 5.7 L53.5 5.7 C54.6 5.7 55.5 6.4 55.6 7.5 L56.5 21 Z" fill="url(#sm-hat)" />
+          <path d="M39.7 17.2 L56.3 17.2 L56.5 20.5 L39.5 20.5 Z" fill="#B10021" />
+          <ellipse cx="48" cy="6.2" rx="7.6" ry="1.4" fill="#334155" opacity="0.65" />
+        </g>
+
+        {/* Snow mound tucking the base smoothly into the banner drift */}
+        <path
+          d="M16,86 C21,79 29,82 36,78.5 C42,75.5 52,75.5 59,79 C66,82.5 74,78.5 80,86 Z"
+          fill="url(#sm-mound)"
+        />
       </svg>
     </div>
   );
