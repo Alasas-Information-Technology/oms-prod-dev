@@ -35,8 +35,8 @@ import type {
   SectionState,
 } from "@/lib/employees/form/types";
 import { cn } from "@/lib/utils";
+import { orgUnitsApi } from "@/lib/api/organization";
 import {
-  UNIT_OPTIONS,
   entityOptions,
   type StepFormController,
 } from "./StepShellPrimitives";
@@ -468,6 +468,79 @@ export interface Step6JobApprovalSectionProps {
   onNavigateSection: (sectionId: string) => void;
 }
 
+type LiveOrgUnit = { id: string; name: string; parentId?: string; path: string };
+
+function PlacementOrgUnitField({
+  value,
+  errorText,
+  readOnly,
+  onSelect,
+}: {
+  value: string;
+  errorText?: string;
+  readOnly: boolean;
+  onSelect: (unit: LiveOrgUnit | undefined, rawValue: string | null) => void;
+}) {
+  const [units, setUnits] = React.useState<LiveOrgUnit[]>([]);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    orgUnitsApi
+      .getUnits({ pageSize: 200, isActive: true }, controller.signal)
+      .then((res) => {
+        if (cancelled) return;
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const byId = new Map(rows.map((u) => [u.orgUnitId, u]));
+        const mapped: LiveOrgUnit[] = rows.map((u) => {
+          const names: string[] = [];
+          let cur: (typeof rows)[number] | undefined = u;
+          let depth = 0;
+          while (cur && depth < 10) {
+            names.unshift(cur.name);
+            cur = cur.parentOrgUnitId ? byId.get(cur.parentOrgUnitId) : undefined;
+            depth += 1;
+          }
+          return {
+            id: u.orgUnitId,
+            name: u.name,
+            parentId: u.parentOrgUnitId ?? undefined,
+            path: names.join(" > "),
+          };
+        });
+        setUnits(mapped);
+        setLoadError(null);
+      })
+      .catch((err) => {
+        if (cancelled || controller.signal.aborted) return;
+        console.error("Failed to load organisation units:", err);
+        setLoadError("Could not load organisation units.");
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  return (
+    <OrgUnitPicker
+      label="Organisation unit"
+      units={units}
+      value={value}
+      required
+      errorText={errorText || loadError || undefined}
+      readOnly={readOnly}
+      onChange={(nextValue) => {
+        const unit = units.find((item) => item.id === nextValue);
+        onSelect(unit, nextValue);
+      }}
+    />
+  );
+}
+
 export function Step6JobApprovalSection({
   section,
   state,
@@ -643,27 +716,18 @@ export function Step6JobApprovalSection({
         />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <OrgUnitPicker
-            label="Organisation unit"
-            units={UNIT_OPTIONS}
+          <PlacementOrgUnitField
             value={get("orgUnitId") || get("orgUnit") || emp("businessUnit")}
-            required
             errorText={error("businessUnit")}
             readOnly={readOnly}
-            onChange={(value) => {
-              const unit = UNIT_OPTIONS.find((item) => item.id === value);
-              const selected = unit?.name || value || "";
-              const unitId = value || selected;
-              const unitPath = unit
-                ? ["DIEZ Authority", unit.name]
-                    .filter((name, index, values) => values.indexOf(name) === index)
-                    .join(" > ")
-                : selected;
+            onSelect={(unit, fallbackValue) => {
+              const selected = unit?.name || fallbackValue || "";
+              const unitId = unit?.id || fallbackValue || "";
               set("orgUnit", selected);
               set("orgUnitId", unitId);
               setEmp("businessUnit", selected);
               setEmp("department", selected);
-              setEmp("section", unitPath);
+              setEmp("section", unit?.path || selected);
               setEmp("costCenter", get("costCenter") || "");
             }}
           />

@@ -117,7 +117,7 @@ export function OrgUnitPicker({
   );
 
   return (
-    <div className="space-y-1.5 min-w-0">
+    <div className="relative space-y-1.5 min-w-0">
       {/* Label */}
       <label className="block text-sm font-medium text-slate-800">
         {label}
@@ -157,17 +157,29 @@ export function OrgUnitPicker({
       {/* Tree view */}
       <AdaptiveDialog open={open} onClose={() => setOpen(false)} label="Org unit picker"
         className={cn(
-          "absolute top-full w-full max-w-md rounded-md border border-slate-300 bg-white shadow-lg z-10 mt-1 max-h-80 overflow-y-auto",
+          "absolute top-full left-0 w-full max-w-md rounded-md border border-slate-300 bg-white shadow-lg z-50 mt-1 max-h-80 overflow-y-auto",
           "focus:outline-none",
           disabled && "pointer-events-none opacity-50",
         )}
       >
-        <div className="p-4 border-b border-slate-200">
+        <div className="p-3 border-b border-slate-200 space-y-2">
           <h3 className="text-sm font-medium text-slate-600">
             Select Organizational Unit
           </h3>
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search organisation units…"
+            className="w-full h-9 rounded-md border border-slate-300 px-2.5 text-sm outline-none focus:ring-2 focus:ring-[#252d55]"
+          />
         </div>
-        <div className="p-4 space-y-1 max-h-72 overflow-y-auto">
+        <div className="p-2 space-y-1 max-h-60 overflow-y-auto">
+          {filteredUnits.length === 0 && !searchTerm && (
+            <div className="p-3 text-sm text-slate-500 text-center">
+              No organisation units available.
+            </div>
+          )}
           {filteredUnits.map((unit) => {
             const isExpanded = expandedNodes.has(unit.id);
             const isSelected = selectedNode?.id === unit.id;
