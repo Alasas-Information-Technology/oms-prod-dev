@@ -76,31 +76,8 @@ export function SuperAdminDashboard() {
     <section
       data-dashboard-section="organisation"
       aria-label="Organisation overview"
-      className="space-y-5 px-4 sm:px-6"
+      className="space-y-4 px-4 sm:px-6"
     >
-      {/* Narrative header */}
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Organisation pulse
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {data.people.headcountTotal} active employees across DIEZ ·{" "}
-            {data.access.activeUsers} active accounts ·{" "}
-            {attentionItems.length === 0
-              ? "Everything looks steady right now."
-              : `${attentionItems.length} areas need your attention.`}
-          </p>
-        </div>
-        <Link
-          href={data.access.href}
-          className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Manage users
-        </Link>
-      </header>
-
-      {/* Needs attention bar (only rendered when something actually needs action) */}
       {attentionItems.length > 0 && (
         <div className="flex flex-wrap gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5">
           {attentionItems.map((item) => (
@@ -125,11 +102,10 @@ export function SuperAdminDashboard() {
           href={data.people.href}
           className="block rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <h3 className="text-sm font-semibold">People & workforce</h3>
+          <h3 className="text-sm font-semibold">People</h3>
           <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
             {data.people.headcountTotal}
           </p>
-          <p className="text-xs text-muted-foreground">Active employees in DIEZ</p>
 
           <div
             className="mt-4 h-2 w-full overflow-hidden rounded-full bg-muted"

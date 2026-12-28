@@ -74,47 +74,14 @@ export function PlatformDashboard() {
     <section
       data-dashboard-section="platform"
       aria-label="Platform operations"
-      className="space-y-6 px-4 sm:px-6"
+      className="space-y-4 px-4 sm:px-6"
     >
-      {/* Section header with concise operational summary */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Platform operations
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {healthyCount} of {data.health.length} services healthy
-            {issueCount > 0
-              ? ` · ${issueCount} operational items waiting`
-              : " · No active operational alerts"}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/app/platform/settings"
-            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Settings
-          </Link>
-          <Link
-            href="/app/platform/jobs"
-            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Scheduled jobs
-          </Link>
-          <Link
-            href="/app/platform/diagnostics"
-            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Diagnostics
-          </Link>
-        </div>
-      </header>
-
-      {/* Live service health strip */}
       <div className="rounded-2xl border border-border bg-card p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Live service health</h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">
+            Service health · {healthyCount}/{data.health.length} up
+            {issueCount > 0 ? ` · ${issueCount} waiting` : ""}
+          </h3>
           <span className="text-xs text-muted-foreground tabular-nums">
             {data.environment.database} · {data.environment.commit}
           </span>

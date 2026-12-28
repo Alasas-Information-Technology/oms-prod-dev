@@ -158,8 +158,7 @@ export default function UserDashboardPage() {
     user.displayName || user.firstName || user.username || "there";
 
   return (
-    <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-6 pb-8 pt-3">
-      {/* Act 1: Hero / Festival Banner ALWAYS FIRST */}
+    <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-5 pb-8 pt-3">
       <FestivalSlot name="home-snow" />
       <NewYearWelcomeDialog />
 
@@ -170,8 +169,8 @@ export default function UserDashboardPage() {
           scopeLabel={hasPlatformView ? "All units incl. Platform" : "All DIEZ units"}
           subtitle={
             hasPlatformView
-              ? "Live view of organisation pulse, service health, scheduled jobs, and your workspace."
-              : "Live overview of people, vendors, hiring, approvals, access, and security across DIEZ."
+              ? "Organisation pulse, live health, and scheduled jobs in one place."
+              : "People, vendors, hiring, approvals, access, and security across DIEZ."
           }
           isPlatformOwner={hasPlatformView}
         />
@@ -180,13 +179,9 @@ export default function UserDashboardPage() {
       {!hasWelcomeBanner && <FestivalSlot name="home-card" />}
       {!hasWelcomeBanner && <YearReviewStrip inset />}
 
-      {/* Act 2: Organisation pulse (what needs attention & how DIEZ is doing) */}
       {(hasPlatformView || hasOrgAdminView) && <SuperAdminDashboard />}
-
-      {/* Act 3: Platform operations (service health, switches, jobs, env metadata) */}
       {hasPlatformView && <PlatformDashboard />}
 
-      {/* Act 4: Quick modules (when user has no role dashboard) */}
       {!dashboardView && !isExecutive && modules.length > 0 && (
         <div className="mx-auto grid w-full gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
           {modules.map((item) => (
@@ -200,20 +195,6 @@ export default function UserDashboardPage() {
               </Link>
             </Card>
           ))}
-        </div>
-      )}
-
-      {/* Act 5: Day-to-day role workspace */}
-      {dashboardView && isExecutive && (
-        <div className="px-4 sm:px-6">
-          <div className="border-t border-border pt-6">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              Your workspace
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Day-to-day requests, approvals, and team activity.
-            </p>
-          </div>
         </div>
       )}
 
