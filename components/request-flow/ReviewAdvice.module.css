@@ -95,7 +95,7 @@
 }
 
 .action {
-  --action-ink: var(--foreground);
+  --action-ink: var(--primary-foreground);
   background-color: var(--primary);
   border-color: color-mix(in srgb, var(--primary) 58%, var(--action-ink));
   color: var(--action-ink);

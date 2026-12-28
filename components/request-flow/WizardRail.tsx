@@ -161,7 +161,7 @@ export function WizardRail({
             )}>
               Requisition
             </h2>
-            <span className="bg-primary shrink-0 rounded-full px-2.5 py-0.5 text-secondary text-xs font-medium">
+            <span className="bg-primary shrink-0 rounded-full px-2.5 py-0.5 text-primary-foreground text-xs font-medium">
               Step {currentStep} of 4
             </span>
           </div>
@@ -208,7 +208,7 @@ export function WizardRail({
                             "flex size-full items-center justify-center rounded-full shadow-xs transition-colors",
                             step.number === 1 && isCompleted
                               ? "bg-emerald-700 dark:bg-emerald-600 text-white"
-                              : "bg-primary text-secondary",
+                              : "bg-primary text-primary-foreground",
                           )}
                         >
                           {step.number === 1 && isCompleted ? (
@@ -285,7 +285,7 @@ export function WizardRail({
                           className={cn(
                             "relative z-10 flex size-4 lg:size-7 items-center justify-center rounded-full text-xs font-bold transition-colors",
                             isCurrent
-                              ? "bg-primary text-secondary shadow-xs ring-4 ring-primary/45"
+                              ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/45"
                               : isCompleted
                                 ? "bg-emerald-700 dark:bg-emerald-600 text-white"
                                 : "bg-muted text-foreground",

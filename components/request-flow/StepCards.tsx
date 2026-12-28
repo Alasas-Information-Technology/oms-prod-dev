@@ -67,7 +67,7 @@ export function StepCards({ catalog, data, actions }: StepCardsProps) {
               statusLabel={scoringStatusLabel}
               statusBadgeClassName={
                 isScoringBalanced
-                  ? 'rounded-full bg-primary px-3 py-1 font-semibold text-secondary'
+                  ? 'rounded-full bg-primary px-3 py-1 font-semibold text-primary-foreground'
                   : 'rounded-full bg-destructive px-3 py-1 font-semibold text-destructive-foreground'
               }
               bodyClassName="gap-4 divide-y-0 p-3.5 sm:p-4 lg:p-5"

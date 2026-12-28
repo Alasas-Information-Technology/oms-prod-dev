@@ -74,7 +74,7 @@ function AddVendors({ id, detail, onClose, onSuccess }: { id: string; detail: So
         </div>
         {vendorIds.length === 1 && <label className="block text-sm">Why only one vendor?<Textarea required minLength={10} maxLength={300} value={reason} onChange={event => setReason(event.target.value)} /></label>}
         <label className="block text-sm">Message to vendors (optional)<Textarea value={message} onChange={event => setMessage(event.target.value)} /></label>
-        <Button className="min-h-12 text-secondary dark:text-primary-foreground" disabled={add.isPending || !canSend}>{add.isPending ? "Sending…" : `Send invitations (${vendorIds.length})`}</Button>
+        <Button className="min-h-12" disabled={add.isPending || !canSend}>{add.isPending ? "Sending…" : `Send invitations (${vendorIds.length})`}</Button>
       </form>
     </DialogContent>
   </Dialog>;
