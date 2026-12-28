@@ -192,13 +192,38 @@ export function EmployeeFormShell({
     const baseMissing = requiredProgress.missingList.filter(
       (item) => item.stepId === activeStepDef.id,
     );
-    if (baseMissing.length > 0 || (activeStepDef.id !== 2 && activeStepDef.id !== 3)) {
+    if (
+      baseMissing.length > 0 ||
+      (activeStepDef.id !== 2 && activeStepDef.id !== 3 && activeStepDef.id !== 5)
+    ) {
       return baseMissing;
     }
 
     const lists = state.data.extras.lists || {};
     const noneFlags = state.ui.noneFlags || {};
     const editors = state.ui.entryEditors || {};
+
+    if (activeStepDef.id === 5) {
+      const step5Required: Array<{
+        stepId: number;
+        sectionId: string;
+        fieldKey: string;
+        label: string;
+      }> = [];
+
+      if ((lists.benefits?.length || 0) === 0 && !noneFlags.benefits) {
+        if (!editors.benefits?.benefit?.trim()) {
+          step5Required.push({
+            stepId: 5,
+            sectionId: "benefits",
+            fieldKey: "benefit-name",
+            label: "Benefit",
+          });
+        }
+      }
+
+      return step5Required;
+    }
 
     if (activeStepDef.id === 3) {
       const step3Required: Array<{
@@ -392,6 +417,8 @@ export function EmployeeFormShell({
       setTimeout(() => {
         const fieldEl =
           document.getElementById(`field-${fieldKey}`) ||
+          document.getElementById(fieldKey) ||
+          document.getElementById("btn-add-benefit") ||
           document.getElementById(`sec-${sectionId}`);
         fieldEl?.focus();
         setLiveAnnouncement(
@@ -634,9 +661,9 @@ return (
 
     {/* 3. Main Two-Column Onboarding Workspace */}
     <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-      <div className="flex items-start gap-6">
+      <div className="lg:relative flex items-start gap-6">
         {/* Left: Vertical Onboarding Rail + Employee Readiness (Desktop >= 1024px) */}
-        <div className="hidden lg:block shrink-0">
+        <div className="hidden lg:block shrink-0 lg:sticky lg:top-0">
           <VerticalRail
             steps={FORM_STEPS}
             activeStep={state.ui.activeStep}

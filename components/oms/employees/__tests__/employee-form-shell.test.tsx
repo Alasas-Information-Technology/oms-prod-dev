@@ -204,12 +204,74 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(screen.getByLabelText(/Religious leave details/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save details" })).toBeInTheDocument();
 
-    // Step 6: Joining date is a required field using the UI DateField control
-    fireEvent.click(screen.getByRole("button", { name: /Job & approval/i }));
+    // Step 5: Benefits, housing & assets
+    fireEvent.click(screen.getByRole("button", { name: /Benefits, housing & assets/i }));
+    expect(screen.getByTestId("step-5-heading")).toHaveTextContent("Benefits, housing & assets");
+    expect(screen.getByText("Section 1 of 3")).toBeInTheDocument();
+    const step5RequiredStrip = screen.getByTestId("step-required-strip");
+    expect(step5RequiredStrip).toHaveTextContent("1 remaining");
+    expect(step5RequiredStrip).toHaveTextContent("Benefit");
+    expect(screen.queryByRole("group", { name: "Add Benefit Entry" })).not.toBeInTheDocument();
+
+    // Clicking the required pill keeps us on Benefits and opens/targets the add flow
+    fireEvent.click(step5RequiredStrip.querySelector("button")!);
+    expect(screen.getByText("Section 1 of 3")).toBeInTheDocument();
+
+    // Open Add Benefit Entry form, fill required Benefit field, and save
+    fireEvent.click(screen.getByRole("button", { name: /Add benefit/i }));
+    expect(screen.getByRole("group", { name: "Add Benefit Entry" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save entry" })).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText("e.g. Air ticket"), {
+      target: { value: "Air ticket" },
+    });
+    fireEvent.change(screen.getByLabelText(/Amount \(AED\)/i), {
+      target: { value: "2,800" },
+    });
+    expect(step5RequiredStrip).toHaveTextContent("0 remaining");
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(screen.getByText("Recorded Benefits")).toBeInTheDocument();
+    expect(screen.getByText("AED 2,800")).toBeInTheDocument();
+
+    // Navigate Tenancy -> Assets
+    fireEvent.click(screen.getByRole("button", { name: /Next: Tenancy/i }));
+    expect(screen.getByText("Section 2 of 3")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Name in contract/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Assets/i }));
+    expect(screen.getByText("Section 3 of 3")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Vehicle number/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /None assigned/i })).toBeInTheDocument();
+
+    // Step 6: Job & approval (Employment -> Placement -> Work setup -> Contract -> Approvals)
+    fireEvent.click(screen.getByRole("button", { name: /Next: Job & approval/i }));
     expect(screen.getByTestId("step-6-heading")).toHaveTextContent("Job & approval");
     const joinInput = screen.getByTestId("field-dateOfJoin") as HTMLInputElement;
     expect(joinInput).toBeInTheDocument();
     fireEvent.change(joinInput, { target: { value: "2026-02-01" } });
     expect(joinInput.value).toBe("2026-02-01");
+    expect(screen.getByRole("button", { name: /Save & Next: Placement/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "PERMANENT" }));
+    fireEvent.change(screen.getByTestId("field-companyName"), {
+      target: { value: "DIEZ Operations LLC" },
+    });
+    fireEvent.change(screen.getByTestId("field-offerLetter"), {
+      target: { value: "OFR-2026-0419" },
+    });
+    const nextPlacementBtn = screen.getByRole("button", { name: /Save & Next: Placement/i });
+    expect(nextPlacementBtn).toBeEnabled();
+    fireEvent.click(nextPlacementBtn);
+    expect(screen.getByText("Section 2 of 5")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Cost centre/i)).toBeInTheDocument();
+
+    // Jump to Contract & Approvals tabs
+    fireEvent.click(screen.getByRole("tab", { name: /Contract/i }));
+    expect(screen.getByText("Section 4 of 5")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+6 months" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Save & Next: Approvals/i }));
+    expect(screen.getByText("Section 5 of 5")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "New approval right" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Add approval right/i }));
+    expect(screen.getByRole("group", { name: "New approval right" })).toBeInTheDocument();
+    expect(screen.getByText(/Competent \(3\/5\)/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save approval settings" })).toBeInTheDocument();
   });
 });
