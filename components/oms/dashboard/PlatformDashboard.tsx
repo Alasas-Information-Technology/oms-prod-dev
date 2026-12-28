@@ -92,19 +92,19 @@ export function PlatformDashboard() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/app/platform/settings"
-            className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Settings
           </Link>
           <Link
             href="/app/platform/jobs"
-            className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Scheduled jobs
           </Link>
           <Link
             href="/app/platform/diagnostics"
-            className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Diagnostics
           </Link>

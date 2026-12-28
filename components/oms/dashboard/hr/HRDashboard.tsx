@@ -1293,7 +1293,7 @@ function HREmployeeLifecycle() {
    MAIN HR DASHBOARD
 =================================================== */
 
-export default function HRDashboard() {
+export default function HRDashboard({ hideBanner = false }: { hideBanner?: boolean } = {}) {
   const [selectedRoute, setSelectedRoute] = useState<HRRouteFilter>("all");
   const [activeView, setActiveView] = useState<HRActivityView>("pending");
 
@@ -1366,9 +1366,9 @@ export default function HRDashboard() {
           />
         </div>
 
-        <HRWelcomeBanner summary={pendingSummary} profile={data.profile} />
+        {!hideBanner && <HRWelcomeBanner summary={pendingSummary} profile={data.profile} />}
 
-        <YearReviewStrip />
+        {!hideBanner && <YearReviewStrip />}
 
         <HROverview />
 

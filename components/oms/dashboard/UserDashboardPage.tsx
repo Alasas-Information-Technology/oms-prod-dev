@@ -64,7 +64,7 @@ function ExecutiveHeroBanner({
           <>
             <div
               aria-hidden="true"
-              className="banner-glow pointer-events-none absolute inset-0 origin-top-left bg-[radial-gradient(120%_130%_at_0%_0%,rgba(111,201,200,0.22),transparent_58%)]"
+              className="banner-glow pointer-events-none absolute inset-0 origin-top-left bg-[radial-gradient(120%_130%_at_0%_0%,hsl(var(--primary)/0.22),transparent_58%)]"
             />
             <div
               aria-hidden="true"
@@ -94,7 +94,7 @@ function ExecutiveHeroBanner({
 
             <div className="flex shrink-0 items-center gap-3 rounded-xl border border-white/20 bg-white/[0.08] px-3.5 py-3">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10">
-                <Icon className="size-5 text-[#8ed1cf]" strokeWidth={1.8} aria-hidden="true" />
+                <Icon className="size-5 text-white/90" strokeWidth={1.8} aria-hidden="true" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-white/80">Active view</p>
@@ -218,10 +218,10 @@ export default function UserDashboardPage() {
       )}
 
       {dashboardView === "outsource-team" && <OutsourceTeamDashboard />}
-      {dashboardView === "requestor" && <RequestorDashboard />}
-      {dashboardView === "section-head" && <SectionHeadDashboard />}
-      {dashboardView === "department-head" && <DepartmentHeadDashboard />}
-      {dashboardView === "hr" && <HRDashboard />}
+      {dashboardView === "requestor" && <RequestorDashboard hideBanner={isExecutive} />}
+      {dashboardView === "section-head" && <SectionHeadDashboard hideBanner={isExecutive} />}
+      {dashboardView === "department-head" && <DepartmentHeadDashboard hideBanner={isExecutive} />}
+      {dashboardView === "hr" && <HRDashboard hideBanner={isExecutive} />}
     </div>
   );
 }

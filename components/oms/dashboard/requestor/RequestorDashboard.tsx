@@ -28,7 +28,7 @@ const BREADCRUMBS = [
   },
 ];
 
-export default function RequestorDashboard() {
+export default function RequestorDashboard({ hideBanner = false }: { hideBanner?: boolean } = {}) {
   const query = useQuery({
     queryKey: ["dashboard", "requestor"],
     queryFn: ({ signal }) =>
@@ -84,14 +84,16 @@ export default function RequestorDashboard() {
         />
       </div>
 
-      <RequestorWelcomeBanner
-        userName={userName}
-        sectionName={section.name}
-        sectionHeadName={section.headName}
-        summary={summary}
-      />
+      {!hideBanner && (
+        <RequestorWelcomeBanner
+          userName={userName}
+          sectionName={section.name}
+          sectionHeadName={section.headName}
+          summary={summary}
+        />
+      )}
 
-      <YearReviewStrip />
+      {!hideBanner && <YearReviewStrip />}
 
       <RequestorOverview
         internalCount={section.internalCount}

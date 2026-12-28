@@ -34,7 +34,7 @@ const BREADCRUMBS = [
   },
 ];
 
-export default function DepartmentHeadDashboard() {
+export default function DepartmentHeadDashboard({ hideBanner = false }: { hideBanner?: boolean } = {}) {
   const [selectedSection, setSelectedSection] = useState("all");
 
   const query = useQuery({
@@ -129,14 +129,16 @@ export default function DepartmentHeadDashboard() {
         />
       </div>
 
-      <DepartmentHeadWelcomeBanner
-        userName={profile.userName}
-        departmentName={profile.departmentName}
-        sectorName={profile.sectorName}
-        summary={departmentSummary}
-      />
+      {!hideBanner && (
+        <DepartmentHeadWelcomeBanner
+          userName={profile.userName}
+          departmentName={profile.departmentName}
+          sectorName={profile.sectorName}
+          summary={departmentSummary}
+        />
+      )}
 
-      <YearReviewStrip />
+      {!hideBanner && <YearReviewStrip />}
 
       <DepartmentHeadOverview summary={departmentSummary} />
 

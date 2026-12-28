@@ -29,7 +29,7 @@ const BREADCRUMBS = [
   },
 ];
 
-export default function SectionHeadDashboard() {
+export default function SectionHeadDashboard({ hideBanner = false }: { hideBanner?: boolean } = {}) {
   const query = useQuery({
     queryKey: ["dashboard", "section-head"],
     queryFn: ({ signal }) =>
@@ -106,16 +106,18 @@ export default function SectionHeadDashboard() {
         />
       </div>
 
-      <SectionHeadWelcomeBanner
-        userName={profile.userName}
-        sectionName={profile.sectionName}
-        departmentHead={profile.departmentHead}
-        requestor={profile.requestor}
-        pendingApprovals={pendingApprovals}
-        approvalCategories={approvalCategories}
-      />
+      {!hideBanner && (
+        <SectionHeadWelcomeBanner
+          userName={profile.userName}
+          sectionName={profile.sectionName}
+          departmentHead={profile.departmentHead}
+          requestor={profile.requestor}
+          pendingApprovals={pendingApprovals}
+          approvalCategories={approvalCategories}
+        />
+      )}
 
-      <YearReviewStrip />
+      {!hideBanner && <YearReviewStrip />}
 
       <SectionHeadOverview
         internalCount={profile.internalCount}

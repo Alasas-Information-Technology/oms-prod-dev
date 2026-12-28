@@ -94,7 +94,7 @@ export function SuperAdminDashboard() {
         </div>
         <Link
           href={data.access.href}
-          className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Manage users
         </Link>
@@ -107,7 +107,7 @@ export function SuperAdminDashboard() {
             <Link
               key={item.label}
               href={item.href}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-500/30 bg-background px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-500/30 bg-background px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="tabular-nums text-amber-700 dark:text-amber-300">
                 {item.value}
@@ -152,28 +152,26 @@ export function SuperAdminDashboard() {
         {/* Story 2: Hiring & Vendors */}
         <div className="rounded-2xl border border-border bg-card p-5">
           <h3 className="text-sm font-semibold">Hiring, vendors & intake</h3>
-          <dl className="mt-4 space-y-2.5 text-sm">
+          <dl className="mt-4 space-y-1 text-sm">
             <LinkRow label="Open requisitions" value={data.requisitions.open} href={data.requisitions.href} />
-            <LinkRow label="Overdue approvals" value={data.approvals.overdue} href={data.approvals.href} />
             <LinkRow label="Active vendors" value={data.vendors.active} href={data.vendors.href} />
             <LinkRow label="Accredited vendors" value={data.vendors.accredited} href={data.vendors.href} />
-            <LinkRow label="Vendor docs to review" value={data.vendors.docsToReview} href={data.vendors.href} />
             <LinkRow label="Open intake rounds" value={data.dataCollection.openRounds} href={data.dataCollection.href} />
             <LinkRow label="Intake awaiting review" value={data.dataCollection.toReview} href={data.dataCollection.href} />
+            <LinkRow label="Intake approved" value={data.dataCollection.approved} href={data.dataCollection.href} />
           </dl>
         </div>
 
         {/* Story 3: Access, Security & Setup */}
         <div className="rounded-2xl border border-border bg-card p-5">
           <h3 className="text-sm font-semibold">Access, security & setup</h3>
-          <dl className="mt-4 space-y-2.5 text-sm">
+          <dl className="mt-4 space-y-1 text-sm">
             <LinkRow label="Active user accounts" value={data.access.activeUsers} href={data.access.href} />
             <LinkRow label="Invited (pending login)" value={data.access.invitedUsers} href={data.access.href} />
-            <LinkRow label="Locked accounts" value={data.access.lockedUsers} href={data.access.href} />
             <LinkRow label="Failed logins (7 days)" value={data.security.failedLogins7d} href={data.security.href} />
             <LinkRow label="Active sessions" value={data.security.activeSessions} href={data.security.href} />
-            <LinkRow label="Units without a manager" value={data.setup.unitsWithoutManager} href={data.setup.href} />
             <LinkRow label="Users without scope" value={data.setup.usersWithoutScope} href={data.setup.href} />
+            <LinkRow label="Grades without amounts" value={data.setup.gradesWithoutAmounts} href={data.setup.href} />
           </dl>
         </div>
       </div>
@@ -198,6 +196,7 @@ export function SuperAdminDashboard() {
                     month: "short",
                     hour: "2-digit",
                     minute: "2-digit",
+                    timeZone: "Asia/Dubai",
                   })}
                 </span>
               </li>
@@ -222,7 +221,7 @@ function LinkRow({ label, value, href }: { label: string; value: number; href: s
   return (
     <Link
       href={href}
-      className="flex min-h-8 items-center justify-between rounded-md px-1.5 py-0.5 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-11 items-center justify-between rounded-md px-2 py-1 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-medium tabular-nums text-foreground">{value}</dd>
