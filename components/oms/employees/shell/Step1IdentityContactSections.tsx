@@ -36,6 +36,7 @@ import { getFieldValue } from "@/lib/employees/form/progress-engine";
 import { checkWorkEmail } from "@/lib/api/employees";
 import { cn } from "@/lib/utils";
 import { Icon } from "@iconify/react";
+import Link from "next/link";
 
 const COUNTRY_LIST = [
   "United Arab Emirates",
@@ -278,49 +279,47 @@ function DateInput({
   const selectedDate = React.useMemo(() => parseIsoDate(value), [value]);
 
   return (
-    <div className="relative flex items-center">
-      <Input
-        id={id}
-        data-testid={testId}
-        aria-label={ariaLabel}
-        type="date"
-        inputSize="md"
-        disabled={disabled}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(
-          inputClass,
-          "pr-10 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none",
-        )}
-      />
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={calendarAriaLabel}
-            disabled={disabled}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <CalendarIcon className="size-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-auto p-0">
-          <Calendar
-            mode="single"
-            selected={selectedDate}
-            defaultMonth={selectedDate}
-            onSelect={(date) => {
-              if (date) {
-                onChange(formatIsoDate(date));
-                setOpen(false);
-              }
-            }}
-          />
-        </PopoverContent>
-      </Popover>
-    </div>
+    <Input
+      id={id}
+      data-testid={testId}
+      aria-label={ariaLabel}
+      type="date"
+      inputSize="md"
+      disabled={disabled}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={cn(
+        inputClass,
+        "pr-10 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none",
+      )}
+      endIcon={
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={calendarAriaLabel}
+              disabled={disabled}
+              className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+            >
+              <CalendarIcon className="size-4" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-auto p-0">
+            <Calendar
+              mode="single"
+              selected={selectedDate}
+              defaultMonth={selectedDate}
+              onSelect={(date) => {
+                if (date) {
+                  onChange(formatIsoDate(date));
+                  setOpen(false);
+                }
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+      }
+    />
   );
 }
 
@@ -1498,41 +1497,105 @@ function Step1ContactSection({
 
         {emergencyContacts.length > 0 && (
           <ul className="space-y-2">
-            {emergencyContacts.map((row) => (
-              <li
-                key={row.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-foreground truncate">
-                    {row.name || row.contactName} ·{" "}
-                    <span className="font-normal text-muted-foreground">
-                      {row.relation || row.relationship || "Contact"}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-muted-foreground truncate">
-                    {[row.mobile || row.mobileNumber, row.email || row.emailAddress]
-                      .filter(Boolean)
-                      .join(" · ") || "No phone or email"}
-                  </p>
-                </div>
-                {!readOnly && (
-                  <button
-                    type="button"
-                    aria-label="Remove emergency contact"
-                    onClick={() =>
-                      state.setList(
-                        "emergencyContacts",
-                        emergencyContacts.filter((item) => item.id !== row.id),
-                      )
-                    }
-                    className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                )}
-              </li>
-            ))}
+            {emergencyContacts.map((row, index) => {
+              const isPrimary = index === 0;
+
+              return (
+                <li
+                  key={row.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
+                >
+                  <div className="min-w-0 flex gap-5 items-baseline">
+                    <div className="flex gap-3 items-center">
+                      <span
+                        className={cn(
+                          "h-10 w-10 flex items-center justify-center rounded-xl",
+                          isPrimary
+                            ? "bg-rose-600/10 border-red-600/75"
+                            : "bg-muted border-border"
+                        )}
+                      >
+                        <Icon
+                          icon="ic:outline-contact-emergency"
+                          className={cn(
+                            "text-xl",
+                            isPrimary ? "text-red-600/45" : "text-muted-foreground"
+                          )}
+                        />
+                      </span>
+
+                      <div className="flex flex-col gap-2">
+                        <div className="flex gap-2 items-center">
+                          <span
+                            className={cn(
+                              "text-xs font-medium",
+                              isPrimary ? "text-red-600/75" : "text-muted-foreground"
+                            )}
+                          >
+                            {isPrimary ? "PRIMARY" : `CONTACT ${index + 1}`}
+                          </span>
+
+                          <span className={cn(" text-xs text-secondary px-3 py-0.5 rounded-md border ",
+                            isPrimary ? "bg-primary/20 border-primary" 
+                            : "bg-background border-border"
+                          )}>
+                            {row.relation || row.relationship || "Contact"}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 items-center">
+                          <span className="text-xs lg:text-sm">
+                            {row.name || row.contactName}
+                          </span>
+
+                          <div className="mt-0.5 flex gap-2 text-muted-foreground text-sm lg:text-md border-l border-border px-3">
+                            <div className="flex flex-wrap gap-2">
+                              {(row.mobile || row.mobileNumber) && (
+                                <div className="flex items-center gap-1.5">
+                                  <Icon icon="biskit:call" className="text-base" />
+                                  <a href={`tel:${row.mobile || row.mobileNumber}`}>
+                                    {row.mobile || row.mobileNumber}
+                                  </a>
+                                </div>
+                              )}
+
+                              {(row.email || row.emailAddress) && (
+                                <div className="flex items-center gap-1.5">
+                                  <Icon icon="biskit:mail" className="text-base" />
+                                  <a href={`mailto:${row.email || row.emailAddress}`}>
+                                    {row.email || row.emailAddress}
+                                  </a>
+                                </div>
+                              )}
+
+                              {!row.mobile && !row.mobileNumber && !row.email && !row.emailAddress && (
+                                <span>No phone or email</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      aria-label="Remove emergency contact"
+                      onClick={() =>
+                        state.setList(
+                          "emergencyContacts",
+                          emergencyContacts.filter((item) => item.id !== row.id),
+                        )
+                      }
+                      className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

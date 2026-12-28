@@ -192,47 +192,45 @@ function DateInputControl({
 
   return (
     <div className="space-y-1">
-      <div className="relative flex items-center">
-        <Input
-          id={id}
-          data-testid={testId}
-          aria-label={ariaLabel}
-          type="date"
-          inputSize="md"
-          disabled={disabled}
-          value={value}
-          aria-invalid={!!errorText}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-10 rounded-xl bg-background pr-10 text-sm [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-        />
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Open ${ariaLabel.toLowerCase()} calendar`}
-              disabled={disabled}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <CalendarIcon className="size-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-auto p-0">
-            <Calendar
-              mode="single"
-              selected={selectedDate}
-              defaultMonth={selectedDate}
-              onSelect={(date) => {
-                if (date) {
-                  onChange(formatIsoDate(date));
-                  setOpen(false);
-                }
-              }}
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
+      <Input
+        id={id}
+        data-testid={testId}
+        aria-label={ariaLabel}
+        type="date"
+        inputSize="md"
+        disabled={disabled}
+        value={value}
+        aria-invalid={!!errorText}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10 rounded-xl bg-background pr-10 text-sm [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+        endIcon={
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Open ${ariaLabel.toLowerCase()} calendar`}
+                disabled={disabled}
+                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              >
+                <CalendarIcon className="size-4" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-auto p-0">
+              <Calendar
+                mode="single"
+                selected={selectedDate}
+                defaultMonth={selectedDate}
+                onSelect={(date) => {
+                  if (date) {
+                    onChange(formatIsoDate(date));
+                    setOpen(false);
+                  }
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        }
+      />
       {errorText && (
         <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
           {errorText}
