@@ -296,8 +296,8 @@ TASK SA8. RULES apply. If docs/sql/admin-03-scope.sql doesn't exist, write the r
 2. Visibility after admin-03: a ZZ_E2E user with a NULL org_unit_id role (global scope) doesn't see the Platform unit, the platform owner or PLT0001 anywhere (org tree, employee list and counts, users, pickers, exports, audit).
 REQUIRED EVIDENCE:
   SQL: admin-03-scope.sql grids
-  PLATFORM PAGES: 6 of 6 open for the platform owner (screenshot paths); rank 10 → 404 on 6 of 6; Platform menu absent = yes
-  SUPER ADMIN DASHBOARD: 9 panels with their numbers (screenshot paths, light and dark)
+  PLATFORM PAGES: the platform dashboard first on /app and the 5 platform pages open for the platform owner (screenshot paths); rank 10 → 404 on all 6 /app/platform routes; Platform menu absent = yes
+  SUPER ADMIN DASHBOARD: on /app, first, 9 panels with their numbers (screenshot paths, light and dark)
   PAGES AS RANK 10: <n> of 70 as the table says (differences listed)
   PAGES AS HR RANK 100: <n> of 70 as expected (differences listed)
   GLOBAL-SCOPE USER: Platform unit, platform owner, PLT0001 seen = 0 places

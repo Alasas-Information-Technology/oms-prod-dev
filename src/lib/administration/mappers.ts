@@ -96,6 +96,7 @@ export function mapPersonToVendorUser(person: Person): VendorUserDto {
   const summary = mapPersonToUserSummary(person);
   return {
     ...summary,
+    vendorCode: summary.vendorCode ?? undefined,
     vendorId: "ven-falcon",
     vendorName: "Falcon Tech Resourcing",
   };

@@ -225,7 +225,6 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
   );
   if (hasPlatformDashboard) {
     group("platform", "Platform", [
-      { id: "plat-dashboard", title: "Platform overview", url: "/app/platform", icon: LayoutDashboard },
       { id: "plat-settings", title: "Settings", url: "/app/platform/settings", icon: Settings },
       { id: "plat-jobs", title: "Scheduled jobs", url: "/app/platform/jobs", icon: Clock3 },
       { id: "plat-diagnostics", title: "Diagnostics", url: "/app/platform/diagnostics", icon: ShieldCheck },
