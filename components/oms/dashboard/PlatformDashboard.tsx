@@ -21,6 +21,96 @@ type PendingAction =
   | { kind: "job"; job: PlatformJob }
   | { kind: "switch"; setting: PlatformSettingItem; nextValue: boolean };
 
+export function PlatformStatusBar() {
+  const [data, setData] = React.useState<PlatformDashboardData | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    getPlatformDashboard()
+      .then((res) => {
+        if (active) setData(res);
+      })
+      .catch(() => {
+        // Non-blocking strip; PlatformDashboard surfaces fetch errors with retry.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!data) return null;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="px-4 sm:px-6">
+        <motion.div
+          role="region"
+          aria-label="Platform runtime status"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...CARD_TRANSITION, delay: 0.04 }}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-800 bg-neutral-950 px-5 py-3 text-xs text-neutral-300"
+        >
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-primary" />
+              <strong className="font-semibold text-white">Mode:</strong>{" "}
+              {data.environment.nodeEnv}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-success" />
+              <strong className="font-semibold text-white">Storage:</strong>{" "}
+              {data.environment.storageProvider}
+            </span>
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span
+                className={`size-1.5 rounded-full ${
+                  data.integrity.identityDrift > 0 ? "bg-warning" : "bg-success"
+                }`}
+              />
+              <strong className="font-semibold text-white">
+                Identity drift:
+              </strong>{" "}
+              {data.integrity.identityDrift}
+            </span>
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span
+                className={`size-1.5 rounded-full ${
+                  data.integrity.rolesWithNoHolders > 0
+                    ? "bg-warning"
+                    : "bg-success"
+                }`}
+              />
+              <strong className="font-semibold text-white">
+                Roles without holders:
+              </strong>{" "}
+              {data.integrity.rolesWithNoHolders}
+            </span>
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span
+                className={`size-1.5 rounded-full ${
+                  data.errors.last24h5xx > 0 ? "bg-danger" : "bg-success"
+                }`}
+              />
+              <strong className="font-semibold text-white">
+                5xx (24h):
+              </strong>{" "}
+              {data.errors.last24h5xx}
+            </span>
+          </div>
+
+          {data.environment.testRoutesEnabled && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/15 px-2.5 py-0.5 text-[11px] font-medium text-[#ffbf69]">
+              <span className="size-1.5 rounded-full bg-warning" />
+              Test routes enabled (dev only)
+            </span>
+          )}
+        </motion.div>
+      </div>
+    </MotionConfig>
+  );
+}
+
 export function PlatformDashboard() {
   const [data, setData] = React.useState<PlatformDashboardData | null>(null);
   const [adminData, setAdminData] = React.useState<AdminDashboardData | null>(null);
@@ -481,69 +571,6 @@ export function PlatformDashboard() {
             </div>
           </motion.article>
         </div>
-
-        {/* Footer status bar */}
-        <motion.footer
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...CARD_TRANSITION, delay: 0.3 }}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-3 text-xs text-text-secondary"
-        >
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-primary" />
-              <strong className="font-semibold text-foreground">Mode:</strong>{" "}
-              {data.environment.nodeEnv}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-success" />
-              <strong className="font-semibold text-foreground">Storage:</strong>{" "}
-              {data.environment.storageProvider}
-            </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <span
-                className={`size-1.5 rounded-full ${
-                  data.integrity.identityDrift > 0 ? "bg-warning" : "bg-success"
-                }`}
-              />
-              <strong className="font-semibold text-foreground">
-                Identity drift:
-              </strong>{" "}
-              {data.integrity.identityDrift}
-            </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <span
-                className={`size-1.5 rounded-full ${
-                  data.integrity.rolesWithNoHolders > 0
-                    ? "bg-warning"
-                    : "bg-success"
-                }`}
-              />
-              <strong className="font-semibold text-foreground">
-                Roles without holders:
-              </strong>{" "}
-              {data.integrity.rolesWithNoHolders}
-            </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <span
-                className={`size-1.5 rounded-full ${
-                  data.errors.last24h5xx > 0 ? "bg-danger" : "bg-success"
-                }`}
-              />
-              <strong className="font-semibold text-foreground">
-                5xx (24h):
-              </strong>{" "}
-              {data.errors.last24h5xx}
-            </span>
-          </div>
-
-          {data.environment.testRoutesEnabled && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/35 bg-warning/10 px-2.5 py-0.5 text-[11px] font-medium text-[#9A4300] dark:text-warning">
-              <span className="size-1.5 rounded-full bg-warning" />
-              Test routes enabled (dev only)
-            </span>
-          )}
-        </motion.footer>
 
         {/* Audited confirmation modal */}
         {pending && (

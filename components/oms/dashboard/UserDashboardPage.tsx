@@ -11,7 +11,7 @@ import RequestorDashboard from "@/components/oms/dashboard/requestor/RequestorDa
 import SectionHeadDashboard from "@/components/oms/dashboard/section-head/SectionHeadDashboard";
 import DepartmentHeadDashboard from "@/components/oms/dashboard/department-head/DepartmentHeadDashboard";
 import HRDashboard from "@/components/oms/dashboard/hr/HRDashboard";
-import { PlatformDashboard } from "@/components/oms/dashboard/PlatformDashboard";
+import { PlatformDashboard, PlatformStatusBar } from "@/components/oms/dashboard/PlatformDashboard";
 import { SuperAdminDashboard } from "@/components/oms/dashboard/SuperAdminDashboard";
 import { userHasPermission, userHasRole } from "@/lib/navigation/internal-nav";
 import { FestivalSlot } from "@/components/festival/FestivalProvider";
@@ -185,6 +185,8 @@ export default function UserDashboardPage() {
           isPlatformOwner={hasPlatformView}
         />
       )}
+
+      {hasPlatformView && <PlatformStatusBar />}
 
       {!hasWelcomeBanner && <FestivalSlot name="home-card" />}
       {!hasWelcomeBanner && <YearReviewStrip inset />}
