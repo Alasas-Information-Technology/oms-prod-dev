@@ -114,32 +114,35 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
       {/* CARD 1: Emirates ID or National ID */}
       {/* ========================================================================= */}
       <div
-        className="flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs p-5 transition-all"
+        className="flex flex-col rounded-2xl border border-border dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs p-5 transition-all"
         data-testid="required-card-identity"
       >
         {/* Card Header with Segmented Choice */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                Required Document 1
-              </span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+            <div className="w-full flex items-start gap-2">
+              <div className="flex flex-col">
+                <span className="text-xs font-normal uppercase tracking-wider text-accent">
+                  Required Document 1
+                </span>
+                <h3 className="text-base font-semibold lg:text-lg text-slate-900 dark:text-slate-100 mt-1">
+                  {activeIdentityType === "EMIRATES_ID"
+                    ? "Emirates ID"
+                    : "National ID"}
+                </h3>
+              </div>
+              <span className="text-[10px] text-accent font-normal px-1.5 py-0.5 rounded-full bg-accent/10">
                 Mandatory
               </span>
             </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mt-1">
-              {activeIdentityType === "EMIRATES_ID"
-                ? "Emirates ID"
-                : "National ID"}
-            </h3>
+
           </div>
 
           {/* Segmented Control (only selectable if empty or user wants to switch) */}
           <div
             role="tablist"
             aria-label="Identity document type"
-            className="flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg shrink-0"
+            className="flex gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg shrink-0"
           >
             <Button
               type="button"
@@ -153,11 +156,10 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                   onUpload("EMIRATES_ID");
                 }
               }}
-              className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                activeIdentityType === "EMIRATES_ID"
-                  ? "bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
+              className={`min-h-[30px] flex-1 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${activeIdentityType === "EMIRATES_ID"
+                ? "bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
             >
               Emirates ID
             </Button>
@@ -173,11 +175,10 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                   onUpload("NATIONAL_ID");
                 }
               }}
-              className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                activeIdentityType === "NATIONAL_ID"
-                  ? "bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }`}
+              className={`min-h-[30px] flex-1 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${activeIdentityType === "NATIONAL_ID"
+                ? "bg-white text-slate-900 shadow-2xs dark:bg-slate-700 dark:text-white hover:bg-accent/20 hover:border-accent/20"
+                : "text-slate-600  hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
             >
               National ID
             </Button>
@@ -187,7 +188,7 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
         {/* Card Body */}
         {identityDoc ? (
           /* FILLED STATE */
-          <div className="flex-1 flex flex-col justify-between space-y-4">
+          <div className="flex-1 flex flex-col justify-between space-y-4 items-stretch">
             <div className="space-y-3">
               {/* Document Number and Expiry Status */}
               <div className="flex items-start justify-between gap-3">
@@ -239,8 +240,8 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                     identityDoc.dateSource === "EXTRACTED"
                       ? "verified"
                       : identityDoc.dateSource === "EXTRACTED_EDITED"
-                      ? "changed"
-                      : "none"
+                        ? "changed"
+                        : "none"
                   }
                 />
                 <span className="text-slate-500 font-medium">
@@ -322,12 +323,12 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
           </div>
         ) : (
           /* EMPTY STATE */
-          <div className="flex-1 flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-center space-y-3 bg-slate-50/50 dark:bg-slate-950/20">
-            <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <div className="flex-1 flex flex-col items-center justify-center p-6 border border-dashed border-border dark:border-slate-800 rounded-xl text-center space-y-3 bg-slate-50/50 dark:bg-slate-950/20">
+            <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-accent dark:text-indigo-400">
               <Shield className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                 No {activeIdentityType === "EMIRATES_ID" ? "Emirates ID" : "National ID"} uploaded
               </p>
               <p className="text-xs text-slate-500 max-w-xs">
@@ -339,7 +340,7 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                 type="button"
                 variant="default"
                 onClick={() => onUpload(activeIdentityType)}
-                className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg shadow-sm transition-all flex items-center gap-2 mt-2"
+                className="min-h-10 px-5 py-2.5 text-xs font-semibold text-white bg-secondary hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg shadow-sm transition-all flex items-center gap-2 mt-2"
               >
                 <Upload className="w-4 h-4" />
                 <span>Choose file</span>
@@ -353,23 +354,23 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
       {/* CARD 2: Passport */}
       {/* ========================================================================= */}
       <div
-        className="flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs p-5 transition-all"
+        className="flex flex-col justify-between rounded-2xl border border-border dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs p-5 transition-all"
         data-testid="required-card-passport"
       >
         {/* Card Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+        <div className="flex flex-col justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+          <div className="flex items-start gap-2">
+            <div className="flex flex-col">
+              <span className="text-xs font-normal uppercase tracking-wider text-accent">
                 Required Document 2
               </span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
-                Mandatory
-              </span>
+              <h3 className="text-base font-medium lg:text-lg text-slate-900 dark:text-slate-100 mt-1">
+                Passport
+              </h3>
             </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mt-1">
-              Passport
-            </h3>
+            <span className="text-[10px] text-accent font-normal px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 dark:text-indigo-300">
+              Mandatory
+            </span>
           </div>
           <span className="text-xs text-slate-500 font-medium">
             Single side (MRZ data page)
@@ -431,8 +432,8 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                     passportDoc.dateSource === "EXTRACTED"
                       ? "verified"
                       : passportDoc.dateSource === "EXTRACTED_EDITED"
-                      ? "changed"
-                      : "none"
+                        ? "changed"
+                        : "none"
                   }
                 />
                 <span className="text-slate-500 font-medium">
@@ -514,12 +515,12 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
           </div>
         ) : (
           /* EMPTY STATE */
-          <div className="flex-1 flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-center space-y-3 bg-slate-50/50 dark:bg-slate-950/20">
-            <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <div className="flex-1 max-h-56.5 flex flex-col items-center justify-center p-6 border border-dashed border-border dark:border-slate-800 rounded-xl text-center space-y-3 bg-slate-50/50 dark:bg-slate-950/20">
+            <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-accent dark:text-indigo-400">
               <FileText className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                 No Passport uploaded
               </p>
               <p className="text-xs text-slate-500 max-w-xs">
@@ -531,7 +532,7 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                 type="button"
                 variant="default"
                 onClick={() => onUpload("PASSPORT")}
-                className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg shadow-sm transition-all flex items-center gap-2 mt-2"
+                className="min-h-10 px-5 py-2.5 text-xs font-semibold text-white bg-secondary hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg shadow-sm transition-all flex items-center gap-2 mt-2"
               >
                 <Upload className="w-4 h-4" />
                 <span>Choose file</span>
