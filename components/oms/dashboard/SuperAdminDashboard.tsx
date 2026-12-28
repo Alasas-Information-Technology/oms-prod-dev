@@ -7,20 +7,66 @@ import { getAdminDashboard, type AdminDashboardData } from "@/lib/api/platform";
 export function SuperAdminDashboard() {
   const [data, setData] = React.useState<AdminDashboardData | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [reloadKey, setReloadKey] = React.useState(0);
 
-  React.useEffect(() => {
-    getAdminDashboard()
-      .then(setData)
-      .catch((err: Error) => setError(err.message));
+  const load = React.useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((k) => k + 1);
   }, []);
 
-  if (error) return null;
-  if (!data) {
-    return <div className="min-h-[220px] animate-pulse rounded-xl bg-muted/40" aria-busy="true" />;
+  React.useEffect(() => {
+    let active = true;
+    getAdminDashboard()
+      .then((res) => {
+        if (active) setData(res);
+      })
+      .catch((err: Error) => {
+        if (active) setError(err.message || "Could not load organisation overview.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  if (error) {
+    return (
+      <section aria-label="Organisation administration overview" className="px-4 sm:px-6">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+        >
+          <span>Could not load organisation overview: {error}</span>
+          <button
+            type="button"
+            onClick={load}
+            className="min-h-11 rounded-md border border-destructive/40 bg-background px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Try again
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (loading || !data) {
+    return (
+      <section aria-label="Organisation administration overview" className="px-4 sm:px-6">
+        <div className="min-h-[220px] animate-pulse rounded-xl bg-muted/40" aria-busy="true" />
+      </section>
+    );
   }
 
   return (
-    <section aria-label="Organisation administration overview" className="space-y-4">
+    <section
+      data-dashboard-section="organisation"
+      aria-label="Organisation administration overview"
+      className="space-y-4 px-4 sm:px-6"
+    >
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-lg font-semibold tracking-tight">Organisation overview</h2>
         <p className="text-xs text-muted-foreground">Whole DIEZ organisation</p>

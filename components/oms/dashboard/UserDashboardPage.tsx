@@ -20,6 +20,8 @@ import SectionHeadDashboard from "@/components/oms/dashboard/section-head/Sectio
 import DepartmentHeadDashboard from "@/components/oms/dashboard/department-head/DepartmentHeadDashboard";
 
 import HRDashboard from "@/components/oms/dashboard/hr/HRDashboard";
+import { PlatformDashboard } from "@/components/oms/dashboard/PlatformDashboard";
+import { SuperAdminDashboard } from "@/components/oms/dashboard/SuperAdminDashboard";
 
 import { userHasPermission, userHasRole } from "@/lib/navigation/internal-nav";
 import { FestivalSlot } from "@/components/festival/FestivalProvider";
@@ -48,8 +50,19 @@ export default function UserDashboardPage() {
     dashboardView === "hr" ||
     dashboardView === "requestor";
 
+  const hasPlatformView = Boolean(
+    user.permissions?.includes("PLATFORM_DASHBOARD_VIEW"),
+  );
+  const hasOrgAdminView = Boolean(
+    userHasPermission(user.permissions, "SECURITY.DASHBOARD.VIEW") &&
+      userHasPermission(user.permissions, "USER.VIEW"),
+  );
+
   return (
-    <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-3 pt-3">
+    <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-6 pt-3">
+      {hasPlatformView && <PlatformDashboard />}
+      {(hasPlatformView || hasOrgAdminView) && <SuperAdminDashboard />}
+
       <FestivalSlot name="home-snow" />
       {!hasWelcomeBanner && <FestivalSlot name="home-card" />}
       {!hasWelcomeBanner && <YearReviewStrip inset />}
