@@ -153,8 +153,7 @@ export default function UserDashboardPage() {
     dashboardView === "hr" ||
     dashboardView === "requestor";
 
-  const displayName =
-    user.displayName || user.firstName || user.username || "there";
+  const displayName = user.fullName || user.username || "there";
 
   return (
     <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-5 pb-8 pt-3">
