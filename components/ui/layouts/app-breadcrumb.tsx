@@ -30,7 +30,6 @@ const ROUTE_NAME_MAP: Record<string, string> = {
   candidates: "Candidates",
   onboarding: "Onboarding",
   workforce: "Workforce",
-  intake: "Employee data collection",
   reports: "Reports",
   intake: INTAKE_TERMS.menuTitle,
   rounds: INTAKE_TERMS.Batches,

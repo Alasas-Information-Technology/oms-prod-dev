@@ -135,7 +135,7 @@ export function EntryList({
   };
 
   const handleSaveEdit = (rowId: string, values: Record<string, string>) => {
-    const updatedEntry: HrmsRow = { ...entries.find((e) => e.id === rowId), ...values };
+    const updatedEntry: HrmsRow = { ...entries.find((e) => e.id === rowId), ...values, id: rowId };
     const updatedEntries = entries.map((e) => (e.id === rowId ? updatedEntry : e));
     onChange(updatedEntries);
     onSave?.(rowId, updatedEntry);
@@ -314,10 +314,10 @@ export function EntryList({
                       </div>
                       <YesNoSwitch
                         label="Sponsored by the company"
-                        value={entry.sponsored === "Yes"}
+                        value={entry.sponsored === "Yes" ? "yes" : "no"}
                         onChange={(val) => {
                           const updatedEntries = entries.map((e) =>
-                            e.id === entry.id ? { ...e, sponsored: val ? "Yes" : "No" } : e
+                            e.id === entry.id ? { ...e, sponsored: val === "yes" ? "Yes" : "No" } : e
                           );
                           onChange(updatedEntries);
                         }}

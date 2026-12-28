@@ -6,7 +6,7 @@ import { Star } from "lucide-react";
 import { cn } from "./utils";
 
 export interface RatingProps
-  extends Omit<React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>, "onChange"> {
+  extends Omit<React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>, "onChange" | "onValueChange" | "value"> {
   /** Maximum number of stars (default 5) */
   max?: number;
   /** Current rating value (1-max) */

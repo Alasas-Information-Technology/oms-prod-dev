@@ -3,7 +3,7 @@
 import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { ChevronDown, Folder } from "lucide-react";
+import { ChevronDown, ChevronUp, Folder } from "lucide-react";
 
 interface OrgUnitNode {
   id: string;
@@ -190,7 +190,7 @@ export function OrgUnitPicker({
                 onMouseOver={() => setFocused(true)}
                 onClick={() => {
                   setOpen(false);
-                  onChange(unit.id, unit as any);
+                  onChange(unit.id);
                   setSelectedNode(unit);
                 }}
               >
@@ -242,7 +242,11 @@ export function OrgUnitPicker({
                           e.stopPropagation();
                           setExpandedNodes((prev) => {
                             const next = new Set(prev);
-                            next.toggle(unit.id);
+                            if (next.has(unit.id)) {
+                              next.delete(unit.id);
+                            } else {
+                              next.add(unit.id);
+                            }
                             return next;
                           });
                         }}

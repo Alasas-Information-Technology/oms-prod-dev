@@ -13,9 +13,9 @@ export default function PlatformLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, isLoading } = useAuth();
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="p-6 text-sm text-muted-foreground" aria-busy="true">
         Loading platform…
