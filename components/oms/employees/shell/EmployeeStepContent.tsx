@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Step1IdentityContactSection } from "./Step1IdentityContactSections";
 import { Step2CareerRecordsSection, type Step2SectionId } from "./Step2CareerRecordsSections";
+import { Step3FamilySponsorshipSection, type Step3SectionId } from "./Step3FamilySponsorshipSections";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -289,7 +290,7 @@ function WorkEmailFieldWithAccountPreview({
 function Card({ section, status, children, locked }: { section: SectionDef; status: SectionState; children: React.ReactNode; locked?: boolean }) {
   const badge: Record<SectionState, string> = { complete: "Complete", not_applicable: "Not applicable", in_progress: "In progress", needs_attention: "Required missing", optional: "Optional", locked: "Restricted", not_started: "Not started" };
   const colors: Record<SectionState, string> = { complete: "border-emerald-200 bg-emerald-50 text-emerald-800", not_applicable: "border-slate-200 bg-slate-100 text-slate-700", in_progress: "border-blue-200 bg-blue-50 text-blue-800", needs_attention: "border-amber-300 bg-amber-50 text-amber-900", optional: "border-slate-200 bg-slate-50 text-slate-600", locked: "border-slate-200 bg-slate-100 text-slate-700", not_started: "border-slate-200 bg-white text-slate-600" };
-  return <section id={`sec-${section.id}`} aria-labelledby={`heading-${section.id}`} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 transition-all duration-200 hover:shadow-md"><div className="mb-5 flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-start sm:justify-between"><div><h3 id={`heading-${section.id}`} className="text-base font-semibold text-[#252d55]">{section.title}</h3><p className="mt-1 text-sm text-slate-600">{section.description}</p></div><span className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold ${colors[status]}`}>{locked && <Lock className="size-3.5" aria-hidden="true" />}{badge[status]}</span></div>{children}</section>;
+  return <section id={`sec-${section.id}`} aria-labelledby={`heading-${section.id}`} className="scroll-mt-24 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6 transition-all duration-200 hover:shadow-md"><div className="mb-5 flex flex-col gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-start sm:justify-between"><div><h3 id={`heading-${section.id}`} className="text-base font-semibold text-[#252d55]">{section.title}</h3><p className="mt-1 text-sm text-slate-600">{section.description}</p></div><span className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold ${colors[status]}`}>{locked && <Lock className="size-3.5" aria-hidden="true" />}{badge[status]}</span></div>{children}</section>;
 }
 
 const SKILL_LEVELS = ["Novice", "Beginner", "Competent", "Proficient", "Expert"];
@@ -669,7 +670,7 @@ export function EmployeeStepContent({
   const fullState = state?.state || state;
   const ui = fullState?.ui || { activeStep: 1, activeSection: "identity", noneFlags: {}, lockedSections: {}, attemptedCreate: false };
   const step = FORM_STEPS.find(item => item.id === ui.activeStep) || FORM_STEPS[0];
-  const visibleSections = step.sections.filter(section => section.id !== "sponsorship");
+  const visibleSections = step.sections;
   const activeIndex = Math.max(0, visibleSections.findIndex(section => section.id === ui.activeSection));
   const activeSection = visibleSections[activeIndex] || visibleSections[0];
   const stepHasMissing = requiredMissing.some(item => item.stepId === step.id);
@@ -693,6 +694,22 @@ export function EmployeeStepContent({
     return (
       <Step2CareerRecordsSection
         sectionId={activeSection.id as Step2SectionId}
+        state={state}
+        status={sectionStates[activeSection.id] || "not_started"}
+        missing={requiredMissing.filter(item => item.sectionId === activeSection.id)}
+        mode={mode}
+        onNavigateSection={(nextId) => state.setActiveSection(nextId)}
+        nextStepTitle={nextStepTitle}
+        stepHasMissing={stepHasMissing}
+        onContinueStep={onContinueStep}
+      />
+    );
+  }
+
+  if (step.id === 3 && activeSection) {
+    return (
+      <Step3FamilySponsorshipSection
+        sectionId={activeSection.id as Step3SectionId}
         state={state}
         status={sectionStates[activeSection.id] || "not_started"}
         missing={requiredMissing.filter(item => item.sectionId === activeSection.id)}

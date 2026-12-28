@@ -172,7 +172,7 @@ export function EmployeeFormShell({
   }, [state.ui.activeStep]);
 
   const visibleSections = useMemo(() => {
-    return activeStepDef.sections.filter((sec) => sec.id !== "sponsorship");
+    return activeStepDef.sections;
   }, [activeStepDef]);
 
   const activeSectionDef = useMemo(() => {
@@ -192,13 +192,36 @@ export function EmployeeFormShell({
     const baseMissing = requiredProgress.missingList.filter(
       (item) => item.stepId === activeStepDef.id,
     );
-    if (baseMissing.length > 0 || activeStepDef.id !== 2) {
+    if (baseMissing.length > 0 || (activeStepDef.id !== 2 && activeStepDef.id !== 3)) {
       return baseMissing;
     }
 
     const lists = state.data.extras.lists || {};
     const noneFlags = state.ui.noneFlags || {};
     const editors = state.ui.entryEditors || {};
+
+    if (activeStepDef.id === 3) {
+      const step3Required: Array<{
+        stepId: number;
+        sectionId: string;
+        fieldKey: string;
+        label: string;
+      }> = [];
+
+      if ((lists.family?.length || 0) === 0 && !noneFlags.family) {
+        if (!editors.family?.name?.trim()) {
+          step3Required.push({
+            stepId: 3,
+            sectionId: "family",
+            fieldKey: "family-name",
+            label: "Full name",
+          });
+        }
+      }
+
+      return step3Required;
+    }
+
     const step2Required: Array<{
       stepId: number;
       sectionId: string;
@@ -324,8 +347,7 @@ export function EmployeeFormShell({
   const handleSelectStep = useCallback(
     (stepId: number, sectionId?: string) => {
       const targetStep = STEP_BY_ID.get(stepId);
-      const nextSection =
-        sectionId || targetStep?.sections.find((sec) => sec.id !== "sponsorship")?.id;
+      const nextSection = sectionId || targetStep?.sections[0]?.id;
 
       if (stepId !== state.ui.activeStep) {
         setActiveStep(stepId);

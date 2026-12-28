@@ -466,11 +466,7 @@ export function Step2CareerRecordsSection({
     Boolean(fullState.ui.lockedSections?.[sectionId]) ||
     Boolean(config.lockedByDefault);
 
-  const [draft, setDraftState] = React.useState<Record<string, string> | null>(() =>
-    entries.length === 0 && !markedNone && !isLocked
-      ? defaultDraftFor(sectionId)
-      : null,
-  );
+  const [draft, setDraftState] = React.useState<Record<string, string> | null>(null);
   const [editId, setEditId] = React.useState<string | null>(null);
 
   const setDraft = React.useCallback(

@@ -151,8 +151,10 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(step2RequiredStrip).toHaveTextContent("Degree / Certificate");
     expect(step2RequiredStrip).toHaveTextContent("Institution");
     expect(step2RequiredStrip).not.toHaveTextContent("Joining Date");
-    expect(screen.getByRole("button", { name: "Save entry" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save entry" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Next: Experience/i })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: /Add qualification/i }));
+    expect(screen.getByRole("button", { name: "Save entry" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Degree \/ Certificate/i), {
       target: { value: "B.Sc. Computer Science" },
     });
@@ -179,7 +181,28 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     fireEvent.click(screen.getByRole("button", { name: /Next: Disciplinary/i }));
     expect(screen.getByText("Section 5 of 5")).toBeInTheDocument();
     expect(screen.getByText(/disciplinary-records/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Next: Family & sponsorship/i })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Family & sponsorship/i }));
+    expect(screen.getByTestId("step-3-heading")).toHaveTextContent("Family & sponsorship");
+    const step3RequiredStrip = screen.getByTestId("step-required-strip");
+    expect(step3RequiredStrip).toHaveTextContent("1 remaining");
+    expect(step3RequiredStrip).toHaveTextContent("Full name");
+    expect(screen.queryByLabelText(/Full name/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Add family member/i }));
+    fireEvent.change(screen.getByLabelText(/Full name/i), {
+      target: { value: "Amina Al-Mansoor" },
+    });
+    expect(step3RequiredStrip).toHaveTextContent("0 remaining");
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(screen.getByText("Amina Al-Mansoor")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Sponsorship/i }));
+    expect(screen.getByText("Section 2 of 3")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Sponsor type/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Add sponsorship/i }));
+    expect(screen.getByLabelText(/Sponsor type/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Religious leave/i }));
+    expect(screen.getByText("Section 3 of 3")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Religious leave details/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save details" })).toBeInTheDocument();
 
     // Step 6: Joining date is a required field using the UI DateField control
     fireEvent.click(screen.getByRole("button", { name: /Job & approval/i }));
