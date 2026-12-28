@@ -12,7 +12,10 @@ import SectionHeadDashboard from "@/components/oms/dashboard/section-head/Sectio
 import DepartmentHeadDashboard from "@/components/oms/dashboard/department-head/DepartmentHeadDashboard";
 import HRDashboard from "@/components/oms/dashboard/hr/HRDashboard";
 import { PlatformDashboard, PlatformStatusBar } from "@/components/oms/dashboard/PlatformDashboard";
-import { SuperAdminDashboard } from "@/components/oms/dashboard/SuperAdminDashboard";
+import {
+  RecentAdminChangesCard,
+  SuperAdminDashboard,
+} from "@/components/oms/dashboard/SuperAdminDashboard";
 import { userHasPermission, userHasRole } from "@/lib/navigation/internal-nav";
 import { FestivalSlot } from "@/components/festival/FestivalProvider";
 import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
@@ -192,9 +195,13 @@ export default function UserDashboardPage() {
       {!hasWelcomeBanner && <YearReviewStrip inset />}
 
       {(hasPlatformView || hasOrgAdminView) && (
-        <SuperAdminDashboard showAttentionBar={!hasPlatformView} />
+        <SuperAdminDashboard
+          showAttentionBar={!hasPlatformView}
+          showRecentChanges={!hasPlatformView}
+        />
       )}
       {hasPlatformView && <PlatformDashboard />}
+      {hasPlatformView && <RecentAdminChangesCard />}
 
       {!dashboardView && !isExecutive && modules.length > 0 && (
         <div className="mx-auto grid w-full gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">

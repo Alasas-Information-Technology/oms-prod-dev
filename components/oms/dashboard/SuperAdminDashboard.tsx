@@ -19,11 +19,93 @@ import { getAdminDashboard, type AdminDashboardData } from "@/lib/api/platform";
 interface SuperAdminDashboardProps {
   /** When false (e.g. Platform Owner view), attention KPIs live inside PlatformDashboard instead. */
   showAttentionBar?: boolean;
+  /** When false, Recent administrative changes is rendered lower on the page via RecentAdminChangesCard. */
+  showRecentChanges?: boolean;
 }
 
 const CARD_TRANSITION = { duration: 0.32, ease: [0.16, 1, 0.3, 1] as const };
 
-export function SuperAdminDashboard({ showAttentionBar = true }: SuperAdminDashboardProps) {
+export function RecentAdminChangesCard() {
+  const [changes, setChanges] = React.useState<AdminDashboardData["recentAdminChanges"] | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    getAdminDashboard()
+      .then((res) => {
+        if (active) setChanges(res.recentAdminChanges);
+      })
+      .catch(() => {
+        if (active) setChanges([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (changes === null) return null;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="px-4 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...CARD_TRANSITION, delay: 0.28 }}
+          className="rounded-2xl border border-border bg-card p-5"
+        >
+          <h3 className="mb-2.5 text-sm font-semibold text-foreground">
+            Recent administrative changes
+          </h3>
+          <RecentAdminChangesList changes={changes} />
+        </motion.div>
+      </div>
+    </MotionConfig>
+  );
+}
+
+function RecentAdminChangesList({
+  changes,
+}: {
+  changes: AdminDashboardData["recentAdminChanges"];
+}) {
+  if (changes.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        No recent administrative changes recorded.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="divide-y divide-border/70 text-xs">
+      {changes.slice(0, 6).map((ch, idx) => (
+        <li key={idx} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+          <div className="min-w-0">
+            <span className="font-medium text-foreground">{ch.actor}</span>
+            <span className="mx-1.5 text-muted-foreground">·</span>
+            <span className="text-text-secondary">
+              {ch.eventType.replace(/_/g, " ").toLowerCase()}
+            </span>
+          </div>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {new Date(ch.createdAt).toLocaleString("en-GB", {
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+              timeZone: "Asia/Dubai",
+            })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function SuperAdminDashboard({
+  showAttentionBar = true,
+  showRecentChanges = true,
+}: SuperAdminDashboardProps) {
   const [data, setData] = React.useState<AdminDashboardData | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -370,44 +452,19 @@ export function SuperAdminDashboard({ showAttentionBar = true }: SuperAdminDashb
         </div>
 
         {/* Recent administrative changes */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...CARD_TRANSITION, delay: 0.16 }}
-          className="rounded-2xl border border-border bg-card p-5"
-        >
-          <h3 className="mb-2.5 text-sm font-semibold text-foreground">
-            Recent administrative changes
-          </h3>
-          {data.recentAdminChanges.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No recent administrative changes recorded.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border/70 text-xs">
-              {data.recentAdminChanges.slice(0, 6).map((ch, idx) => (
-                <li key={idx} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div className="min-w-0">
-                    <span className="font-medium text-foreground">{ch.actor}</span>
-                    <span className="mx-1.5 text-muted-foreground">·</span>
-                    <span className="text-text-secondary">
-                      {ch.eventType.replace(/_/g, " ").toLowerCase()}
-                    </span>
-                  </div>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(ch.createdAt).toLocaleString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: "Asia/Dubai",
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </motion.div>
+        {showRecentChanges && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...CARD_TRANSITION, delay: 0.16 }}
+            className="rounded-2xl border border-border bg-card p-5"
+          >
+            <h3 className="mb-2.5 text-sm font-semibold text-foreground">
+              Recent administrative changes
+            </h3>
+            <RecentAdminChangesList changes={data.recentAdminChanges} />
+          </motion.div>
+        )}
       </section>
     </MotionConfig>
   );
