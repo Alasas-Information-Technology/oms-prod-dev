@@ -109,7 +109,9 @@ Every change records who and when, keeps history and needs a reason.
 
 ## Part 3. The two dashboards
 
-### 3.1 Platform owner: `/app/platform` (your home page)
+### 3.1 Platform owner: on `/app`, first (changed 28 Dec)
+
+The platform owner's home is `/app`. It shows this dashboard first, then the organisation dashboard of 3.2, then the usual home content. `/app/platform` redirects to `/app` for the platform owner, and the Platform menu has no Dashboard item.
 
 | Panel | Shows |
 | :--- | :--- |
@@ -122,7 +124,7 @@ Every change records who and when, keeps history and needs a reason.
 | Integrity | Identity drift, users with no scope, roles with no holders, permission spelling pairs, units with no manager, and whether the API baseline still matches |
 | Switches | The current switches, with links to change them |
 
-### 3.2 Super administrator: James's home
+### 3.2 Super administrator: on `/app`, first
 
 | Panel | Shows (whole DIEZ organisation, platform excluded) |
 | :--- | :--- |
@@ -142,7 +144,7 @@ Every change records who and when, keeps history and needs a reason.
 
 | Group | Pages | Platform owner | Super administrator | Others |
 | :--- | :--- | :--- | :--- | :--- |
-| **Platform (new, hidden)** | `/app/platform` (dashboard), `/app/platform/settings`, `/app/platform/jobs`, `/app/platform/diagnostics`, `/app/platform/accounts`, `/app/platform/catalog` | yes | no (not in the menu; 404) | no |
+| **Platform (new, hidden)** | the platform dashboard (shown on `/app`; `/app/platform` redirects there), `/app/platform/settings`, `/app/platform/jobs`, `/app/platform/diagnostics`, `/app/platform/accounts`, `/app/platform/catalog` | yes | no (not in the menu; 404) | no |
 | **Dev only** | `/dev/kit` | dev and UAT only; gone in production | no | no |
 | **Administration** | Users, user detail, Organization, unit detail, Security, Grades, new grade, Festival themes | yes | yes | only with the permission (for example HR or IT staff given USER.ROLE.ASSIGN), within their scope; rank-100 roles only |
 | **Settings** | Settings home, Approvals and process detail, Budget, Document types, Job families, Leave, Requisitions, Sourcing | yes | yes | as granted |
