@@ -87,24 +87,26 @@ export default function SectionHeadDashboard({ hideBanner = false }: { hideBanne
     <main className="mx-auto flex w-full flex-col gap-4 px-4 pb-5 sm:px-6">
       <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
 
-      <div
-        className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
-      >
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            My Dashboard
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Section Head workspace
-          </p>
-        </div>
+      {!hideBanner && (
+        <div
+          className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
+        >
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+              My Dashboard
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Section Head workspace
+            </p>
+          </div>
 
-        <DashboardFreshness
-          updatedAt={updatedAt}
-          isFetching={query.isFetching}
-          onRefresh={() => query.refetch()}
-        />
-      </div>
+          <DashboardFreshness
+            updatedAt={updatedAt}
+            isFetching={query.isFetching}
+            onRefresh={() => query.refetch()}
+          />
+        </div>
+      )}
 
       {!hideBanner && (
         <SectionHeadWelcomeBanner

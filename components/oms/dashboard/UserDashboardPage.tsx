@@ -54,9 +54,8 @@ function ExecutiveHeroBanner({
   return (
     <div className="px-4 sm:px-6">
       <section
-        className={`relative isolate overflow-hidden rounded-2xl bg-secondary text-white ${
-          fest.hasPrimary ? "festival-welcome-banner" : ""
-        }`}
+        className={`relative isolate rounded-2xl bg-secondary text-white ${fest.hasPrimary ? "festival-welcome-banner" : ""
+          }`}
       >
         {fest.isFestive ? (
           <FestivalBannerBackdrop code={fest.code} />
@@ -84,9 +83,9 @@ function ExecutiveHeroBanner({
                 <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
                 {date || "Dubai, UAE"}
               </p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight !text-white sm:text-[1.75rem]">
+              <h2 className="mt-2 text-2xl font-bold tracking-tight !text-white sm:text-[1.75rem]">
                 {greeting}
-              </h1>
+              </h2>
               <p className="mt-1.5 max-w-2xl text-sm leading-5 text-white/85">
                 {fest.subtitle ?? subtitle}
               </p>
@@ -143,7 +142,7 @@ export default function UserDashboardPage() {
   );
   const hasOrgAdminView = Boolean(
     userHasPermission(user.permissions, "SECURITY.DASHBOARD.VIEW") &&
-      userHasPermission(user.permissions, "USER.VIEW"),
+    userHasPermission(user.permissions, "USER.VIEW"),
   );
   const isExecutive = hasPlatformView || hasOrgAdminView;
 
@@ -161,6 +160,17 @@ export default function UserDashboardPage() {
     <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-5 pb-8 pt-3">
       <FestivalSlot name="home-snow" />
       <NewYearWelcomeDialog />
+
+      {isExecutive && (
+        <div className="px-4 sm:px-6">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            My Dashboard
+          </h1>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {hasPlatformView ? "Platform owner workspace" : "Super administrator workspace"}
+          </p>
+        </div>
+      )}
 
       {isExecutive && (
         <ExecutiveHeroBanner

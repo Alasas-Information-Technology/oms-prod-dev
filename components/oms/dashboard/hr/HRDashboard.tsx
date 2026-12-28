@@ -1346,25 +1346,27 @@ export default function HRDashboard({ hideBanner = false }: { hideBanner?: boole
       >
         <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
 
-        <div
-          className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
-        >
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[#282c52]">
-              My Dashboard
-            </h2>
-            <p className={`mt-1 ${styles.muted}`}>
-              Human Resources workspace
-            </p>
-          </div>
+        {!hideBanner && (
+          <div
+            className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
+          >
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight text-[#282c52]">
+                My Dashboard
+              </h2>
+              <p className={`mt-1 ${styles.muted}`}>
+                Human Resources workspace
+              </p>
+            </div>
 
-          <DashboardFreshness
-            updatedAt={data.updatedAt}
-            isFetching={query.isFetching}
-            onRefresh={() => query.refetch()}
-            className={styles.muted}
-          />
-        </div>
+            <DashboardFreshness
+              updatedAt={data.updatedAt}
+              isFetching={query.isFetching}
+              onRefresh={() => query.refetch()}
+              className={styles.muted}
+            />
+          </div>
+        )}
 
         {!hideBanner && <HRWelcomeBanner summary={pendingSummary} profile={data.profile} />}
 
