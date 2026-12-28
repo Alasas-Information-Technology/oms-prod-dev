@@ -93,31 +93,31 @@ function matchesFrequency(schedule: string, filter: FrequencyFilter): boolean {
 function statusBadge(status: Exclude<StatusFilter, "all">) {
   if (status === "running") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-        <span className="size-1.5 rounded-full bg-amber-500 motion-safe:animate-pulse" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-xs font-medium text-[#9A4300] dark:text-warning">
+        <span className="size-1.5 rounded-full bg-warning motion-safe:animate-pulse" />
         Running
       </span>
     );
   }
   if (status === "completed") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-        <span className="size-1.5 rounded-full bg-emerald-500" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-xs font-medium text-success">
+        <span className="size-1.5 rounded-full bg-success" />
         Succeeded
       </span>
     );
   }
   if (status === "failed") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-medium text-destructive">
-        <span className="size-1.5 rounded-full bg-destructive" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-danger/12 px-2.5 py-1 text-xs font-medium text-danger">
+        <span className="size-1.5 rounded-full bg-danger" />
         Failed
       </span>
     );
   }
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-      <span className="size-1.5 rounded-full bg-muted-foreground/60" />
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary-tint px-2.5 py-1 text-xs font-medium text-text-secondary dark:text-secondary-light">
+      <span className="size-1.5 rounded-full bg-secondary/50 dark:bg-secondary-light/70" />
       Awaiting run
     </span>
   );
@@ -126,7 +126,7 @@ function statusBadge(status: Exclude<StatusFilter, "all">) {
 function JobRunChart({ runs }: { runs: RunSample[] }) {
   if (runs.length === 0) {
     return (
-      <div className="flex h-[76px] items-center justify-center rounded-lg border border-dashed border-border/80 bg-muted/25 px-3 text-center text-xs text-muted-foreground">
+      <div className="flex h-[76px] items-center justify-center rounded-lg border border-dashed border-primary/30 bg-primary-tint/35 px-3 text-center text-xs text-text-secondary dark:border-primary/25 dark:bg-primary-tint/20">
         No recorded runs yet
       </div>
     );
@@ -149,26 +149,26 @@ function JobRunChart({ runs }: { runs: RunSample[] }) {
             dataKey="label"
             axisLine={{ stroke: "var(--border)" }}
             tickLine={false}
-            tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+            tick={{ fontSize: 10, fill: "var(--text-muted)" }}
             height={18}
           />
           {runs.length > 1 && (
             <ReferenceLine
               y={avgMs}
-              stroke="var(--muted-foreground)"
+              stroke="var(--accent)"
               strokeDasharray="3 3"
-              strokeOpacity={0.5}
+              strokeOpacity={0.7}
             />
           )}
           <Tooltip
-            cursor={{ fill: "var(--muted)", opacity: 0.45 }}
+            cursor={{ fill: "var(--primary-tint)", opacity: 0.65 }}
             content={({ active, payload }) => {
               if (!active || !payload?.length) return null;
               const sample = payload[0].payload as RunSample;
               return (
                 <div className="rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground">
-                  <div className="font-medium">{sample.label}</div>
-                  <div className="mt-0.5 tabular-nums text-muted-foreground">
+                  <div className="font-medium text-text-primary">{sample.label}</div>
+                  <div className="mt-0.5 tabular-nums text-text-secondary">
                     {formatDuration(sample.durationMs)} ·{" "}
                     {sample.result === "OK" ? "Succeeded" : sample.result}
                   </div>
@@ -180,10 +180,10 @@ function JobRunChart({ runs }: { runs: RunSample[] }) {
             {runs.map((entry) => {
               const fill =
                 entry.result !== "OK"
-                  ? "var(--destructive)"
+                  ? "var(--danger)"
                   : runs.length > 1 && entry.durationMs > avgMs * 1.15
-                    ? "#f59e0b"
-                    : "#10b981";
+                    ? "var(--warning)"
+                    : "var(--success)";
               return <Cell key={entry.id} fill={fill} />;
             })}
           </Bar>
@@ -419,37 +419,37 @@ export default function PlatformJobsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
-            <span className="size-2 rounded-full bg-muted-foreground/60" />
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-secondary/15 bg-secondary-tint px-3 py-1.5 text-secondary dark:border-secondary-light/20 dark:text-secondary-light">
+            <span className="size-2 rounded-full bg-secondary dark:bg-secondary-light" />
             <span>
               Total:{" "}
-              <strong className="font-semibold text-foreground tabular-nums">
+              <strong className="font-semibold tabular-nums">
                 {counts.total}
               </strong>
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
-            <span className="size-2 rounded-full bg-amber-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/25 bg-warning/10 px-3 py-1.5 text-[#9A4300] dark:text-warning">
+            <span className="size-2 rounded-full bg-warning" />
             <span>
               Running:{" "}
-              <strong className="font-semibold text-foreground tabular-nums">
+              <strong className="font-semibold tabular-nums">
                 {counts.running}
               </strong>
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
-            <span className="size-2 rounded-full bg-emerald-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-3 py-1.5 text-success">
+            <span className="size-2 rounded-full bg-success" />
             <span>
               Completed:{" "}
-              <strong className="font-semibold text-foreground tabular-nums">
+              <strong className="font-semibold tabular-nums">
                 {counts.completed}
               </strong>
             </span>
           </span>
           {counts.failed > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-destructive">
-              <span className="size-2 rounded-full bg-destructive" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-danger/10 px-3 py-1.5 text-danger">
+              <span className="size-2 rounded-full bg-danger" />
               <span>
                 Failed:{" "}
                 <strong className="font-semibold tabular-nums">
@@ -482,8 +482,8 @@ export default function PlatformJobsPage() {
                 onClick={() => setStatusFilter(item.value)}
                 className={
                   active
-                    ? "min-h-11 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    : "min-h-11 rounded-full border border-border bg-card px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    ? "min-h-11 rounded-full bg-secondary px-4 text-xs font-medium text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-primary dark:text-primary-foreground"
+                    : "min-h-11 rounded-full border border-border bg-card px-4 text-xs font-medium text-text-secondary transition-colors hover:border-primary/40 hover:bg-primary-tint/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 }
               >
                 {item.label}
@@ -537,10 +537,10 @@ export default function PlatformJobsPage() {
               aria-expanded={metricsMenuOpen}
               aria-haspopup="menu"
               onClick={() => setMetricsMenuOpen((open) => !open)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <SlidersHorizontal
-                className="size-3.5 text-muted-foreground"
+                className="size-3.5 text-primary-dark dark:text-primary"
                 aria-hidden="true"
               />
               <span>Customize metrics</span>
@@ -558,7 +558,7 @@ export default function PlatformJobsPage() {
                 {METRIC_OPTIONS.map((option) => (
                   <label
                     key={option.key}
-                    className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-foreground hover:bg-accent"
+                    className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-foreground hover:bg-primary-tint/60"
                   >
                     <input
                       type="checkbox"
@@ -583,13 +583,13 @@ export default function PlatformJobsPage() {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/35 bg-danger/10 p-3.5 text-sm text-danger"
         >
           <span>{error}</span>
           <button
             type="button"
             onClick={retry}
-            className="min-h-11 rounded-md border border-destructive/40 bg-background px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-11 rounded-md border border-danger/35 bg-background px-4 text-sm font-medium text-foreground hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Try again
           </button>
@@ -599,14 +599,14 @@ export default function PlatformJobsPage() {
       {message && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-sm text-emerald-700 dark:text-emerald-300"
+          className="flex items-center justify-between gap-3 rounded-xl border border-success/35 bg-success/10 p-3.5 text-sm text-success"
         >
           <span>{message}</span>
           <button
             type="button"
             aria-label="Dismiss message"
             onClick={() => setMessage(null)}
-            className="inline-flex size-8 items-center justify-center rounded-md hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex size-8 items-center justify-center rounded-md hover:bg-success/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -661,8 +661,8 @@ export default function PlatformJobsPage() {
                 key={job.name}
                 className={`flex flex-col justify-between rounded-2xl border bg-card p-5 transition-colors ${
                   isRunning
-                    ? "border-amber-500/60 ring-2 ring-amber-500/20"
-                    : "border-border hover:border-foreground/20"
+                    ? "border-warning/60 ring-2 ring-warning/20"
+                    : "border-border hover:border-primary/45"
                 }`}
               >
                 <div>
@@ -674,7 +674,7 @@ export default function PlatformJobsPage() {
                       >
                         {job.label}
                       </h2>
-                      <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-accent-tint px-2 py-0.5 text-xs font-medium text-accent-dark dark:text-accent-light">
                         <Clock className="size-3.5" aria-hidden="true" />
                         <span>{job.schedule}</span>
                       </div>
@@ -701,16 +701,16 @@ export default function PlatformJobsPage() {
                   {isRunning && (
                     <div
                       role="status"
-                      className="mt-3.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3"
+                      className="mt-3.5 rounded-lg border border-warning/30 bg-warning/10 p-3"
                     >
-                      <div className="flex items-center justify-between text-xs text-amber-800 dark:text-amber-200">
+                      <div className="flex items-center justify-between text-xs text-[#9A4300] dark:text-warning">
                         <span className="font-medium">Executing job…</span>
                         <span className="tabular-nums font-semibold">
                           {(elapsedMs / 1000).toFixed(1)} s
                         </span>
                       </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-amber-500/20">
-                        <div className="h-full w-2/3 rounded-full bg-amber-500 motion-safe:animate-pulse" />
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-warning/20">
+                        <div className="h-full w-2/3 rounded-full bg-warning motion-safe:animate-pulse" />
                       </div>
                     </div>
                   )}
@@ -769,12 +769,16 @@ export default function PlatformJobsPage() {
                     type="button"
                     disabled={runningJobName !== null}
                     onClick={() => setSelected(job)}
-                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-4 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      isRunning
+                        ? "border-warning/40 bg-warning/10 text-[#9A4300] dark:text-warning"
+                        : "border-primary/40 bg-primary-tint/55 text-secondary hover:border-primary hover:bg-primary-tint dark:border-primary/35 dark:bg-primary-tint dark:text-primary-light dark:hover:bg-primary/25"
+                    }`}
                   >
                     {isRunning ? (
                       <>
                         <Loader2
-                          className="size-4 text-amber-600 motion-safe:animate-spin dark:text-amber-400"
+                          className="size-4 text-warning motion-safe:animate-spin"
                           aria-hidden="true"
                         />
                         <span>Running…</span>
@@ -782,7 +786,7 @@ export default function PlatformJobsPage() {
                     ) : (
                       <>
                         <PlayCircle
-                          className="size-4 text-emerald-600 dark:text-emerald-400"
+                          className="size-4 text-primary-dark dark:text-primary"
                           aria-hidden="true"
                         />
                         <span>Run now</span>
@@ -852,7 +856,7 @@ export default function PlatformJobsPage() {
                   type="button"
                   disabled={runningJobName !== null || reason.trim().length < 3}
                   onClick={() => void confirmRun()}
-                  className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-11 rounded-md bg-secondary px-4 text-sm font-medium text-white hover:bg-secondary-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-primary dark:text-primary-foreground"
                 >
                   {runningJobName ? "Running…" : "Confirm run"}
                 </button>
