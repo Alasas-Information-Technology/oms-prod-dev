@@ -178,9 +178,10 @@ export async function resetProfileField(id: string, lineId: string, field: Prese
   await api.post(`/requisition/requests/${id}/lines/${lineId}/profile/reset`, { fields: [field] });
 }
 
-export async function getBudget(id: string): Promise<SavedBudgetDetail> {
+export async function getBudget(id: string, signal?: AbortSignal): Promise<SavedBudgetDetail> {
   const res = await api.get<ApiPayload<SavedBudgetDetail>>(
     `/requisition/requests/${id}/budget`,
+    { signal },
   );
   return unwrap(res.data);
 }
@@ -193,10 +194,11 @@ export async function runBudgetAuto(id: string): Promise<SavedBudgetDetail> {
   return unwrap(res.data);
 }
 
-export async function getBudgetOptions(id: string): Promise<BudgetOptionsResult> {
+export async function getBudgetOptions(id: string, signal?: AbortSignal): Promise<BudgetOptionsResult> {
   const res = await api.get<ApiPayload<BudgetOptionsResult>>(
     `/requisition/requests/${id}/budget-options`,
     {
+      signal,
       headers: {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         Pragma: 'no-cache',

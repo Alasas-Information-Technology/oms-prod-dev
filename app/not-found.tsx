@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   LayoutDashboard,
   FileText,
-  Wallet,
   ShieldCheck,
   HelpCircle,
 } from "lucide-react";
@@ -127,24 +126,7 @@ export default function NotFound() {
             </Link>
 
             <Link
-              href="/app/budget"
-              className="p-4 rounded-lg border border-border/70 bg-card/80 hover:bg-card hover:border-primary/40 hover:shadow-xs transition-all duration-200 flex items-center gap-3.5 group"
-            >
-              <div className="size-10 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                <Wallet className="size-5" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-foreground group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                  Budget Control Center
-                </h3>
-                <p className="text-xs text-muted-foreground truncate">
-                  Department ledgers, allocations & caps
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/app/administration/security-dashboard"
+              href="/app/administration/security"
               className="p-4 rounded-lg border border-border/70 bg-card/80 hover:bg-card hover:border-primary/40 hover:shadow-xs transition-all duration-200 flex items-center gap-3.5 group"
             >
               <div className="size-10 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">

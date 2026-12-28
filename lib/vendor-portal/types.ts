@@ -100,6 +100,7 @@ export type VendorUsersResponse = VendorAccountUsersResponse;
 
 export interface VendorCompanyResponse {
   company: {
+    accreditationText: string;
     name: string;
     tradeLicenceNo: string | null;
     tradeLicenceExpiry: string | null;
@@ -193,4 +194,81 @@ export interface VendorAccountError {
     reason?: "TYPE" | "SIZE" | "CONTENT" | "ENCRYPTED";
     errors?: { field: string; code: string; message: string }[];
   };
+}
+
+export interface VendorRecord {
+  vendorId: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+  accreditationStatus: VendorDirectoryItem["accreditationStatus"];
+  accreditationReason: string | null;
+  warningText?: string;
+  canManage: boolean;
+  rowVersion: string;
+  licenceSource: "MANUAL" | "DOCUMENT";
+  contactEmail: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  address?: string;
+  trnNumber?: string;
+  oracleSupplierNumber?: string;
+  coordinatorUserId?: string;
+  diezContact?: { displayName: string };
+  tradeLicenseNo?: string;
+  tradeLicenseExpiry?: string;
+}
+
+export interface VendorOpenWork {
+  openInvitations: number;
+  pendingDocumentReviews: number;
+  activePortalUsers: number;
+}
+
+export interface VendorChange {
+  historyId: number;
+  changedByName: string | null;
+  changedAt: string;
+  fieldName: string;
+  oldValue: string | null;
+  newValue: string | null;
+  reason: string;
+}
+
+export interface ManagedUser {
+ userId:string;
+ displayName:string;
+ isAdmin:boolean;
+ status:"INVITED"|"MUST_CHANGE_PASSWORD"|"ACTIVE"|"LOCKED"|"INACTIVE";
+ statusText:string;
+ lastSignInText:string;
+}
+export interface ManagedDocument extends VendorCompanyDocument {
+ versions:{documentId:string;versionText:string;fileName:string}[];
+}
+export interface PasswordRule {
+ text:string;
+ pattern:string;
+}
+
+export interface VendorDirectoryItem {
+  vendorId: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+  accreditationStatus: "APPROVED" | "PENDING" | "SUSPENDED";
+  accreditationReason: string | null;
+  tradeLicenseExpiry: string | null;
+  acceptedMandatory: number;
+  totalMandatory: number;
+  portalUsers: number;
+  departments: number;
+  noAdmin: boolean;
+}
+
+export interface VendorDirectoryPage {
+  items: VendorDirectoryItem[];
+  page: number;
+  pageSize: number;
+  total: number;
 }

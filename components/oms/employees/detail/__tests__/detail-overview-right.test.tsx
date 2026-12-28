@@ -237,10 +237,8 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
         />
       );
 
-      // The card shows remaining work; overall progress lives in the rail.
-      expect(screen.getByText(/sections to complete/i)).toBeInTheDocument();
-      expect(screen.getByText('15')).toBeInTheDocument();
-      expect(screen.getByText(/Review the missing details/i)).toBeInTheDocument();
+      // The card no longer repeats the rail's remaining count; overall progress lives in the rail.
+      expect(screen.getByText(/Next to complete/i)).toBeInTheDocument();
       expect(screen.getAllByText('20').length).toBeGreaterThan(0);
 
       // Open "See all 20 missing details" dialog
@@ -269,9 +267,7 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
         />
       );
 
-      expect(screen.getByText(/sections to complete/i)).toBeInTheDocument();
-      expect(screen.getAllByText('9').length).toBeGreaterThan(0);
-      expect(screen.getByText(/Review the missing details/i)).toBeInTheDocument();
+      expect(screen.getByText(/Next to complete/i)).toBeInTheDocument();
       expect(screen.getAllByText('11').length).toBeGreaterThan(0);
     });
 
@@ -313,7 +309,7 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
         />
       );
 
-      expect(screen.getByText(/Review the missing details/i)).toBeInTheDocument();
+      expect(screen.getByText(/Next to complete/i)).toBeInTheDocument();
       expect(screen.getByText('2')).toBeInTheDocument();
     });
 
@@ -413,7 +409,7 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
 
       // Open leave link
       const openLink = screen.getByRole('link', { name: /open leave workspace/i });
-      expect(openLink.getAttribute('href')).toBe('/app/leave');
+      expect(openLink.getAttribute('href')).toBe('/app/me/leave');
     });
 
     it('renders "No leave booked in the next 30 days" when upcoming is empty', () => {

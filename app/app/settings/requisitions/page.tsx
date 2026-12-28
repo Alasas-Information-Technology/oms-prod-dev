@@ -350,7 +350,7 @@ export default function RequisitionSettingsPage() {
       {data?.links.length ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-border bg-card px-4 py-2 text-sm">
           <p>Who approves a requisition is set in Approvals.</p>
-          {data.links.map((link) => <Button key={link.href} asChild variant="link" className={`${controlSize} h-auto whitespace-normal px-0 text-left`}><Link href={link.href} prefetch={false}>{link.label}</Link></Button>)}
+          {data.links.map((link) => <Button key={link.href} asChild variant="link" className={`${controlSize} text-foreground underline h-auto whitespace-normal px-0 text-left`}><Link href={link.href} prefetch={false}>{link.label}</Link></Button>)}
         </div>
       ) : null}
 
@@ -437,12 +437,12 @@ export default function RequisitionSettingsPage() {
                               {changed ? (
                                 <>
                                   <span className="break-words">Changed, was {display(item.value, item)}</span>
-                                  <Button variant="link" className={`${controlSize} px-0 text-xs`} disabled={saving} onClick={() => edit(item.key)}>Undo</Button>
+                                  <Button variant="link" className={`${controlSize} text-foreground underline px-0 text-xs`} disabled={saving} onClick={() => edit(item.key)}>Undo</Button>
                                 </>
                               ) : !item.isDefault ? (
                                 <>
                                   <span className="break-words">Default {display(item.default, item)}</span>
-                                  <Button variant="link" className={`${controlSize} px-0 text-xs`} disabled={disabled || saving} onClick={() => edit(item.key, item.default)}>Reset to default</Button>
+                                  <Button variant="link" className={`${controlSize} text-foreground underline px-0 text-xs`} disabled={disabled || saving} onClick={() => edit(item.key, item.default)}>Reset to default</Button>
                                 </>
                               ) : null}
                             </div>

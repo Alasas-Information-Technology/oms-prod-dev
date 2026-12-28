@@ -1,8 +1,8 @@
 {
   "software": "DIEZ-OMS (Rasikh)",
-  "generatedAt": "2026-12-15",
+  "generatedAt": "2026-12-16",
   "frontendRoot": "oms-prod-dev/app",
-  "totalPages": 114,
+  "totalPages": 116,
   "portals": {
     "public_and_auth": "Public product landing page, user login, account invitation activation, and internal UI component kit.",
     "internal_oms": "Role-based internal DIEZ operations portal (/app/*) for requisitions, approvals, budget, sourcing, AI selection, interviews, workforce, leave, attendance, vendors, and administration.",
@@ -109,7 +109,7 @@
       "portal": "internal_oms",
       "section": "Dashboards & Self-Service",
       "kind": "page",
-      "description": "Personal employee self-service dashboard displaying greeting, weekly work activity, leave/attendance summaries, and personal shortcuts."
+      "description": "Self-service hub with DashboardSwitcher switching between 5 active views: Outsource Team (personal work activity, leave/attendance, shortcuts), Requestor (action items, requisition funnel, recent requisitions, assigned sections, leave, activity), Section Head (approval centre, team attendance, work performance, requisition overview/recent requests, activity), Department Head (overview, management attention, sections breakdown, activity), and HR (welcome banner and activity centre); VP appears in the switcher as unavailable."
     },
     {
       "route": "/app/my-docs",
@@ -253,7 +253,7 @@
       "portal": "internal_oms",
       "section": "Requisitions",
       "kind": "page",
-      "description": "Multi-step requisition creation wizard (with optional draft resume) for scope, positions, Flexis weights, budget, and submission."
+      "description": "Multi-step requisition creation wizard (with optional draft resume) for scope, positions, department vendor selection, Flexis weights, budget, and submission."
     },
     {
       "route": "/app/requests/[id]",
@@ -261,7 +261,7 @@
       "portal": "internal_oms",
       "section": "Requisitions",
       "kind": "page",
-      "description": "Full requisition detail view displaying status essentials, approval workflow progress, positions/lines, financial summary, clarifications, and actions."
+      "description": "Full requisition detail view displaying status essentials, chosen vendors, approval workflow progress, positions/lines, financial summary, clarifications, and the Vendors & CVs sourcing tab/section."
     },
     {
       "route": "/app/requests/[id]/edit",
@@ -269,7 +269,15 @@
       "portal": "internal_oms",
       "section": "Requisitions",
       "kind": "page",
-      "description": "Dashboard-style requisition wizard resumed against an existing draft or returned requisition ID for editing and review."
+      "description": "Dashboard-style requisition wizard resumed against an existing draft or returned requisition ID for editing step 1 needs/vendors, advice, budget, and review."
+    },
+    {
+      "route": "/app/requests/[id]/candidates/[candidateId]",
+      "file": "oms-prod-dev/app/app/requests/[id]/candidates/[candidateId]/page.tsx",
+      "portal": "internal_oms",
+      "section": "Selection & KSCR AI",
+      "kind": "page",
+      "description": "Request-scoped AI scoring evidence view showing a candidate's anonymized CV profile, pillar breakdown, HR pillar calibration, quotes, and risk flags."
     },
     {
       "route": "/app/requests/[id]/advice",
@@ -385,16 +393,8 @@
       "portal": "legacy_redirects",
       "section": "Sourcing",
       "kind": "redirect",
-      "redirectTo": "/app/sourcing",
-      "description": "Redirect forwarding legacy procurement portal URLs to the Sourcing workspace."
-    },
-    {
-      "route": "/app/sourcing",
-      "file": "oms-prod-dev/app/app/sourcing/page.tsx",
-      "portal": "internal_oms",
-      "section": "Sourcing",
-      "kind": "page",
-      "description": "Procurement/owner sourcing queue listing active CV collection cases, vendor invitation progress, and case statuses."
+      "redirectTo": "/app/sourcing/overview",
+      "description": "Redirect forwarding legacy procurement portal URLs to the Sourcing Overview workspace."
     },
     {
       "route": "/app/sourcing/overview",
@@ -402,23 +402,34 @@
       "portal": "internal_oms",
       "section": "Sourcing",
       "kind": "page",
-      "description": "Organization-wide sourcing oversight dashboard with KPI counts, pipeline status breakdown, and case owner reassignment."
+      "description": "Organization-wide sourcing oversight dashboard with KPI counts, pipeline status breakdown, case owner reassignment, and links to request Vendors & CVs sections."
     },
     {
       "route": "/app/sourcing/[caseId]",
       "file": "oms-prod-dev/app/app/sourcing/[caseId]/page.tsx",
-      "portal": "internal_oms",
+      "portal": "legacy_redirects",
       "section": "Sourcing",
-      "kind": "page",
-      "description": "Sourcing case workspace to invite agencies, track CV slots and deadlines, monitor KSCR AI scoring rankings, view event history, and shortlist candidates."
+      "kind": "redirect",
+      "redirectTo": "/app/requests/[requestId]?line=[lineNo]#vendors",
+      "description": "Legacy redirect forwarding sourcing case URLs to the corresponding request's Vendors and CVs tab/section."
+    },
+    {
+      "route": "/app/sourcing/[caseId]/candidates/[candidateId]",
+      "file": "oms-prod-dev/app/app/sourcing/[caseId]/candidates/[candidateId]/page.tsx",
+      "portal": "legacy_redirects",
+      "section": "Selection & KSCR AI",
+      "kind": "redirect",
+      "redirectTo": "/app/requests/[requestId]/candidates/[candidateId]",
+      "description": "Legacy redirect forwarding case-scoped candidate evidence URLs to the request-scoped candidate evidence page."
     },
     {
       "route": "/app/sourcing/[caseId]/candidates/[candidateId]/evidence",
       "file": "oms-prod-dev/app/app/sourcing/[caseId]/candidates/[candidateId]/evidence/page.tsx",
-      "portal": "internal_oms",
+      "portal": "legacy_redirects",
       "section": "Selection & KSCR AI",
-      "kind": "page",
-      "description": "Case-scoped AI scoring evidence view showing a candidate's anonymized CV profile, pillar breakdown, HR pillar adjustments, quotes, and risk flags."
+      "kind": "redirect",
+      "redirectTo": "/app/requests/[requestId]/candidates/[candidateId]",
+      "description": "Legacy redirect forwarding case-scoped candidate evidence URLs to the request-scoped candidate evidence page."
     },
     {
       "route": "/app/selection/candidates/[candidateId]/evidence",
@@ -621,6 +632,14 @@
       "section": "Settings",
       "kind": "page",
       "description": "Sourcing governance settings for CV submission limits, invitation SLA windows, and notification email templates."
+    },
+    {
+      "route": "/app/settings/department-vendors",
+      "file": "oms-prod-dev/app/app/settings/department-vendors/page.tsx",
+      "portal": "internal_oms",
+      "section": "Settings",
+      "kind": "page",
+      "description": "Department vendor group management page for Procurement/admins and department heads to add or remove approved vendors per department with reasons and change history."
     },
     {
       "route": "/app/settings/document-types",

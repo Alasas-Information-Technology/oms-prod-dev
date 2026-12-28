@@ -9,7 +9,16 @@ const orgLiveTypesRun = process.argv.some((arg) => /org-live-unit-types\.spec\.t
 const kscrFixtureRun = process.argv.some((arg) => /(?:ju2-job-profiles|mu1-advice-mix|mu2-advice-submit)\.spec\.ts$/.test(arg));
 const kscrUiRun = process.argv.some((arg) => /kscr-kf[1-5]\.spec\.ts$/.test(arg));
 const revisionTenRun = process.argv.some((arg) => /revision10-[^/]+\.spec\.ts$/.test(arg));
-const authenticatedRun = kscrUiRun || revisionTenRun;
+const redirectsRun = process.argv.some(arg => arg.endsWith('/redirects.spec.ts'));
+const homeRun = process.argv.some(arg => arg.endsWith('/home-space.spec.ts'));
+const hubRun = process.argv.some(arg => arg.endsWith('/request-hub.spec.ts'));
+const inboxRun = process.argv.some(arg => arg.endsWith('/unified-inbox.spec.ts'));
+const moduleRun = process.argv.some(arg => arg.endsWith('/module-tabs.spec.ts'));
+const settingsRun = process.argv.some(arg => arg.endsWith('/settings-moves.spec.ts'));
+const masterRun = process.argv.some(arg => /\/vendor-master-.*\.spec\.ts$/.test(arg));
+const proofRun = process.argv.some(arg => arg.endsWith('/ia-proof.spec.ts'));
+const festivalRun = process.argv.some(arg => /festival-[^/]+\.spec\.ts$/.test(arg));
+const authenticatedRun = festivalRun || masterRun || proofRun || settingsRun || moduleRun || inboxRun || hubRun || kscrUiRun || revisionTenRun || redirectsRun || homeRun;
 const requisitionRevisionRun = process.argv.some((arg) => /revision[789]-[^/]+\.spec\.ts$/.test(arg));
 const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
@@ -44,7 +53,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: orgLiveTypesRun ? './e2e/org-live-unit-types.setup.ts' : authenticatedRun ? './e2e/kscr-ui.setup.ts' : kscrFixtureRun
+  globalSetup: festivalRun ? undefined : masterRun ? "./e2e/vendor-master.setup.ts" : proofRun ? './e2e/ia-proof.setup.ts' : settingsRun ? './e2e/settings-moves.setup.ts' : moduleRun ? './e2e/module-tabs.setup.ts' : inboxRun ? './e2e/inbox.setup.ts' : hubRun ? './e2e/request-hub.setup.ts' : homeRun ? './e2e/home-space.setup.ts' : redirectsRun ? undefined : orgLiveTypesRun ? './e2e/org-live-unit-types.setup.ts' : authenticatedRun ? './e2e/kscr-ui.setup.ts' : kscrFixtureRun
     ? './e2e/kscr-fixture.setup.ts'
     : requestFlowJdRun || requisitionRevisionRun
     ? undefined
@@ -58,7 +67,7 @@ export default defineConfig({
   globalTeardown: orgLiveTypesRun || authenticatedRun || requestFlowJdRun || requisitionRevisionRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
-    ...(authenticatedRun ? { storageState: path.join(tmpdir(), `oms-authenticated-ui-${process.pid}.json`) } : {}),
+    ...(authenticatedRun && !festivalRun && !masterRun && !proofRun && !settingsRun && !moduleRun && !inboxRun && !hubRun && !homeRun && !redirectsRun ? { storageState: path.join(tmpdir(), `oms-authenticated-ui-${process.pid}.json`) } : {}),
     trace: 'off',
     video: 'off',
     screenshot: 'off',

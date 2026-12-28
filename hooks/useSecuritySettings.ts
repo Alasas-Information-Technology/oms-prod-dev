@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import api from '@/lib/api/axios';
 import { SecuritySettingsResponseDto, UpdateSecuritySettingsDto } from '@/lib/types/security-settings.types';
 
 export function useSecuritySettings() {
@@ -11,29 +11,47 @@ export function useSecuritySettings() {
     const fetchSettings = useCallback(async () => {
         try {
             setIsLoading(true);
-            const response = await axios.get<SecuritySettingsResponseDto>('/api/security/settings');
+            const response = await api.get<SecuritySettingsResponseDto>('/security/settings');
             setSettings(response.data);
             setError(null);
-        } catch (err: any) {
-            setError(err.response?.data?.message || err.message || 'Failed to fetch security settings');
+        } catch (err: unknown) {
+            const message =
+                typeof err === 'object' &&
+                err !== null &&
+                'response' in err &&
+                typeof (err as { response?: { data?: { message?: string } } }).response?.data?.message === 'string'
+                    ? (err as { response: { data: { message: string } } }).response.data.message
+                    : err instanceof Error
+                        ? err.message
+                        : 'Failed to fetch security settings';
+            setError(message);
         } finally {
             setIsLoading(false);
         }
     }, []);
 
     useEffect(() => {
-        fetchSettings();
+        const timer = window.setTimeout(() => void fetchSettings(), 0);
+        return () => window.clearTimeout(timer);
     }, [fetchSettings]);
 
     const updateSettings = async (data: UpdateSecuritySettingsDto) => {
         try {
             setIsSaving(true);
-            await axios.put('/api/security/settings', data);
+            await api.put('/security/settings', data);
             setSettings(data);
             setError(null);
             return true;
-        } catch (err: any) {
-            const errorMsg = err.response?.data?.message || err.message || 'Failed to update security settings';
+        } catch (err: unknown) {
+            const errorMsg =
+                typeof err === 'object' &&
+                err !== null &&
+                'response' in err &&
+                typeof (err as { response?: { data?: { message?: string } } }).response?.data?.message === 'string'
+                    ? (err as { response: { data: { message: string } } }).response.data.message
+                    : err instanceof Error
+                        ? err.message
+                        : 'Failed to update security settings';
             setError(errorMsg);
             throw new Error(errorMsg);
         } finally {

@@ -42,9 +42,9 @@ export function LandingFooter() {
                 { label: 'Dashboard', href: '/app/dashboard' },
                 { label: 'Requisitions', href: '/app/requests' },
                 { label: 'Approvals', href: '/app/approvals' },
-                { label: 'Procurement', href: '/app/sourcing/overview' },
+                { label: 'Procurement', href: '/app/sourcing' },
                 { label: 'Vendors', href: '/vendor' },
-                { label: 'Analytics', href: '/app/reports' }
+                { label: 'Settings', href: '/app/settings' }
               ].map((item) => (
                 <li key={item.label}>
                   <Link href={item.href} className="text-white/60 hover:text-white transition-colors duration-200 text-sm">

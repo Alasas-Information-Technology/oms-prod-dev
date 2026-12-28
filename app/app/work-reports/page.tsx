@@ -1,12 +1,11 @@
 "use client";
 
 import {
-  useEffect,
   useMemo,
   useState,
 } from "react";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Clock3, RotateCcw } from "lucide-react";
 
 import {
@@ -63,7 +62,13 @@ export default function OutsourcedTeamPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
-  const [month, setMonth] = useState(currentDubaiMonth);
+  const query = useSearchParams();
+  const requestedMonth = query.get("month");
+  const requestedTab = query.get("tab");
+  const [month, setMonth] = useState(() =>
+    requestedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
+      ? requestedMonth : currentDubaiMonth()
+  );
 
   const {
     state,
@@ -75,33 +80,14 @@ export default function OutsourcedTeamPage() {
     reload,
   } = useOutsourcedTeamPreview(undefined, month);
 
-  const [tab, setTab] = useState("team");
+  const [tab, setTab] = useState<string>(
+    requestedTab === "attendance" || requestedTab === "leave" ? requestedTab : "team"
+  );
 
   const [
     correctionFilter,
     setCorrectionFilter,
   ] = useState("pending");
-
-  useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
-
-    const requestedTab = query.get("tab");
-    const requestedMonth = query.get("month");
-
-    if (
-      requestedMonth &&
-      /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
-    ) {
-      setMonth(requestedMonth);
-    }
-
-    if (
-      requestedTab === "attendance" ||
-      requestedTab === "leave"
-    ) {
-      setTab(requestedTab);
-    }
-  }, []);
 
   const teamStats = useMemo(() => {
     const k = overview?.kpis;
@@ -347,7 +333,7 @@ export default function OutsourcedTeamPage() {
                 size="sm"
                 variant="outline"
                 onClick={() =>
-                  router.push("/app/attendance/approvals")
+                  router.push("/app/approvals?type=attendance")
                 }
               >
                 Attendance Inbox

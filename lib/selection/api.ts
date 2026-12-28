@@ -1,10 +1,6 @@
 import api from "@/lib/api/axios";
 import type { CandidateEvidenceRead, FairnessFilters, FairnessReport, MeaningSearchResult, RankedCandidates, SimilarCandidate } from "./types";
 
-export function candidateEvidenceHref(caseId: string, candidateId: string) {
-  return `/app/sourcing/${encodeURIComponent(caseId)}/candidates/${encodeURIComponent(candidateId)}`;
-}
-
 export function requestCandidateEvidenceHref(requestId: string, candidateId: string, lineNo?: number) {
   const line = lineNo === undefined ? "" : `?line=${lineNo}`;
   return `/app/requests/${encodeURIComponent(requestId)}/candidates/${encodeURIComponent(candidateId)}${line}`;

@@ -6,30 +6,23 @@ import {
     DropdownMenuContent,
     DropdownMenuGroup,
     DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-    DropdownMenuSub,
-    DropdownMenuSubTrigger,
-    DropdownMenuSubContent,
-    DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/context/AuthContext";
-import { usePermission } from "@/hooks/usePermission";
+import { FestivalSlot, useFestival } from "@/components/festival/FestivalProvider";
+import type { FestivalMode } from "@/lib/festival/types";
 import { cn } from "@/lib/utils";
-import { getPerson } from "@/src/lib/demo-data";
 import {
     ChevronRight,
     Loader2,
     LogOut,
     ShieldCheck,
-    SlidersHorizontal,
     UserRound,
-    Sparkles,
-    Coins,
-    Users,
     Building2,
-    Layers,
-    Palette,
     HelpCircle,
     ChevronDown,
     Check,
@@ -39,16 +32,13 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 // ─── Theme Configurations ──────────────────────────────────────────────────
 
 const ICON_THEMES = {
     primary: "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground",
     emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-600 group-hover:text-white",
-    indigo: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white",
-    rose: "bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:bg-rose-600 group-hover:text-white",
-    amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:bg-amber-600 group-hover:text-white",
     purple: "bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:bg-purple-600 group-hover:text-white",
 } as const;
 
@@ -162,6 +152,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                 {...props}
             >
                 <div className="relative shrink-0">
+                    <FestivalSlot name="avatar-hat" />
                     <Avatar
                         className={cn(
                             "size-8.5 transition-transform duration-200 group-hover:scale-105 group-active:scale-95 border shadow-2xs",
@@ -182,7 +173,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                                 isVendor
                                     ? "bg-linear-to-br from-teal-600 to-emerald-600 text-white"
                                     : "bg-linear-to-br from-primary/90 to-primary",
-                                !isVendor && (inSidebar ? "text-secondary-foreground dark:text-primary-foreground" : "text-primary-foreground")
+                                !isVendor && "text-primary-foreground"
                             )}
                         >
                             {initials}
@@ -202,9 +193,9 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                         </span>
                         <span
                             className={cn("text-[11px] leading-tight truncate", inSidebar ? "text-white/70" : "text-muted-foreground max-w-[130px]")}
-                            title={organizationName || companyName || (isVendor ? "Falcon Tech Resourcing LLC" : "DIEZ")}
+                            title={organizationName || companyName || (isVendor ? "Vendor portal" : "DIEZ")}
                         >
-                            {organizationName || companyName || (isVendor ? "Falcon Tech Resourcing LLC" : "DIEZ")}
+                            {organizationName || companyName || (isVendor ? "Vendor portal" : "DIEZ")}
                         </span>
                     </div>
                 )}
@@ -254,44 +245,52 @@ export function AccountHeader({
     inSidebar = false,
 }: AccountHeaderProps) {
     const [copied, setCopied] = useState(false);
+    const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const handleCopyEmail = useCallback((e: React.MouseEvent) => {
+    useEffect(() => {
+        return () => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        };
+    }, []);
+
+    const handleCopyEmail = useCallback(async (e: React.MouseEvent) => {
         e.stopPropagation();
         if (!displayEmail) return;
-        navigator.clipboard.writeText(displayEmail);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        try {
+            await navigator.clipboard.writeText(displayEmail);
+            setCopied(true);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
     }, [displayEmail]);
+
+    const shortEmployeeCode =
+        employeeId && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(employeeId) ? employeeId : null;
 
     return (
         <div
             className={cn(
-                "relative overflow-hidden",
+                "relative",
                 inSidebar
                     ? "border-b border-border/60 py-4"
-                    : "rounded-lg border p-3.5 transition-all duration-200",
+                    : "rounded-lg border p-3.5 transition-colors duration-200",
                 !inSidebar && (isVendor
-                    ? "bg-linear-to-br from-teal-500/10 via-emerald-500/5 to-card border-teal-500/25 dark:border-teal-500/30"
+                    ? "bg-teal-500/5 border-teal-500/25 dark:border-teal-500/30"
                     : isSuper
-                        ? "bg-linear-to-br from-amber-500/10 via-primary/5 to-card border-amber-500/25 dark:border-amber-500/30"
-                        : "bg-linear-to-br from-primary/10 via-primary/5 to-card border-border/70")
+                        ? "bg-amber-500/5 border-amber-500/25 dark:border-amber-500/30"
+                        : "bg-primary/5 border-border/70")
             )}
         >
-            {!inSidebar && <div
-                className={cn(
-                    "absolute -top-10 -right-10 size-28 rounded-full blur-2xl pointer-events-none opacity-40",
-                    isVendor
-                        ? "bg-teal-500/30"
-                        : isSuper
-                            ? "bg-amber-500/30"
-                            : "bg-primary/25"
-                )}
-                aria-hidden="true"
-            />}
+            <span className="sr-only" aria-live="polite">
+                {copied ? "Email copied to clipboard" : ""}
+            </span>
 
             <div className={cn("relative z-10 flex gap-3", inSidebar ? "items-center" : "items-start")}>
                 {/* Real-time User Photo / Avatar */}
                 <div className="relative shrink-0">
+                    <FestivalSlot name="avatar-hat" />
                     <Avatar
                         className={cn(
                             inSidebar ? "size-11 after:border-0" : "size-12 rounded-full border-2 shadow-sm",
@@ -334,70 +333,69 @@ export function AccountHeader({
                 </div>
 
                 {/* Identity & Metadata Details */}
-                <div className={cn("min-w-0 flex-1 pr-1", inSidebar && "flex flex-col items-start")}>
-                    <div className={inSidebar ? "contents" : "flex flex-wrap items-center gap-1.5"}>
-                        <h3
-                            className={cn("text-sm leading-tight truncate text-foreground", inSidebar ? "max-w-full font-semibold" : "max-w-[170px] font-bold")}
-                            title={displayName}
-                        >
-                            {displayName}
-                        </h3>
+                <div className="min-w-0 flex-1 pr-1 flex flex-col items-start gap-1">
+                    <h3
+                        className={cn("text-sm leading-tight truncate text-foreground max-w-full", inSidebar ? "font-semibold" : "font-bold")}
+                        title={displayName}
+                    >
+                        {displayName}
+                    </h3>
 
-                        {/* Semantic Role Badge */}
-                        <span
-                            className={cn(
-                                "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border",
-                                inSidebar && "order-last mt-2",
-                                isVendor
-                                    ? "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30"
-                                    : isSuper
-                                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                                        : "bg-primary/15 text-primary border-primary/25"
-                            )}
-                        >
-                            {isSuper && <Shield className="size-2.5 shrink-0" aria-hidden="true" />}
-                            {userRole}
-                        </span>
-                    </div>
+                    {/* Semantic Role Badge */}
+                    <span
+                        className={cn(
+                            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border",
+                            isVendor
+                                ? "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30"
+                                : isSuper
+                                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                                    : "bg-primary/15 text-primary border-primary/25"
+                        )}
+                    >
+                        {isSuper && <Shield className="size-2.5 shrink-0" aria-hidden="true" />}
+                        {userRole}
+                    </span>
 
                     {/* Email with 1-click copy affordance */}
                     {displayEmail && (
                         <button
                             type="button"
-                            onClick={handleCopyEmail}
-                            title="Click to copy email address"
-                            className="group/copy flex items-center gap-1 mt-1 text-xs text-muted-foreground hover:text-foreground transition-colors max-w-full text-left cursor-pointer"
+                            onClick={(e) => void handleCopyEmail(e)}
+                            title="Copy email address"
+                            className="group/copy flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-xs transition-colors max-w-full text-left cursor-pointer"
                         >
-                            <span className="truncate max-w-[170px]">{displayEmail}</span>
+                            <span className="truncate">{displayEmail}</span>
                             {copied ? (
                                 <Check className="size-3 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                             ) : (
-                                <Copy className="size-3 opacity-0 group-hover/copy:opacity-80 transition-opacity shrink-0" aria-hidden="true" />
+                                <Copy className="size-3 opacity-0 group-hover/copy:opacity-80 group-focus-visible/copy:opacity-80 [@media(hover:none)]:opacity-60 transition-opacity shrink-0" aria-hidden="true" />
                             )}
                         </button>
                     )}
 
                     {/* Department or Company Metadata */}
-                    <div className="flex items-center gap-2 mt-2 flex-wrap">
-                        {(companyName || department) && (
-                            <span
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground/90 truncate max-w-[180px]"
-                                title={companyName || department}
-                            >
-                                <Building2 className="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
-                                {companyName || department}
-                            </span>
-                        )}
+                    {(companyName || department || shortEmployeeCode) && (
+                        <div className="flex items-center gap-2 mt-1 flex-wrap max-w-full">
+                            {(companyName || department) && (
+                                <span
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground truncate max-w-full"
+                                    title={companyName || department}
+                                >
+                                    <Building2 className="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+                                    <span className="truncate">{companyName || department}</span>
+                                </span>
+                            )}
 
-                        {employeeId && (
-                            <span
-                                className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border/50 shrink-0"
-                                title={`Employee ID: ${employeeId}`}
-                            >
-                                {employeeId}
-                            </span>
-                        )}
-                    </div>
+                            {shortEmployeeCode && (
+                                <span
+                                    className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border/50 max-w-full truncate"
+                                    title={`Employee ID: ${shortEmployeeCode}`}
+                                >
+                                    {shortEmployeeCode}
+                                </span>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
@@ -481,7 +479,7 @@ export function AccountLogoutItem({ isLoggingOut, onLogout }: AccountLogoutItemP
             </div>
             <div className="flex flex-col text-left">
                 <span className="font-semibold">
-                    {isLoggingOut ? "Signing out..." : "Sign Out"}
+                    {isLoggingOut ? "Signing out..." : "Sign out"}
                 </span>
                 <span className="text-[11px] text-rose-500/80 dark:text-rose-400/70">
                     End your current session
@@ -521,7 +519,7 @@ export function AccountDropdown({
     const router = useRouter();
     const pathname = usePathname();
     const { user, logout } = useAuth();
-    const { can } = usePermission();
+    const { enabled: festivalEnabled, mode: festivalMode, setMode: setFestivalMode } = useFestival();
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [open, setOpenState] = useState(defaultOpen || false);
@@ -538,7 +536,16 @@ export function AccountDropdown({
                 if (typeof window !== "undefined") {
                     const cached = localStorage.getItem("oms_user_profile");
                     if (cached) {
-                        setLocalProfile(JSON.parse(cached));
+                        const parsed = JSON.parse(cached) as LocalUserProfile;
+                        if (
+                            !parsed.email ||
+                            !user?.email ||
+                            parsed.email.toLowerCase() === user.email.toLowerCase()
+                        ) {
+                            setLocalProfile(parsed);
+                        } else {
+                            setLocalProfile(null);
+                        }
                     }
                 }
             } catch { }
@@ -553,32 +560,18 @@ export function AccountDropdown({
             window.removeEventListener("oms_user_profile_updated", handleSync);
             window.removeEventListener("storage", handleSync);
         };
-    }, []);
+    }, [user?.email]);
 
     const isVendorPortal =
         portal === "vendor" ||
         (portal === undefined && (pathname?.startsWith("/vendor") || user?.userType === "VENDOR"));
 
-    // Find demo persona match for canonical fallback data if applicable
-    const demoPerson = useMemo(() => {
-        if (!user) return null;
-        if (user.userId) {
-            const byId = getPerson(user.userId);
-            if (byId) return byId;
-        }
-        if (user.username) {
-            const byUser = getPerson(user.username) || getPerson(`usr-${user.username.toLowerCase()}`);
-            if (byUser) return byUser;
-        }
-        return null;
-    }, [user]);
 
     // ── Derived Real Data ───────────────────────────────────────────────────
 
     const displayName =
         user?.fullName ||
         localProfile?.fullName ||
-        demoPerson?.name ||
         (user?.username && user.username.trim()
             ? user.username.charAt(0).toUpperCase() + user.username.slice(1)
             : deriveNameFromEmail(user?.email || localProfile?.email));
@@ -586,7 +579,6 @@ export function AccountDropdown({
     const displayEmail =
         user?.email ||
         localProfile?.email ||
-        demoPerson?.email ||
         "";
 
     const isSuper =
@@ -597,7 +589,7 @@ export function AccountDropdown({
 
     const rawRole = isSuper
         ? "SUPER_ADMIN"
-        : user?.roles?.[0] || localProfile?.role || demoPerson?.role || user?.userType || (isVendorPortal ? "Vendor Representative" : "Internal");
+        : user?.roles?.[0] || localProfile?.role || user?.userType || (isVendorPortal ? "Vendor Representative" : "Internal");
 
     const userRole = isSuper
         ? "Super Administrator"
@@ -606,11 +598,10 @@ export function AccountDropdown({
     const department =
         user?.department ||
         localProfile?.department ||
-        demoPerson?.departmentName ||
         (isVendorPortal ? undefined : "Operations Management");
 
     const companyName = isVendorPortal
-        ? user?.department || localProfile?.department || "Falcon Tech Resourcing LLC"
+        ? user?.department || localProfile?.department || undefined
         : undefined;
 
     const organizationName =
@@ -621,13 +612,12 @@ export function AccountDropdown({
         localProfile?.organizationName ||
         (localProfile as unknown as Record<string, unknown>)?.organization as string | undefined ||
         (isVendorPortal
-            ? companyName || "Falcon Tech Resourcing LLC"
+            ? companyName || ""
             : "DIEZ");
 
     const employeeId =
         user?.employeeId ||
-        localProfile?.employeeId ||
-        (demoPerson?.id ? `EMP-${demoPerson.id.replace("usr-", "").toUpperCase().slice(0, 5)}` : undefined);
+        localProfile?.employeeId;
 
     const initials = getInitials(displayName, displayEmail);
 
@@ -635,24 +625,13 @@ export function AccountDropdown({
     // Priority:
     // 1. user.avatarUrl (live session from login or JWT)
     // 2. localProfile.avatarUrl (updated via My Profile page)
-    // 3. Demo person canonical avatarUrl (e.g. /avatars/mariam.jpg)
-    // 4. Realtime API photo endpoint if employeeId/userId exists
+    // 3. Realtime API photo endpoint if employeeId/userId exists
     const candidateId = user?.employeeId || user?.userId;
     const realtimePhoto =
         (user?.avatarUrl && user.avatarUrl.trim()) ||
         (localProfile?.avatarUrl && localProfile.avatarUrl.trim()) ||
-        demoPerson?.avatarUrl ||
         (candidateId && candidateId.length > 3 ? `/api/workforce/employees/${candidateId}/photo?size=256` : undefined);
 
-    // Permission check for Administration menu item
-    const canAccessAdmin =
-        !isVendorPortal &&
-        (isSuper ||
-            can("ADMIN.VIEW") ||
-            can("USER.CREATE") ||
-            can("ORG.VIEW") ||
-            user?.roles?.includes("SYSTEM_ADMIN") ||
-            user?.roles?.includes("ADMIN"));
 
     const handleLogout = async () => {
         try {
@@ -712,7 +691,7 @@ export function AccountDropdown({
                     "border border-border/80 rounded-xl",
                     inSidebar
                         ? "w-64 max-w-[calc(100vw-16px)] bg-popover px-4 py-0 shadow-xl motion-reduce:animate-none [&_[role=menuitem]]:min-h-12 [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:text-sm [&_[data-account-menu-icon]]:size-5 [&_[data-account-menu-label]]:whitespace-normal [&_[data-account-menu-description]]:sr-only"
-                        : "w-84 sm:w-88 p-1.5 bg-popover/95 backdrop-blur-md shadow-2xl origin-top-right transition-all duration-200 ease-out"
+                        : "w-84 sm:w-88 p-1.5 bg-popover/95 backdrop-blur-md shadow-2xl"
                 )}
             >
                 {/* ── User Header Card with Real Data & Realtime Photo ── */}
@@ -737,58 +716,28 @@ export function AccountDropdown({
                     <DropdownMenuGroup className="space-y-0.5">
                         <AccountMenuItem
                             icon={Building2}
-                            title="Organization Profile"
+                            title="Organization profile"
                             subtitle="Company registration & contacts"
                             iconTheme="primary"
-                            onClick={() => handleNavigate("/vendor/profile")}
+                            onClick={() => handleNavigate("/vendor/account/company")}
                         />
 
                         <AccountMenuItem
                             icon={ShieldCheck}
-                            title="Compliance Documents"
+                            title="Compliance documents"
                             subtitle="Trade licence, insurance & certs"
                             iconTheme="emerald"
-                            onClick={() => handleNavigate("/vendor/documents")}
-                            badge={
-                                <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                    Verified
-                                </span>
-                            }
-                        />
-
-                        <AccountMenuItem
-                            icon={Coins}
-                            title="Rate Cards"
-                            subtitle="Location work matrices & rates"
-                            iconTheme="amber"
-                            onClick={() => handleNavigate("/vendor/rates")}
-                        />
-
-                        <AccountMenuItem
-                            icon={Layers}
-                            title="Master Agreements"
-                            subtitle="Active MSAs & contracts"
-                            iconTheme="indigo"
-                            onClick={() => handleNavigate("/vendor/contracts")}
+                            onClick={() => handleNavigate("/vendor/account/documents")}
                         />
 
                         <AccountMenuItem
                             icon={HelpCircle}
-                            title="Procurement Support"
+                            title="Procurement support"
                             subtitle="Helpdesk & operations inquiry"
                             iconTheme="purple"
-                            onClick={() => handleNavigate("/vendor/support")}
+                            onClick={() => handleNavigate("/vendor/help")}
                         />
 
-                        <DropdownMenuSeparator className="my-1.5 bg-border/60" />
-
-                        <AccountMenuItem
-                            icon={Palette}
-                            title="Design System"
-                            subtitle="Tokens & component gallery"
-                            iconTheme="purple"
-                            onClick={() => handleNavigate("/design-system")}
-                        />
                     </DropdownMenuGroup>
                 ) : (
                     /* ── Main Navigation Group for Internal Portal ── */
@@ -796,146 +745,45 @@ export function AccountDropdown({
                         <DropdownMenuGroup className={inSidebar ? "space-y-1" : "space-y-0.5"}>
                             <AccountMenuItem
                                 icon={UserRound}
-                                title="My Profile"
-                                subtitle="Personal details & settings"
+                                title="Account & security"
+                                subtitle="Sign-in details & preferences"
                                 iconTheme="primary"
-                                onClick={() => handleNavigate("/app/profile")}
+                                onClick={() => handleNavigate("/app/me/security")}
                             />
 
                             <AccountMenuItem
                                 icon={ShieldCheck}
-                                title="Active Sessions"
+                                title="Active sessions"
                                 subtitle="Manage login devices"
                                 iconTheme="emerald"
-                                onClick={() => handleNavigate("/app/profile?tab=sessions")}
-                                badge={
-                                    <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                        Active
-                                    </span>
-                                }
+                                onClick={() => handleNavigate("/app/me/security?tab=sessions")}
                             />
 
-                            {canAccessAdmin && (
-                                <AccountMenuItem
-                                    icon={SlidersHorizontal}
-                                    title="Administration"
-                                    subtitle="Users & system config"
-                                    iconTheme="indigo"
-                                    onClick={() => handleNavigate("/app/administration")}
-                                />
-                            )}
 
-                            <AccountMenuItem
-                                icon={Palette}
-                                title="Design System"
-                                subtitle="Tokens, typography & UI library"
-                                iconTheme="purple"
-                                onClick={() => handleNavigate("/design-system")}
-                            />
-
-                            <AccountMenuItem
-                                icon={Sparkles}
-                                title="Requisition UI Kit"
-                                subtitle="Living component test harness"
-                                iconTheme="primary"
-                                onClick={() => handleNavigate("/design-system/requisition-kit")}
-                                badge={
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
-                                        Kit
-                                    </span>
-                                }
-                            />
                         </DropdownMenuGroup>
 
-                        <DropdownMenuSeparator className="my-1.5 bg-border/60" />
-
-                        {/* ── Primitives & Demos Submenu Section ── */}
-                        <DropdownMenuGroup className="space-y-0.5">
-                            <DropdownMenuSub>
-                                <DropdownMenuSubTrigger className="group flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer transition-colors duration-150 hover:bg-muted/70 focus:bg-muted/80">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                        <div className="flex items-center justify-center size-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:bg-amber-600 group-hover:text-white transition-colors duration-150 shrink-0">
-                                            <Sparkles className="size-3.5" aria-hidden="true" />
-                                        </div>
-                                        <div className="flex flex-col text-left min-w-0">
-                                            <span data-account-menu-label="" className="text-foreground font-medium truncate">
-                                                Primitives & UI Demos
-                                            </span>
-                                            <span data-account-menu-description="" className="text-[11px] text-muted-foreground truncate">
-                                                Component living showcases
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <span className="ml-auto mr-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                                        Demo
-                                    </span>
-                                </DropdownMenuSubTrigger>
-
-                                <DropdownMenuSubContent
-                                    sideOffset={8}
-                                    className="w-76 p-1.5 rounded-xl bg-popover/95 backdrop-blur-md border border-border/80 shadow-2xl space-y-0.5"
+                        {festivalEnabled && (
+                            <>
+                                <DropdownMenuSeparator className="my-1.5 bg-border/60" />
+                                <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                                    Festive decorations
+                                </DropdownMenuLabel>
+                                <DropdownMenuRadioGroup
+                                    value={festivalMode}
+                                    onValueChange={(value) => setFestivalMode(value as FestivalMode)}
                                 >
-                                    <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Living Primitives Showcases
-                                    </DropdownMenuLabel>
-
-                                    <AccountMenuItem
-                                        icon={Coins}
-                                        title="Budget Primitives"
-                                        subtitle="Money, KPIs & fund state bar"
-                                        iconTheme="amber"
-                                        onClick={() => handleNavigate("/app/budget/primitives-demo")}
-                                    />
-
-                                    <AccountMenuItem
-                                        icon={Users}
-                                        title="User Admin Primitives"
-                                        subtitle="Role options, badges & drawer"
-                                        iconTheme="indigo"
-                                        onClick={() => handleNavigate("/app/administration/users/primitives-demo")}
-                                    />
-
-                                    <AccountMenuItem
-                                        icon={Building2}
-                                        title="Org Tree Primitives"
-                                        subtitle="Hierarchy canvas & unit picker"
-                                        iconTheme="emerald"
-                                        onClick={() => handleNavigate("/app/administration/master-data/org-primitives-demo")}
-                                    />
-
-                                    <AccountMenuItem
-                                        icon={Layers}
-                                        title="Page Bar & Actions"
-                                        subtitle="Sticky bar & portal actions"
-                                        iconTheme="primary"
-                                        onClick={() => handleNavigate("/app/administration/master-data/breadcrumb-demo")}
-                                    />
-
-                                    <DropdownMenuSeparator className="my-1.5 bg-border/60" />
-
-                                    <AccountMenuItem
-                                        icon={Palette}
-                                        title="Design System Gallery"
-                                        subtitle="Tokens, typography & components"
-                                        iconTheme="purple"
-                                        onClick={() => handleNavigate("/design-system")}
-                                    />
-
-                                    <AccountMenuItem
-                                        icon={Sparkles}
-                                        title="Requisition UI Kit"
-                                        subtitle="Living rebuild component showcase"
-                                        iconTheme="primary"
-                                        onClick={() => handleNavigate("/design-system/requisition-kit")}
-                                        badge={
-                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/15 text-primary border border-primary/30">
-                                                New
-                                            </span>
-                                        }
-                                    />
-                                </DropdownMenuSubContent>
-                            </DropdownMenuSub>
-                        </DropdownMenuGroup>
+                                    {(["on", "calm", "off"] as FestivalMode[]).map((option) => (
+                                        <DropdownMenuRadioItem
+                                            key={option}
+                                            value={option}
+                                            className="cursor-pointer rounded-md text-xs font-medium"
+                                        >
+                                            {option === "on" ? "On" : option === "calm" ? "Calm" : "Off"}
+                                        </DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
+                            </>
+                        )}
                     </>
                 )}
 

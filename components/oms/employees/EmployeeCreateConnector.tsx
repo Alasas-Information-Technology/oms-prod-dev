@@ -3,7 +3,7 @@
 import { EmployeeFormShell } from "./shell/EmployeeFormShell";
 
 import { buildEmployeeCreatePayload } from "@/lib/employees/form/create-payload";
-import { createOmsEmployee } from "@/lib/api/employees";
+import { createOmsEmployee, sendPortalInvitation } from "@/lib/api/employees";
 
 export function EmployeeCreateConnector() {
   return (
@@ -11,9 +11,9 @@ export function EmployeeCreateConnector() {
       mode="create"
       onSave={async (data, confirmDuplicatePerson) => {
         const payload = buildEmployeeCreatePayload(data);
+        const sendInviteRaw = data.extras?.fields?.sendInvitationImmediately;
         const sendInvite =
-          data.extras?.fields?.sendInvitationImmediately !== "No" &&
-          data.extras?.fields?.sendInvitationImmediately !== false;
+          sendInviteRaw !== "No" && sendInviteRaw !== "false";
         const finalPayload = confirmDuplicatePerson
           ? { ...payload, confirmDuplicatePerson: true }
           : payload;

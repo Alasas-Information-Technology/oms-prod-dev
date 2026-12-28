@@ -4,6 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { usePageBar } from "./page-bar-context";
 import { Breadcrumb, BreadcrumbItemData } from "@/components/shared/Breadcrumb";
+import { INTAKE_TERMS } from "@/lib/intake/labels";
 
 const ROUTE_NAME_MAP: Record<string, string> = {
   app: "Home",
@@ -28,7 +29,10 @@ const ROUTE_NAME_MAP: Record<string, string> = {
   vendors: "Vendors",
   candidates: "Candidates",
   onboarding: "Onboarding",
+  workforce: "Workforce",
   reports: "Reports",
+  intake: INTAKE_TERMS.menuTitle,
+  rounds: INTAKE_TERMS.Batches,
   profile: "Profile",
   "breadcrumb-demo": "Breadcrumb demo",
   "org-primitives-demo": "Org primitives demo",
@@ -63,6 +67,7 @@ export function AppBreadcrumb({ className }: { className?: string }) {
     if (customCrumbs && customCrumbs.length > 0) {
       return customCrumbs.map((c, i) => ({
         ...c,
+        href: c.label === "Administration" ? undefined : c.href,
         isCurrent: c.isCurrent ?? i === customCrumbs.length - 1,
       }));
     }
@@ -84,7 +89,7 @@ export function AppBreadcrumb({ className }: { className?: string }) {
       const href = `/app/${effectiveSegments.slice(0, idx + 1).join("/")}`;
       return {
         label: formatSegmentLabel(seg),
-        href: isLast ? undefined : href,
+        href: isLast || seg === "administration" ? undefined : href,
         isCurrent: isLast,
       };
     });

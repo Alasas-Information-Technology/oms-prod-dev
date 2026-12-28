@@ -193,3 +193,21 @@ export async function updateVendorUser(
 export async function logoutVendor(): Promise<void> {
   await api.post("/auth/logout");
 }
+
+export function companyUpload(file:File,item:import("./types").VendorCompanyDocument,documentNumber:string,issueDate:string,expiryDate:string){
+      const formData = new FormData();
+      formData.append("file", file);
+      const payload: Record<string, string> = {};
+      if (item.rules.documentNumber !== "NONE" && documentNumber.trim()) {
+        payload.documentNumber = documentNumber.trim();
+      }
+      if (item.rules.issueDate !== "NONE" && issueDate) {
+        payload.issueDate = issueDate;
+      }
+      if (item.rules.expiryRule !== "NONE" && expiryDate) {
+        payload.expiryDate = expiryDate;
+      }
+      formData.append("data", JSON.stringify(payload));
+
+  return formData;
+}

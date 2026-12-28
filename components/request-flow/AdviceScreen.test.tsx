@@ -177,3 +177,61 @@ it('requires an exact revised split before submitting a cheaper mix', async () =
     revisedBudgetLines: [{ budgetLineId: 'A', amountMinor: 500 }, { budgetLineId: 'B', amountMinor: 2500 }],
   }), expect.any(String)));
 });
+
+it('renders Brain parameters as cards with differences count and expands KSCR scoring weights', async () => {
+  const weightsMix: AdviceMix = {
+    ...savedMix,
+    rows: [
+      {
+        paramCode: 'ROUTE',
+        label: 'Route',
+        yours: { value: 'F', text: 'Fixed-term', tag: null },
+        flexis: { value: 'L', text: 'Seasonal', reason: null },
+        same: false,
+        pick: 'FLEXIS',
+      },
+      {
+        paramCode: 'SPEED',
+        label: 'Speed',
+        yours: { value: 'FAST', text: 'Within days', tag: null },
+        flexis: { value: 'STD', text: '2 to 4 weeks', reason: 'Route X can start within 3 to 7 days.' },
+        same: false,
+        pick: 'FLEXIS',
+      },
+      {
+        paramCode: 'WEIGHTS',
+        label: 'Scoring weights',
+        yours: { value: '100', text: 'Yours', tag: null },
+        flexis: null,
+        same: true,
+        pick: 'YOURS',
+        lines: [
+          {
+            lineId: 'line-1',
+            roleText: 'Executive / Accountant / Equivalent',
+            yours: [
+              { pillarCode: 'K', pillarName: 'Knowledge', weightPct: 25, source: 'FAMILY' },
+              { pillarCode: 'S', pillarName: 'Skills', weightPct: 20, source: 'FAMILY' },
+            ],
+            flexis: [
+              { pillarCode: 'K', pillarName: 'Knowledge', weightPct: 25, reason: null },
+              { pillarCode: 'S', pillarName: 'Skills', weightPct: 20, reason: null },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  mocks.getMix.mockResolvedValue(weightsMix);
+
+  render(<AdviceScreen {...props} initialAdvice={advice} />);
+
+  expect(await screen.findByText('2 differences')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '1. Route' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '2. Speed' })).toBeInTheDocument();
+  expect(screen.getByText('Route X can start within 3 to 7 days.')).toBeInTheDocument();
+  expect(screen.getByText('Executive / Accountant / Equivalent')).toBeInTheDocument();
+  expect(screen.getByText('Knowledge')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Use all FLEXIS advice' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Keep all my answers' })).toBeInTheDocument();
+});

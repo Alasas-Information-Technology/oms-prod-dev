@@ -61,7 +61,7 @@ export function OrgUnitCard({
       <div className="flex items-center justify-between gap-1 px-2.5 py-1">
         {childCount !== undefined && childCount > 0 ? (
           <Button type="button" size="sm" variant="ghost"
-            aria-expanded={isExpanded} aria-label={`${isExpanded ? "Collapse" : "Expand"} subunits of ${name}`}
+            aria-expanded={isExpanded} aria-label={`${childCount} ${childCount === 1 ? "subunit" : "subunits"} · ${isExpanded ? "Collapse" : "Expand"} ${name}`}
             onClick={onToggleExpand} className="nodrag nopan h-10 gap-1 px-1.5 text-xs text-muted-foreground motion-safe:active:scale-95">
             <ChevronDown aria-hidden="true"
               className={cn("size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out", isExpanded && "rotate-180")} />

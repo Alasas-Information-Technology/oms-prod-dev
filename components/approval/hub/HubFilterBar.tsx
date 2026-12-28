@@ -65,13 +65,6 @@ const STATUS_OPTIONS = [
   { value: "EXPIRED", label: "Expired" },
 ];
 
-const MODULE_OPTIONS = [
-  { value: "ALL", label: "All modules" },
-  { value: "REQUISITION_LINE", label: "Requisition lines" },
-  { value: "REQUISITION", label: "Requisitions" },
-  { value: "LEAVE_REQUEST", label: "Leave requests" },
-];
-
 export function HubFilterBar({ values, onChange, onReset }: HubFilterBarProps) {
   const { data: catalog } = useQuery({
     queryKey: ["approval-config", "catalog"],
@@ -92,7 +85,7 @@ export function HubFilterBar({ values, onChange, onReset }: HubFilterBarProps) {
   const extraCount = Number(values.status !== "ALL") + Number(Boolean(values.from || values.to));
   const isFiltered = values.subjectType !== "ALL" || values.stepKey !== "ALL" || values.overdue || extraCount > 0;
 
-  function selectFilter(key: "subjectType" | "stepKey" | "status", label: string, options: typeof MODULE_OPTIONS) {
+  function selectFilter(key: "subjectType" | "stepKey" | "status", label: string, options: { value: string; label: string }[]) {
     return (
       <Select value={values[key]} onValueChange={(value) => onChange({ [key]: value })}>
         <SelectTrigger size="sm" aria-label={label} className={values[key] === "ALL" ? "min-h-9 bg-card" : "min-h-9 border-primary/40 bg-primary/10 text-foreground"}>
@@ -108,7 +101,6 @@ export function HubFilterBar({ values, onChange, onReset }: HubFilterBarProps) {
   return (
     <div className="contents">
       <div className="flex max-w-full flex-wrap items-center gap-1.5">
-        <div>{selectFilter("subjectType", "Module", MODULE_OPTIONS)}</div>
         <div>{selectFilter("stepKey", "Workflow stage", stageOptions)}</div>
         <Button
           variant="outline"

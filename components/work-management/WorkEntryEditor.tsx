@@ -2,15 +2,12 @@
 "use client";
 
 import {
-  useEffect,
-  useRef,
   useState,
 } from "react";
 
 import { useRouter } from "next/navigation";
 
 import {
-  ArrowLeft,
   Check,
   CheckCheck,
   MessageCircle,
@@ -29,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { DatePickerField } from "@/components/shared/DatePickerField";
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/sonner";
 
 import { useWorkManagement } from "@/hooks/use-work-management";
@@ -79,7 +76,7 @@ export function WorkEntryEditor({
     save,
   } = useWorkManagement();
 
-  const [date, setDate] = useState(() =>
+  const [selectedDate, setDate] = useState(() =>
     initialDate &&
     validWorkDate(initialDate) &&
     initialDate <= todayWorkDate()
@@ -87,15 +84,14 @@ export function WorkEntryEditor({
       : todayWorkDate(),
   );
 
-  const [details, setDetails] = useState("");
+  const [draft, setDraft] = useState<string>();
   const [saving, setSaving] = useState(false);
-
-  const loadedDraftKey = useRef<string | null>(null);
 
   const original = editId
     ? entries.find((entry) => entry.id === editId)
     : null;
 
+  const date = original?.date ?? selectedDate;
   const existing = entries.find(
     (entry) => entry.date === date,
   );
@@ -109,37 +105,14 @@ export function WorkEntryEditor({
   const missingEdit =
     ready && Boolean(editId) && !original;
 
-  useEffect(() => {
-    if (!ready) return;
+  const details = draft ?? current?.details ?? "";
+  const dirty = details !== (current?.details ?? "");
+  const canDiscard = () => !dirty || window.confirm("Discard unsaved changes?");
 
-    if (original && date !== original.date) {
-      setDate(original.date);
-      return;
-    }
-
-    const draftKey =
-      `${date}:${current?.id ?? "new"}:${current?.updatedAt ?? ""}`;
-
-    if (loadedDraftKey.current !== draftKey) {
-      setDetails(current?.details ?? "");
-      loadedDraftKey.current = draftKey;
-    }
-  }, [
-    ready,
-    date,
-    original?.id,
-    original?.date,
-    current?.id,
-    current?.updatedAt,
-    current?.details,
-  ]);
-
-  const goBack = () =>
-    router.push(
-      `/app/work-management?date=${encodeURIComponent(
-        date || todayWorkDate(),
-      )}`,
-    );
+  const close = () => router.replace(`/app/me/work-reports?day=${encodeURIComponent(date || todayWorkDate())}`, { scroll: false });
+  const goBack = () => {
+    if (!saving && canDiscard()) close();
+  };
 
   const onSave = async () => {
     if (!ready || saving || locked || missingEdit) {
@@ -180,7 +153,7 @@ export function WorkEntryEditor({
           : "Daily work saved for manager review.",
       );
 
-      goBack();
+      close();
     } catch (reason) {
       const message =
         reason instanceof Error
@@ -198,43 +171,15 @@ export function WorkEntryEditor({
   };
 
   return (
-    <div className="min-h-full w-full min-w-0 bg-background pb-10">
-      <PageBarBreadcrumbs
-        crumbs={[
-          {
-            label: "Work Management",
-            href: "/app/work-management",
-          },
-          {
-            label: current ? "Edit Work" : "Add Work",
-            isCurrent: true,
-          },
-        ]}
-      />
-
-      <div className="mx-auto w-full max-w-[920px] space-y-5 px-4 py-5 sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={goBack}
-          >
-            <ArrowLeft className="size-4" />
-            Back
-          </Button>
-
-          <div>
-            <h1 className="text-2xl font-bold text-[#252d55]">
-              {current ? "Edit Work" : "Add Work"}
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Write all completed tasks in one entry for
-              the selected date.
-            </p>
-          </div>
-        </div>
+    <Sheet open onOpenChange={open => { if (!open) goBack(); }}>
+      <SheetContent className="w-full overflow-y-auto p-4 sm:max-w-xl" onCloseAutoFocus={event => {
+        event.preventDefault();
+        document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+      }}>
+        <SheetHeader>
+          <SheetTitle>{current ? "Edit work report" : "Add work report"}</SheetTitle>
+          <SheetDescription>Write all completed tasks in one entry for the selected date.</SheetDescription>
+        </SheetHeader>
 
         {!ready ? (
           <Alert
@@ -283,7 +228,7 @@ export function WorkEntryEditor({
                 <CheckCheck className="size-4 text-blue-600" />
 
                 <AlertDescription className="text-blue-900">
-                  This day's work has been accepted.
+                  This day&apos;s work has been accepted.
                   Editing and deleting are no longer allowed.
                 </AlertDescription>
               </Alert>
@@ -304,7 +249,7 @@ export function WorkEntryEditor({
 
                 <AlertDescription className="whitespace-pre-wrap break-words text-sm leading-6 text-blue-900">
                   <span className="font-semibold">
-                    Manager's Remarks:
+                    Manager&apos;s Remarks:
                   </span>{" "}
                   {current.reviewNote}
                 </AlertDescription>
@@ -328,9 +273,12 @@ export function WorkEntryEditor({
                   disabled={
                     Boolean(original) || Boolean(locked)
                   }
-                  onChange={(value) =>
-                    setDate(toDateKey(value))
-                  }
+                  onChange={(value) => {
+                    if (canDiscard()) {
+                      setDraft(undefined);
+                      setDate(toDateKey(value));
+                    }
+                  }}
                 />
 
                 <p className="text-xs text-slate-500">
@@ -354,7 +302,7 @@ export function WorkEntryEditor({
                   id="daily-work-description"
                   value={details}
                   onChange={(event) =>
-                    setDetails(event.target.value)
+                    setDraft(event.target.value)
                   }
                   rows={12}
                   maxLength={12000}
@@ -401,7 +349,7 @@ export function WorkEntryEditor({
             </form>
           </Card>
         )}
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

@@ -56,16 +56,29 @@ import {
   IUserRoleAssignmentDto,
   IUserScopeAssignmentDto,
 } from "@/lib/types/authorization.types";
-import { format, formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   AlertTriangle,
   ArrowLeft,
+  BadgeCheck,
+  Building2,
+  Calendar,
   ChevronRight,
+  Clock,
   Edit,
+  Eye,
+  IdCard,
+  KeyRound,
   Lock,
+  Mail,
   RotateCcw,
   Save,
-  Users
+  Shield,
+  ShieldAlert,
+  Store,
+  UserCheck,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -77,6 +90,12 @@ const EMPTY_SCOPES: IUserScopeAssignmentDto[] = [];
 const EMPTY_ARRAY: any[] = [];
 
 type TabKey = "overview" | "roles" | "access" | "permissions" | "delegations" | "activity";
+
+function formatSafeDate(value?: string | null): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "—" : format(parsed, "d MMM yyyy");
+}
 
 function UserDetailPageContent() {
   const params = useParams();
@@ -117,19 +136,30 @@ function UserDetailPageContent() {
   // Queries
   const {
     data: user,
+    error: userError,
     isLoading: isUserLoading,
     isError: isUserError,
     refetch: refetchUser,
   } = useUserDetail(userId);
 
-  const { data: serverRolesData, refetch: refetchRoles } = useUserRoles(userId);
+  const {
+    data: serverRolesData,
+    isLoading: isRolesLoading,
+    isError: isRolesError,
+    refetch: refetchRoles,
+  } = useUserRoles(userId);
   const serverRoles: IUserRoleAssignmentDto[] = Array.isArray(serverRolesData)
     ? serverRolesData
     : Array.isArray((serverRolesData as any)?.data)
       ? (serverRolesData as any).data
       : EMPTY_ROLES;
 
-  const { data: serverScopesData, refetch: refetchScopes } = useUserScopes(userId);
+  const {
+    data: serverScopesData,
+    isLoading: isScopesLoading,
+    isError: isScopesError,
+    refetch: refetchScopes,
+  } = useUserScopes(userId);
   const { data: orgUnitTypes } = useOrgUnitTypes();
   const scopeLevelDefinitions = React.useMemo(
     () => buildScopeLevelDefinitions(orgUnitTypes),
@@ -141,8 +171,12 @@ function UserDetailPageContent() {
       ? (serverScopesData as any).data
       : EMPTY_SCOPES;
 
-  const { data: effectivePerms, isLoading: isPermsLoading, refetch: refetchPerms } =
-    useEffectivePermissions(userId);
+  const {
+    data: effectivePerms,
+    isLoading: isPermsLoading,
+    isError: isPermsError,
+    refetch: refetchPerms,
+  } = useEffectivePermissions(userId);
   const { data: delegationsData } = useUserDelegations(userId);
   const delegations: IDelegationDto[] = Array.isArray(delegationsData)
     ? delegationsData
@@ -150,7 +184,12 @@ function UserDetailPageContent() {
       ? (delegationsData as any).data
       : EMPTY_ARRAY;
 
-  const { data: sessionsData } = useUserSessions(userId, {
+  const {
+    data: sessionsData,
+    isLoading: isSessionsLoading,
+    isError: isSessionsError,
+    refetch: refetchSessions,
+  } = useUserSessions(userId, {
     enabled: Boolean(userId) && (can("USER.UPDATE") || can("USER.DEACTIVATE")),
   });
   const sessions = Array.isArray(sessionsData)
@@ -512,11 +551,12 @@ function UserDetailPageContent() {
 
   // Immediate Action Handlers (Overview Tab)
   const handleConfirmDeactivate = async () => {
+    if (deactivateMutation.isPending) return;
     try {
       setShowDeactivateConfirm(false);
       await deactivateMutation.mutateAsync(userId);
       toast.success(`Access turned off for ${displayName}.`);
-      refetchUser();
+      await Promise.all([refetchUser(), refetchSessions()]);
     } catch (err: any) {
       const errorCode = err?.response?.data?.code || err?.code;
       toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
@@ -524,6 +564,7 @@ function UserDetailPageContent() {
   };
 
   const handleUnlock = async () => {
+    if (unlockMutation.isPending) return;
     try {
       await unlockMutation.mutateAsync(userId);
       toast.success(`Account unlocked for ${displayName}.`);
@@ -535,6 +576,7 @@ function UserDetailPageContent() {
   };
 
   const handleConfirmResetPassword = async () => {
+    if (resetPasswordMutation.isPending) return;
     try {
       setShowResetPasswordConfirm(false);
       await resetPasswordMutation.mutateAsync(userId);
@@ -546,51 +588,101 @@ function UserDetailPageContent() {
   };
 
   const handleConfirmSignOutAll = async () => {
+    if (revokeSessionsMutation.isPending) return;
     try {
       await revokeSessionsMutation.mutateAsync(userId);
       toast.success(`Signed out everywhere for ${displayName}.`);
+      await refetchSessions();
     } catch (err: any) {
       const errorCode = err?.response?.data?.code || err?.code;
       toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
     }
   };
 
-  // Loading and Error states
+  // Loading state matching the real two-column layout to avoid layout shift
   if (isUserLoading) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="h-44 rounded-md bg-card/60 border border-border/60 animate-pulse" />
-        <div className="h-12 w-96 rounded-md bg-card/60 border border-border/60 animate-pulse" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="h-64 rounded-md bg-card/60 border border-border/60 animate-pulse" />
-          <div className="h-64 rounded-md bg-card/60 border border-border/60 animate-pulse" />
+      <div className="p-6" aria-busy="true" aria-label="Loading user profile">
+        <div className="grid grid-cols-1 min-[1100px]:grid-cols-[340px_1fr] gap-6 items-start">
+          <div className="h-[520px] rounded-xl bg-card/70 border border-border/60 animate-pulse" />
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {[0, 1, 2, 3].map((idx) => (
+                <div key={idx} className="h-[92px] rounded-xl bg-card/70 border border-border/60 animate-pulse" />
+              ))}
+            </div>
+            <div className="h-36 rounded-xl bg-card/70 border border-border/60 animate-pulse" />
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+              <div className="h-56 rounded-xl bg-card/70 border border-border/60 animate-pulse" />
+              <div className="h-56 rounded-xl bg-card/70 border border-border/60 animate-pulse" />
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
-  // Out-of-scope / Not Found: Renders genuine not-found per Requirement 8
+  // Distinguish 404, 403, and transient network/server errors with recovery
   if (isUserError || !user) {
+    const statusCode =
+      (userError as { response?: { status?: number }; status?: number } | null)?.response?.status ??
+      (userError as { status?: number } | null)?.status;
+    const isForbidden = statusCode === 403;
+    const isNotFound = !isUserError || statusCode === 404;
+
     return (
-      <div className="p-16 max-w-md mx-auto text-center space-y-5">
-        <div className="size-16 rounded-md bg-muted/60 border border-border/80 flex items-center justify-center text-muted-foreground mx-auto shadow-xs">
-          <Users className="size-8 text-muted-foreground/70" />
+      <div className="p-16 max-w-md mx-auto text-center space-y-5" role="alert">
+        <div className="size-16 rounded-xl bg-muted/60 border border-border/80 flex items-center justify-center text-muted-foreground mx-auto shadow-xs">
+          {isForbidden ? (
+            <Lock className="size-7 text-amber-600 dark:text-amber-400" />
+          ) : (
+            <Users className="size-7 text-muted-foreground/70" />
+          )}
         </div>
         <div className="space-y-1.5">
-          <h2 className="text-xl font-bold font-display text-foreground">Person not found</h2>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            The requested account could not be found or is no longer available in the organizational directory.
+          <h2 className="text-xl font-bold font-display text-foreground">
+            {isForbidden
+              ? "Access denied"
+              : isNotFound
+                ? "Person not found"
+                : "Could not load user profile"}
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {isForbidden
+              ? "You do not have permission to view this account. Contact an administrator if you need access."
+              : isNotFound
+                ? "The requested account could not be found or is no longer available in the directory."
+                : "A network or server error prevented loading this profile. Please try again."}
           </p>
         </div>
-        <Button asChild variant="outline" size="sm" className="gap-2 text-xs rounded-md">
-          <Link href="/app/administration/users">
-            <ArrowLeft className="size-3.5" />
-            Back to people list
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {!isNotFound && !isForbidden && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => refetchUser()}
+              className="gap-2 text-xs rounded-md cursor-pointer"
+            >
+              <RotateCcw className="size-3.5" />
+              Try again
+            </Button>
+          )}
+          <Button asChild variant="outline" size="sm" className="gap-2 text-xs rounded-md">
+            <Link href="/app/administration/users">
+              <ArrowLeft className="size-3.5" />
+              Back to people list
+            </Link>
+          </Button>
+        </div>
       </div>
     );
   }
+
+  // Never show an empty panel if someone deep-links to ?tab=roles or ?tab=access on a vendor user
+  const effectiveTab: TabKey =
+    user.userType === "VENDOR" && (activeTab === "roles" || activeTab === "access")
+      ? "overview"
+      : activeTab;
 
   const userStatus = computeUserStatus(user);
 
@@ -622,7 +714,7 @@ function UserDetailPageContent() {
             asChild
             variant="outline"
             size="sm"
-            className="h-8 text-xs rounded-md gap-1.5 cursor-pointer font-medium hover:bg-muted"
+            className="h-9 text-xs rounded-lg gap-1.5 cursor-pointer font-medium hover:bg-muted"
           >
             <Link href={`/app/administration/users?selected=${userId}`}>
               <ArrowLeft className="size-3.5 text-muted-foreground" />
@@ -662,7 +754,7 @@ function UserDetailPageContent() {
               variant="outline"
               size="sm"
               onClick={() => setIsEditOpen(true)}
-              className="h-9 text-xs rounded-md gap-1.5 cursor-pointer font-medium"
+              className="h-9 text-xs rounded-lg gap-1.5 cursor-pointer font-medium"
             >
               <Edit className="size-3.5 text-muted-foreground" />
               Edit profile
@@ -676,7 +768,7 @@ function UserDetailPageContent() {
         {/* Left Column: Profile Card */}
         <UserProfileCard
           user={user}
-          activeTab={activeTab}
+          activeTab={effectiveTab}
           onTabChange={handleTabChange}
           counts={{
             roles: activeRolesCount,
@@ -698,178 +790,481 @@ function UserDetailPageContent() {
 
 
             {/* Tab 1: Overview */}
-            {activeTab === "overview" && (
-              <div className="space-y-6 animate-in fade-in-30">
+            {effectiveTab === "overview" && (
+              <div className="space-y-5 animate-in fade-in-30">
+                {/* At-a-glance KPI strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  {user.userType !== "VENDOR" ? (
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange("roles")}
+                      className="group min-w-0 text-left rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-all hover:border-secondary/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-muted-foreground truncate">Assigned Roles</span>
+                        <span className="size-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                          <Shield className="size-4" />
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex items-baseline gap-2 min-w-0">
+                        <span className="text-2xl font-bold font-display tabular-nums text-foreground">
+                          {isRolesLoading || isRolesError ? "—" : activeRolesCount}
+                        </span>
+                        {!isRolesLoading && !isRolesError && activeRolesCount === 0 && (
+                          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 truncate">
+                            None assigned
+                          </span>
+                        )}
+                        {isRolesError && (
+                          <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400 truncate">
+                            Unavailable
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  ) : (
+                    <div className="min-w-0 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-muted-foreground truncate">Account Type</span>
+                        <span className="size-8 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                          <Store className="size-4" />
+                        </span>
+                      </div>
+                      <div className="mt-2.5 text-lg font-semibold font-display text-foreground truncate">
+                        Vendor User
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("permissions")}
+                    className="group min-w-0 text-left rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-all hover:border-sky-500/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted-foreground truncate">Permissions</span>
+                      <span className="size-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                        <KeyRound className="size-4" />
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex items-baseline gap-2 min-w-0">
+                      <span className="text-2xl font-bold font-display tabular-nums text-foreground">
+                        {isPermsLoading || isPermsError ? "—" : permissionsCount}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground truncate">
+                        {isPermsError ? "Unavailable" : "effective"}
+                      </span>
+                    </div>
+                  </button>
+
+                  {user.userType !== "VENDOR" ? (
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange("access")}
+                      className="group min-w-0 text-left rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-all hover:border-emerald-500/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-muted-foreground truncate">Data Scope</span>
+                        <span className="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <Eye className="size-4" />
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex items-baseline gap-2 min-w-0">
+                        <span className="text-2xl font-bold font-display tabular-nums text-foreground">
+                          {isScopesLoading || isScopesError ? "—" : activeScopesCount}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground truncate">
+                          {isScopesError ? "Unavailable" : activeScopesCount === 1 ? "rule" : "rules"}
+                        </span>
+                      </div>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange("delegations")}
+                      className="group min-w-0 text-left rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-all hover:border-emerald-500/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-muted-foreground truncate">Standing In</span>
+                        <span className="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <Users className="size-4" />
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex items-baseline gap-2 min-w-0">
+                        <span className="text-2xl font-bold font-display tabular-nums text-foreground">
+                          {delegationsCount}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground truncate">active</span>
+                      </div>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("activity")}
+                    className="group min-w-0 text-left rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-all hover:border-border hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted-foreground truncate">Active Sessions</span>
+                      <span
+                        className={
+                          userStatus === "LOCKED"
+                            ? "size-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0"
+                            : userStatus === "ACTIVE"
+                              ? "size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
+                              : "size-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0"
+                        }
+                      >
+                        {userStatus === "LOCKED" ? (
+                          <Lock className="size-4" />
+                        ) : (
+                          <ShieldAlert className="size-4" />
+                        )}
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex items-baseline gap-2 min-w-0">
+                      <span className="text-2xl font-bold font-display tabular-nums text-foreground">
+                        {isSessionsLoading || isSessionsError ? "—" : activeSessionCount}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground truncate">
+                        {isSessionsError
+                          ? "Unavailable"
+                          : userStatus === "LOCKED"
+                            ? "locked"
+                            : activeSessionCount === 1
+                              ? "session"
+                              : "sessions"}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Lockout Banner when applicable */}
+                {userStatus === "LOCKED" && (
+                  <div className="rounded-xl border border-rose-200/80 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="size-9 rounded-lg bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+                        <Lock className="size-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-rose-800 dark:text-rose-200">
+                          Account locked out
+                        </p>
+                        <p className="text-xs text-rose-700/90 dark:text-rose-300/90">
+                          Locked after {user.failedLoginCount || 5} failed sign-in attempts.
+                        </p>
+                      </div>
+                    </div>
+                    {canManageActive && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleUnlock}
+                        disabled={unlockMutation.isPending}
+                        className="border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 cursor-pointer shrink-0"
+                      >
+                        {unlockMutation.isPending ? "Unlocking..." : "Unlock account"}
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {/* Linked Employee (or Vendor) Card */}
+                {user.userType === "VENDOR" && user.profile?.vendorId ? (
+                  <UserPanelCard
+                    title="Linked Vendor"
+                    description="External vendor organization associated with this portal login"
+                    icon={
+                      <span className="size-8 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+                        <Store className="size-4" />
+                      </span>
+                    }
+                    headerAction={
+                      <Link
+                        href={`/app/vendors/${encodeURIComponent(user.profile.vendorId)}?tab=users`}
+                        className="text-secondary hover:underline text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                      >
+                        Open vendor <ChevronRight className="size-3.5" />
+                      </Link>
+                    }
+                  >
+                    <UserPanelRow>
+                      <span className="text-muted-foreground">Vendor Name</span>
+                      <span className="text-foreground font-semibold">
+                        {user.vendorName || "—"}
+                      </span>
+                    </UserPanelRow>
+                    {user.vendorCode && (
+                      <UserPanelRow>
+                        <span className="text-muted-foreground">Vendor Code</span>
+                        <span className="font-mono text-xs bg-muted/70 border border-border/60 px-2 py-0.5 rounded-md text-foreground">
+                          {user.vendorCode}
+                        </span>
+                      </UserPanelRow>
+                    )}
+                  </UserPanelCard>
+                ) : (
+                  <UserPanelCard
+                    title="Linked Employee"
+                    description="Directory record backing this account's identity and photo"
+                    icon={
+                      <span className="size-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center">
+                        <IdCard className="size-4" />
+                      </span>
+                    }
+                    headerAction={
+                      (user.linkedEmployeeId || user.employeeId) ? (
+                        <Link
+                          href={`/app/employees/${encodeURIComponent(user.linkedEmployeeId || user.employeeId || "")}`}
+                          className="text-secondary hover:underline text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                          data-testid="view-linked-employee-link"
+                        >
+                          View employee profile <ChevronRight className="size-3.5" />
+                        </Link>
+                      ) : null
+                    }
+                  >
+                    {(user.linkedEmployeeId || user.employeeId) ? (
+                      <>
+                        <UserPanelRow>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Avatar className="size-10 border border-border/60 shrink-0">
+                              <AvatarImage
+                                src={`/api/workforce/employees/${encodeURIComponent(user.linkedEmployeeId || user.employeeId || "")}/photo?size=128${
+                                  user.linkedEmployeePhotoVersion
+                                    ? `&v=${encodeURIComponent(user.linkedEmployeePhotoVersion)}`
+                                    : ""
+                                }`}
+                                alt={user.linkedEmployeeName || displayName}
+                                className="object-cover"
+                              />
+                              <AvatarFallback className="text-xs font-semibold bg-secondary/10 text-secondary">
+                                {(user.linkedEmployeeName || displayName).slice(0, 2).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-foreground truncate" data-testid="detail-linked-employee-name">
+                                {user.linkedEmployeeName || displayName}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span
+                                  className="inline-flex items-center rounded-md bg-muted/70 border border-border/60 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground/85"
+                                  data-testid="detail-linked-employee-code"
+                                >
+                                  {user.linkedEmployeeCode || user.employeeId || "—"}
+                                </span>
+                                <span className="text-xs text-muted-foreground">Employee record</span>
+                              </div>
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 px-2.5 py-0.5 text-xs font-medium shrink-0">
+                            <BadgeCheck className="size-3.5" />
+                            Linked
+                          </span>
+                        </UserPanelRow>
+                        {user.identityExceptionReason && (
+                          <UserPanelRow className="bg-rose-50/40 dark:bg-rose-950/20">
+                            <span className="text-rose-700 dark:text-rose-400 font-medium">Identity Exception</span>
+                            <span className="text-rose-700 dark:text-rose-300 font-medium text-right">
+                              {user.identityExceptionReason}
+                            </span>
+                          </UserPanelRow>
+                        )}
+                      </>
+                    ) : (
+                      <UserPanelRow className="bg-amber-50/40 dark:bg-amber-950/20">
+                        <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-medium">
+                          <AlertTriangle className="size-4 shrink-0" />
+                          No employee is linked to this account.
+                        </div>
+                      </UserPanelRow>
+                    )}
+                  </UserPanelCard>
+                )}
+
+                {/* Two-column balanced grid for Account & Profile Details */}
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                  <UserPanelCard
+                    title="Account & Sign-in"
+                    icon={
+                      <span className="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <UserCheck className="size-4" />
+                      </span>
+                    }
+                  >
+                    <UserPanelRow>
+                      <span className="text-muted-foreground">Status</span>
+                      <div className="flex items-center gap-2">
+                        {userStatus === "ACTIVE" && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 px-2.5 py-0.5 text-xs font-medium">
+                            <span className="size-1.5 rounded-full bg-emerald-500" />
+                            Active
+                          </span>
+                        )}
+                        {userStatus === "LOCKED" && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 px-2.5 py-0.5 text-xs font-medium">
+                            <span className="size-1.5 rounded-full bg-rose-500" />
+                            Locked out
+                          </span>
+                        )}
+                        {userStatus === "INVITED" && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 px-2.5 py-0.5 text-xs font-medium">
+                            <span className="size-1.5 rounded-full bg-sky-500" />
+                            Hasn&apos;t signed in yet
+                          </span>
+                        )}
+                        {userStatus === "INACTIVE" && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-muted text-muted-foreground px-2.5 py-0.5 text-xs font-medium">
+                            <span className="size-1.5 rounded-full bg-muted-foreground" />
+                            Access turned off
+                          </span>
+                        )}
+                      </div>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground flex items-center gap-1.5">
+                        <Clock className="size-3.5" />
+                        Last signed in
+                      </span>
+                      <span className="text-foreground font-medium">Never</span>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground flex items-center gap-1.5">
+                        <Calendar className="size-3.5" />
+                        Account created
+                      </span>
+                      <span className="text-foreground font-medium tabular-nums">
+                        {formatSafeDate(user.createdAt)}
+                      </span>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground flex items-center gap-1.5">
+                        <ShieldAlert className="size-3.5" />
+                        Failed attempts
+                      </span>
+                      <span
+                        className={
+                          user.failedLoginCount > 0
+                            ? "font-semibold tabular-nums text-rose-600 dark:text-rose-400"
+                            : "font-medium tabular-nums text-foreground"
+                        }
+                      >
+                        {user.failedLoginCount || 0}
+                      </span>
+                    </UserPanelRow>
+                  </UserPanelCard>
+
+                  <UserPanelCard
+                    title="Profile Details"
+                    icon={
+                      <span className="size-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                        <Mail className="size-4" />
+                      </span>
+                    }
+                  >
+                    <UserPanelRow>
+                      <span className="text-muted-foreground shrink-0">Full Name</span>
+                      <span className="text-foreground font-medium text-right break-words min-w-0 max-w-[260px]" dir="auto">
+                        {displayName}
+                      </span>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground shrink-0">Username</span>
+                      <span className="text-foreground font-mono text-xs bg-muted/60 px-2 py-0.5 rounded-md break-all min-w-0">
+                        @{user.username}
+                      </span>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground shrink-0">Email</span>
+                      <span className="text-foreground font-medium text-right break-all min-w-0 max-w-[260px]" title={user.email}>
+                        {user.email}
+                      </span>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
+                        <Building2 className="size-3.5" />
+                        Department
+                      </span>
+                      <span className="text-foreground font-medium text-right break-words min-w-0 max-w-[260px]" dir="auto">
+                        {user.profile?.departmentName || "—"}
+                      </span>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground shrink-0">Job Title</span>
+                      <span className="text-foreground font-medium text-right break-words min-w-0 max-w-[260px]" dir="auto">
+                        {user.profile?.jobTitle || "—"}
+                      </span>
+                    </UserPanelRow>
+                    <UserPanelRow>
+                      <span className="text-muted-foreground">User Type</span>
+                      <span className="text-foreground font-medium">
+                        {user.userType === "VENDOR" ? (
+                          <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                            Vendor
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-secondary/10 text-secondary border-secondary/20">
+                            Staff
+                          </Badge>
+                        )}
+                      </span>
+                    </UserPanelRow>
+                  </UserPanelCard>
+                </div>
 
                 {/* Recent Activity */}
                 <UserPanelCard
-                  title="Recent activity"
+                  title="Recent Activity"
+                  description="Latest account milestones and security events"
+                  icon={
+                    <span className="size-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center">
+                      <Clock className="size-4" />
+                    </span>
+                  }
                   headerAction={
                     <button
                       type="button"
-                      className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1"
+                      className="text-secondary hover:underline text-xs font-semibold flex items-center gap-1 cursor-pointer"
                       onClick={() => handleTabChange("activity")}
                     >
-                      See all <ChevronRight className="size-3" />
+                      See all <ChevronRight className="size-3.5" />
                     </button>
                   }
                 >
                   <UserPanelRow>
-                    <div className="flex items-center gap-3">
-                      <span className="w-[120px] text-muted-foreground font-medium shrink-0">
-                        {user.createdAt ? format(new Date(user.createdAt), "d MMM yyyy") : "—"}
+                    <div className="flex items-start sm:items-center gap-3 min-w-0">
+                      <span className="mt-1.5 sm:mt-0 size-2 rounded-full bg-emerald-500 shrink-0" />
+                      <span className="w-[104px] text-xs text-muted-foreground font-medium tabular-nums shrink-0">
+                        {formatSafeDate(user.createdAt)}
                       </span>
-                      <span className="text-foreground">Account created</span>
+                      <span className="text-foreground font-medium">Account created</span>
                     </div>
                   </UserPanelRow>
-                  {user.updatedAt && user.updatedAt !== user.createdAt && (
+                  {user.updatedAt && user.updatedAt !== user.createdAt && formatSafeDate(user.updatedAt) !== "—" && (
                     <UserPanelRow>
-                      <div className="flex items-center gap-3">
-                        <span className="w-[120px] text-muted-foreground font-medium shrink-0">
-                          {format(new Date(user.updatedAt), "d MMM yyyy")}
+                      <div className="flex items-start sm:items-center gap-3 min-w-0">
+                        <span className="mt-1.5 sm:mt-0 size-2 rounded-full bg-sky-500 shrink-0" />
+                        <span className="w-[104px] text-xs text-muted-foreground font-medium tabular-nums shrink-0">
+                          {formatSafeDate(user.updatedAt)}
                         </span>
-                        <span className="text-foreground">Profile or security settings updated</span>
+                        <span className="text-foreground font-medium">Profile or security settings updated</span>
                       </div>
                     </UserPanelRow>
                   )}
                   {!!user.failedLoginCount && user.failedLoginCount > 0 && (
-                    <UserPanelRow>
-                      <div className="flex items-center gap-3 text-rose-600">
-                        <span className="w-[120px] text-rose-600/70 font-medium shrink-0">
+                    <UserPanelRow className="bg-rose-50/40 dark:bg-rose-950/20">
+                      <div className="flex items-start sm:items-center gap-3 text-rose-700 dark:text-rose-400 min-w-0">
+                        <span className="mt-1.5 sm:mt-0 size-2 rounded-full bg-rose-500 shrink-0" />
+                        <span className="w-[104px] text-xs text-rose-600/80 dark:text-rose-400/80 font-medium shrink-0">
                           Recent
                         </span>
-                        <span className="font-medium">Failed sign-in attempt</span>
+                        <span className="font-medium">
+                          {user.failedLoginCount} failed sign-in {user.failedLoginCount === 1 ? "attempt" : "attempts"}
+                        </span>
                       </div>
                     </UserPanelRow>
                   )}
-                </UserPanelCard>
-
-                {/* Linked Employee Card */}
-                <UserPanelCard
-                  title="Linked Employee"
-                  headerAction={
-                    (user.linkedEmployeeId || user.employeeId) ? (
-                      <Link
-                        href={`/app/employees/${encodeURIComponent(user.linkedEmployeeId || user.employeeId || "")}`}
-                        className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1 cursor-pointer"
-                        data-testid="view-linked-employee-link"
-                      >
-                        View employee profile <ChevronRight className="size-3" />
-                      </Link>
-                    ) : null
-                  }
-                >
-                  {(user.linkedEmployeeId || user.employeeId) ? (
-                    <>
-                      <UserPanelRow>
-                        <span className="text-muted-foreground w-1/3">Employee Code</span>
-                        <span className="w-2/3 text-foreground font-medium font-mono" data-testid="detail-linked-employee-code">
-                          {user.linkedEmployeeCode || user.employeeId || "—"}
-                        </span>
-                      </UserPanelRow>
-                      <UserPanelRow>
-                        <span className="text-muted-foreground w-1/3">Employee Name</span>
-                        <span className="w-2/3 text-foreground font-medium" data-testid="detail-linked-employee-name">
-                          {user.linkedEmployeeName || displayName}
-                        </span>
-                      </UserPanelRow>
-                      {user.identityExceptionReason && (
-                        <UserPanelRow>
-                          <span className="text-muted-foreground w-1/3">Identity Exception</span>
-                          <span className="w-2/3 text-rose-700 font-medium">
-                            {user.identityExceptionReason}
-                          </span>
-                        </UserPanelRow>
-                      )}
-                    </>
-                  ) : (
-                    <UserPanelRow>
-                      <span className="text-muted-foreground w-1/3">Status</span>
-                      <span className="w-2/3 text-amber-700 font-medium">
-                        No employee is linked to this account.
-                      </span>
-                    </UserPanelRow>
-                  )}
-                </UserPanelCard>
-
-                {/* Account */}
-                <UserPanelCard title="Account">
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Status</span>
-                    <div className="w-2/3 flex items-center gap-2">
-                      {computeUserStatus(user) === "ACTIVE" && <span className="flex items-center gap-2 font-medium"><span className="size-2 rounded-full bg-emerald-500" />Active</span>}
-                      {computeUserStatus(user) === "LOCKED" && <span className="flex items-center gap-2 font-medium text-rose-600"><span className="size-2 rounded-full bg-rose-500" />Locked out</span>}
-                      {computeUserStatus(user) === "INVITED" && <span className="flex items-center gap-2 font-medium text-sky-600"><span className="size-2 rounded-full bg-sky-500" />Hasn&apos;t signed in yet</span>}
-                      {computeUserStatus(user) === "INACTIVE" && <span className="flex items-center gap-2 font-medium text-muted-foreground"><span className="size-2 rounded-full bg-muted-foreground" />Access turned off</span>}
-                    </div>
-                  </UserPanelRow>
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Last signed in</span>
-                    <span className="w-2/3 text-foreground font-medium">
-                      Never
-                    </span>
-                  </UserPanelRow>
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Invitation</span>
-                    <span className="w-2/3 text-foreground font-medium">
-                      {user.createdAt ? `Sent ${format(new Date(user.createdAt), "d MMM yyyy")}` : "—"}
-                    </span>
-                  </UserPanelRow>
-                  {computeUserStatus(user) === "LOCKED" && (
-                    <UserPanelRow className="bg-rose-50/50 dark:bg-rose-950/20 border-t-0 shadow-[inset_0_1px_0_theme(colors.rose.200)] dark:shadow-[inset_0_1px_0_theme(colors.rose.900/60)]">
-                      <span className="text-rose-700 dark:text-rose-400 w-1/3 font-medium">Lockout state</span>
-                      <span className="w-2/3 font-medium flex items-center gap-2 text-rose-700 dark:text-rose-400">
-                        <Lock className="size-3.5" />
-                        Locked after {user.failedLoginCount || 5} failed sign-in attempts
-                        {canManageActive && (
-                          <button
-                            type="button"
-                            onClick={handleUnlock}
-                            disabled={unlockMutation.isPending}
-                            className="ml-auto underline hover:no-underline text-rose-600 dark:text-rose-400 cursor-pointer disabled:opacity-50"
-                          >
-                            {unlockMutation.isPending ? "Unlocking..." : "Unlock account"}
-                          </button>
-                        )}
-                      </span>
-                    </UserPanelRow>
-                  )}
-                </UserPanelCard>
-
-                {/* Details (Read-only) */}
-                <UserPanelCard
-                  title="Details"
-                >
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Full Name</span>
-                    <span className="w-2/3 text-foreground font-medium">{displayName}</span>
-                  </UserPanelRow>
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Username</span>
-                    <span className="w-2/3 text-foreground font-medium">@{user.username}</span>
-                  </UserPanelRow>
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Email</span>
-                    <span className="w-2/3 text-foreground font-medium">{user.email}</span>
-                  </UserPanelRow>
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Job Title</span>
-                    <span className="w-2/3 text-foreground font-medium">{user.profile?.jobTitle || "—"}</span>
-                  </UserPanelRow>
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">Department</span>
-                    <span className="w-2/3 text-foreground font-medium">{user.profile?.departmentName || "—"}</span>
-                  </UserPanelRow>
-                  <UserPanelRow>
-                    <span className="text-muted-foreground w-1/3">User Type</span>
-                    <span className="w-2/3 text-foreground font-medium flex items-center gap-2">
-                      {user.userType === "VENDOR" ? (
-                        <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">Vendor</Badge>
-                      ) : (
-                        "Staff"
-                      )}
-                    </span>
-                  </UserPanelRow>
                 </UserPanelCard>
               </div>
             )}

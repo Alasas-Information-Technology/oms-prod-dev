@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/alert";
 
 import { Button } from "@/components/ui/button";
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { toast } from "@/components/ui/sonner";
 
 import { useWorkManagement } from "@/hooks/use-work-management";
@@ -97,14 +96,14 @@ export function WorkManagementWorkspace({
 
   const goAdd = () =>
     router.push(
-      `/app/work-management/add?date=${encodeURIComponent(
+      `/app/me/work-reports?date=${encodeURIComponent(
         selectedDate,
       )}`,
     );
 
   const goEdit = (entry: WorkEntry) =>
     router.push(
-      `/app/work-management/add?date=${encodeURIComponent(
+      `/app/me/work-reports?date=${encodeURIComponent(
         entry.date,
       )}&editId=${encodeURIComponent(entry.id)}`,
     );
@@ -132,14 +131,6 @@ export function WorkManagementWorkspace({
 
   return (
     <div className="min-h-full w-full min-w-0 bg-background pb-10">
-      <PageBarBreadcrumbs
-        crumbs={[
-          {
-            label: "Work Management",
-            isCurrent: true,
-          },
-        ]}
-      />
 
       <div className="mx-auto w-full max-w-[1200px] space-y-5 px-4 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -149,10 +140,6 @@ export function WorkManagementWorkspace({
             </div>
 
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#252d55]">
-                Work Management
-              </h1>
-
               <p className="mt-1 text-sm text-slate-500">
                 Record your completed work once per day.
               </p>
@@ -259,7 +246,7 @@ export function WorkManagementWorkspace({
 
                 <AlertDescription className="whitespace-pre-wrap break-words text-sm leading-6 text-blue-900">
                   <span className="font-semibold">
-                    Manager's Remarks:
+                    Manager&apos;s Remarks:
                   </span>{" "}
                   {selectedEntry.reviewNote}
 

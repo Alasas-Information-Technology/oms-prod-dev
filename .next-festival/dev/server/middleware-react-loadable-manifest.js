@@ -1,0 +1,1 @@
+self.__REACT_LOADABLE_MANIFEST="{\"components/festival/FestivalProvider.tsx -> ./themes/christmas\":{\"id\":\"components/festival/FestivalProvider.tsx -> ./themes/christmas\",\"files\":[\"static/chunks/_app-pages-browser_components_festival_themes_christmas_tsx.js\"]}}"

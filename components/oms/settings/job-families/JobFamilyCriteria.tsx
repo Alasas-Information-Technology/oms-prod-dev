@@ -43,7 +43,7 @@ function Tokens({ label, values, onChange, error, id }: {
   );
 }
 
-export function JobFamilyCriteria({ familyId }: { familyId: string }) {
+export function JobFamilyCriteria({ familyId, certificationsOnly = false }: { familyId: string; certificationsOnly?: boolean }) {
   const { user } = useAuth();
   const canEdit = user?.isSuperAdmin || user?.permissions?.some(p => p === "*" || p === "SELECTION_DESIGN_MANAGE");
   const confirm = useConfirm();
@@ -134,8 +134,9 @@ export function JobFamilyCriteria({ familyId }: { familyId: string }) {
         </div>}
       {!family ? error ? <Button type="button" variant="outline" className="min-h-11" onClick={() => { setError(""); setHistoryError(false); setRetry(retry + 1); }}>Try again</Button> : <p role="status">Loading scoring criteria…</p> : <>
         <p role="status" className="font-medium">{stateText}</p>
-        <p className="text-sm text-muted-foreground">Change weights on the Weights tab</p>
+        {!certificationsOnly && <p className="text-sm text-muted-foreground">Change weights on the Weights tab</p>}
         <fieldset disabled={!canEdit || pending} className="min-w-0 space-y-5">
+          {!certificationsOnly && <>
           <div className="space-y-2">
             <label htmlFor={fieldId("targetYears")}>Target years</label>
             <Input id={fieldId("targetYears")} required type="number" min={0} max={40} step={1} value={years} onChange={event => setYears(event.target.value)} className="min-h-11" aria-invalid={errors.some(error => error.field === "targetYears")} />
@@ -147,7 +148,8 @@ export function JobFamilyCriteria({ familyId }: { familyId: string }) {
               confirm({ title: "Replace the criteria on screen with a draft?", description: "Nothing is saved until you press Save.", confirmLabel: "Replace criteria" }, draft)(event.currentTarget);
             }}>Draft from the job description</Button>}
           {notes.length > 0 && <aside aria-label="Draft notes" className="space-y-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">{notes.map((note, index) => <p key={index}>{note}</p>)}</aside>}
-          {pillars.map(pillar => {
+          </>}
+          {pillars.filter(pillar => !certificationsOnly || pillar === "CERT").map(pillar => {
             const weight = family.weights?.[pillar];
             return <section key={pillar} className="min-w-0 space-y-3 border-t border-border pt-4">
               <h3 className="flex flex-wrap items-center gap-2 font-semibold">{criteriaPillarNames[pillar]} {weight != null && <Badge variant="outline">{weight}%</Badge>}</h3>

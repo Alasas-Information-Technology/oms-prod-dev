@@ -1,0 +1,845 @@
+.dashboard {
+  --hr-navy: #282c52;
+  --hr-text: #242b40;
+  --hr-muted: #596579;
+  --hr-border: #dfe3e9;
+  --hr-green: #267353;
+  --hr-amber: #956017;
+  --hr-red: #b34242;
+
+  color-scheme: light;
+  color: var(--hr-text);
+}
+
+.dashboard .whiteCard {
+  min-width: 0;
+  border: 1px solid var(--hr-border);
+  background-color: #ffffff;
+  color: var(--hr-text);
+  box-shadow: none;
+}
+
+.dashboard .whiteCard:hover {
+  box-shadow: none;
+}
+
+.heading {
+  color: var(--hr-navy);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.muted {
+  color: var(--hr-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.number {
+  color: var(--hr-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.green {
+  color: var(--hr-green);
+}
+
+.amber {
+  color: var(--hr-amber);
+}
+
+.red {
+  color: var(--hr-red);
+}
+
+/* ===================================================
+   DASHBOARD GRID
+=================================================== */
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.primaryGrid,
+.secondaryGrid,
+.workforceGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .primaryGrid {
+    grid-template-columns:
+      minmax(0, 1.5fr)
+      minmax(0, 1fr);
+  }
+
+  .secondaryGrid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .workforceGrid {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .kpiGrid {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px)
+  and (max-width: 1023px) {
+  .workforceGrid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .workforceGrid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ===================================================
+   HR ATTENTION REQUIRED & EMPLOYEE LIFECYCLE
+   UPDATED CARD CONTENT
+=================================================== */
+
+/* Keep both cards aligned with neighboring cards. */
+
+.primaryGrid > .whiteCard:last-child,
+.workforceGrid > .whiteCard:last-child {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  gap: 10px;
+}
+
+/* Distribute the rows across the entire card height
+   instead of vertically centering a small group. */
+
+.primaryGrid > .whiteCard:last-child > div:last-child,
+.workforceGrid > .whiteCard:last-child > div:last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  min-height: 0;
+}
+
+/* HR Attention Required rows. */
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div {
+  flex: 1 1 0;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+/* Employee Lifecycle rows. */
+
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div {
+  flex: 1 1 0;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+/* Larger icon containers. */
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > div:first-child,
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > div:first-child {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  background-color: #f1f3f7;
+}
+
+/* Larger icons. */
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > div:first-child
+  > svg,
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > div:first-child
+  > svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+
+/* Main row labels. */
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > div:nth-child(2)
+  > p:first-child,
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > div:nth-child(2)
+  > p:first-child {
+  color: var(--hr-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* HR Attention Required description text. */
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > div:nth-child(2)
+  > p:nth-child(2) {
+  color: var(--hr-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+
+/* Larger numerical values.
+   Preserve the existing individual status colors. */
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > p:last-child,
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div
+  > p:last-child {
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  min-width: 30px;
+  text-align: right;
+}
+
+/* Individual row entrance animations. */
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div,
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div {
+  animation: hr-enter 350ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(1),
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(1) {
+  animation-delay: 100ms;
+}
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(2),
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(3),
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(3) {
+  animation-delay: 200ms;
+}
+
+.primaryGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(4),
+.workforceGrid
+  > .whiteCard:last-child
+  > div:last-child
+  > div:nth-child(4) {
+  animation-delay: 250ms;
+}
+
+@media (max-width: 480px) {
+  .primaryGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div,
+  .workforceGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div {
+    flex: 1 1 auto;
+    min-height: 52px;
+    gap: 10px;
+    padding: 8px 0;
+  }
+
+  .primaryGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div
+    > div:first-child,
+  .workforceGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div
+    > div:first-child {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .primaryGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div
+    > p:last-child,
+  .workforceGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div
+    > p:last-child {
+    font-size: 22px;
+  }
+}
+
+/* ===================================================
+   WORKFORCE AND EMIRATISATION CARDS
+=================================================== */
+
+.dashboard .analyticsCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-width: 0;
+  padding: 14px;
+}
+
+.chartStage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.chartStage svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.analyticsMetrics {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.analyticsMetric {
+  min-width: 0;
+}
+
+.analyticsMetric + .analyticsMetric {
+  border-left: 1px solid #e9ecf1;
+  padding-left: 14px;
+}
+
+.metricLabel {
+  color: var(--hr-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.metricValue {
+  color: var(--hr-navy);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.metricPercentage {
+  color: var(--hr-muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.metricTrack {
+  height: 5px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: #e9ecf1;
+}
+
+.metricFill {
+  height: 100%;
+  border-radius: 9999px;
+  transform-origin: left center;
+
+  animation: hr-grow 700ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.analyticsFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #e9ecf1;
+}
+
+/* ===================================================
+   HR DECISION SUMMARY
+=================================================== */
+
+.dashboard .decisionCard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 12px;
+}
+
+.decisionHeadline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.decisionTotal {
+  color: var(--hr-navy);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.decisionRate {
+  color: var(--hr-green);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.decisionTrack {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 11px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: #e9ecf1;
+}
+
+.decisionSegment {
+  min-width: 0;
+  height: 100%;
+  border-radius: 4px;
+  transform-origin: left center;
+
+  animation: hr-grow 750ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.decisionStats {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: auto;
+}
+
+.decisionStat {
+  min-width: 0;
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid;
+
+  animation: hr-enter 350ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.decisionStatValue {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .analyticsMetrics {
+    gap: 10px;
+  }
+
+  .analyticsMetric + .analyticsMetric {
+    padding-left: 10px;
+  }
+
+  .decisionTotal {
+    font-size: 30px;
+  }
+
+  .decisionRate {
+    font-size: 25px;
+  }
+
+  .decisionStats {
+    gap: 6px;
+  }
+
+  .decisionStat {
+    padding-left: 7px;
+  }
+
+  .decisionStatValue {
+    font-size: 22px;
+  }
+}
+
+/* ===================================================
+   DASHBOARD ANIMATIONS
+=================================================== */
+
+.enter {
+  animation: hr-enter 350ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.delayOne {
+  animation-delay: 60ms;
+}
+
+.delayTwo {
+  animation-delay: 120ms;
+}
+
+.delayThree {
+  animation-delay: 180ms;
+}
+
+.delayFour {
+  animation-delay: 240ms;
+}
+
+.delayFive {
+  animation-delay: 300ms;
+}
+
+.kpi {
+  animation: hr-enter 350ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.kpi:nth-child(1) {
+  animation-delay: 80ms;
+}
+
+.kpi:nth-child(2) {
+  animation-delay: 125ms;
+}
+
+.kpi:nth-child(3) {
+  animation-delay: 170ms;
+}
+
+.kpi:nth-child(4) {
+  animation-delay: 215ms;
+}
+
+.trackFill {
+  transform-origin: left center;
+
+  animation: hr-grow 600ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.arc {
+  animation: hr-draw-arc 850ms
+    cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.chartNumber {
+  animation: hr-number-in 400ms
+    ease-out 180ms both;
+}
+
+/* ===================================================
+   MANPOWER ROUTE CARDS
+=================================================== */
+
+.routeCard {
+  border: 1px solid var(--hr-border);
+  background-color: #ffffff;
+  color: var(--hr-text);
+
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.routeCard:hover {
+  border-color: #9ba9c1;
+  background-color: #f7f8fb;
+}
+
+.routeCard:active {
+  transform: scale(0.985);
+}
+
+.routeCard[data-active="true"] {
+  border-color: #7882a5;
+  background-color: #f4f6fa;
+}
+
+/* ===================================================
+   ACTIVITY CENTRE
+=================================================== */
+
+.tabContent {
+  animation: hr-tab-in 200ms ease-out both;
+}
+
+.tabButton {
+  border-bottom: 2px solid transparent;
+  color: var(--hr-muted);
+
+  transition:
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.tabButton:hover {
+  color: var(--hr-navy);
+}
+
+.tabButton[data-active="true"] {
+  border-bottom-color: var(--hr-navy);
+  color: var(--hr-navy);
+  font-weight: 600;
+}
+
+.compactTable {
+  width: 100%;
+  color: var(--hr-text);
+  font-size: 12px;
+}
+
+.compactTable th {
+  height: 32px;
+  padding: 7px 10px;
+  background-color: #f5f7f9;
+  color: #4d596e;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compactTable td {
+  padding: 8px 10px;
+  color: var(--hr-text);
+  vertical-align: middle;
+}
+
+.compactTable tr {
+  border-color: #e9ecf1;
+}
+
+.compactTable tbody tr:hover {
+  background-color: #f8f9fb;
+}
+
+.reviewPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+
+  transition:
+    grid-template-rows 250ms ease,
+    opacity 200ms ease;
+}
+
+.reviewPanel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.reviewInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reviewChevron {
+  transition: transform 200ms ease;
+}
+
+.reviewChevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+/* ===================================================
+   KEYFRAMES
+=================================================== */
+
+@keyframes hr-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hr-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hr-draw-arc {
+  from {
+    stroke-dasharray: 0 100;
+  }
+
+  to {
+    stroke-dasharray: var(--hr-arc) 100;
+  }
+}
+
+@keyframes hr-number-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hr-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===================================================
+   REDUCED MOTION
+=================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .kpi,
+  .trackFill,
+  .metricFill,
+  .decisionSegment,
+  .decisionStat,
+  .arc,
+  .chartNumber,
+  .tabContent,
+  .primaryGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div,
+  .workforceGrid
+    > .whiteCard:last-child
+    > div:last-child
+    > div {
+    animation: none;
+  }
+
+  .routeCard,
+  .tabButton,
+  .reviewPanel,
+  .reviewChevron {
+    transition: none;
+  }
+}

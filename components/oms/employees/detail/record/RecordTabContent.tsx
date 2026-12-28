@@ -112,6 +112,13 @@ export function RecordTabContent({
     setIsHistoryOpen(false);
   }, [tabKey]);
 
+  function sectionStatus(id: string) {
+    const section = profile.sections?.find((item) => item.id === id);
+    if (section?.restricted) return 'locked';
+    if (section?.missing?.length || missingForTab.some(item => item.sectionKey === id)) return 'needs_attention';
+    return section?.complete ? 'complete' : undefined;
+  }
+
   // Sensitive permissions
   const canViewSensitive =
     can('EMPLOYEE_SENSITIVE_VIEW') || can('EMPLOYEE_DISCIPLINARY_VIEW');
@@ -156,9 +163,9 @@ export function RecordTabContent({
     title;
 
   return (
-    <div className="space-y-6" data-testid={`record-tab-${tabKey}`}>
+    <div className="space-y-3" data-testid={`record-tab-${tabKey}`}>
       {/* 1. Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-2">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground">
             {title}
@@ -213,14 +220,14 @@ export function RecordTabContent({
       {/* 3. Main Area: Cards + Side History Panel */}
       <div className="flex flex-col gap-6 min-[1280px]:flex-row min-[1280px]:items-start">
         {/* Left Column: The Section Cards */}
-        <div className="flex-1 min-w-0 space-y-6">
+        <div className="flex-1 min-w-0 space-y-3">
           {tabKey === 'personal' && (
             <>
               {/* Personal Information */}
               <SectionCard
                 id="personal-info"
                 title="Personal Information"
-                status="complete"
+                status={sectionStatus('personal')}
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">
@@ -343,7 +350,6 @@ export function RecordTabContent({
               <SectionCard
                 id="present-address"
                 title="Present Address"
-                status="complete"
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">
@@ -410,7 +416,6 @@ export function RecordTabContent({
               <SectionCard
                 id="permanent-address"
                 title="Permanent Address"
-                status="complete"
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">
@@ -469,7 +474,7 @@ export function RecordTabContent({
               <SectionCard
                 id="contact-info"
                 title="Contact Information"
-                status="complete"
+                status={sectionStatus('contact')}
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">
@@ -525,7 +530,6 @@ export function RecordTabContent({
               <SectionCard
                 id="emergency-contacts"
                 title="Emergency Contacts"
-                status="complete"
                 inForceSince={inForceSince}
               >
                 <CollectionTable
@@ -551,7 +555,7 @@ export function RecordTabContent({
               <SectionCard
                 id="languages"
                 title="Languages Known"
-                status="complete"
+                status={sectionStatus('languages')}
                 inForceSince={inForceSince}
               >
                 <CollectionTable
@@ -580,7 +584,7 @@ export function RecordTabContent({
               <SectionCard
                 id="qualifications"
                 title="Qualifications"
-                status="complete"
+                status={sectionStatus('qualification')}
                 inForceSince={inForceSince}
               >
                 <CollectionTable
@@ -606,7 +610,7 @@ export function RecordTabContent({
               <SectionCard
                 id="experience"
                 title="Work Experience"
-                status="complete"
+                status={sectionStatus('experience')}
                 inForceSince={inForceSince}
               >
                 <CollectionTable
@@ -630,7 +634,7 @@ export function RecordTabContent({
               <SectionCard
                 id="skills"
                 title="Skills"
-                status="complete"
+                status={sectionStatus('skills')}
                 inForceSince={inForceSince}
               >
                 <CollectionTable
@@ -716,7 +720,7 @@ export function RecordTabContent({
               <SectionCard
                 id="family"
                 title="Family Members & Dependants"
-                status="complete"
+                status={sectionStatus('family')}
                 inForceSince={inForceSince}
               >
                 <CollectionTable
@@ -816,7 +820,7 @@ export function RecordTabContent({
               <SectionCard
                 id="benefits"
                 title="Benefits & Allowances"
-                status="complete"
+                status={sectionStatus('benefits')}
                 inForceSince={inForceSince}
               >
                 <CollectionTable
@@ -842,7 +846,7 @@ export function RecordTabContent({
               <SectionCard
                 id="housing"
                 title="Housing / Tenancy"
-                status="complete"
+                status={sectionStatus('tenancy')}
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">
@@ -909,7 +913,7 @@ export function RecordTabContent({
               <SectionCard
                 id="org-designation"
                 title="Organization & Designation"
-                status="complete"
+                status={sectionStatus('assign')}
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">
@@ -1000,7 +1004,6 @@ export function RecordTabContent({
               <SectionCard
                 id="work-setup"
                 title="Work Setup & Arrangement"
-                status="complete"
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">

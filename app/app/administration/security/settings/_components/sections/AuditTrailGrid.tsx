@@ -40,7 +40,10 @@ export function AuditTrailGrid() {
   const entries = audit.data?.items ?? [];
 
   useEffect(() => {
-    if (audit.data && page > audit.data.pageInfo.totalPages) setPage(audit.data.pageInfo.totalPages);
+    if (!audit.data || page <= audit.data.pageInfo.totalPages) return;
+    const nextPage = audit.data.pageInfo.totalPages;
+    const timer = window.setTimeout(() => setPage(nextPage), 0);
+    return () => window.clearTimeout(timer);
   }, [audit.data, page]);
 
   function exportPage() {

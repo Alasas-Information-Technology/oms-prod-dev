@@ -45,6 +45,8 @@ export interface ChoiceCardProps {
   onClick?: () => void;
   badge?: React.ReactNode;
   layout?: "trailing-indicator" | "stacked";
+  appearance?: "requisition";
+  startText?: string;
   buttonProps?: Omit<React.ComponentPropsWithRef<"button">, "children" | "onClick" | "disabled"> & {
     "data-testid"?: string;
   };
@@ -60,14 +62,17 @@ export function ChoiceCard({
   onClick,
   badge,
   layout,
+  appearance,
+  startText,
   buttonProps,
 }: ChoiceCardProps) {
+  const requisition = appearance === "requisition";
   const indicator = (
     <div
       aria-hidden="true"
       className={cn(
         "size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors",
-        selected ? "border-primary" : "border-muted-foreground/40"
+        selected ? "border-primary" : requisition ? "border-primary/40" : "border-muted-foreground/40"
       )}
     >
       {selected && <div className="size-2 rounded-full bg-primary" />}
@@ -87,9 +92,11 @@ export function ChoiceCard({
       disabled={disabled}
       className={cn(
         "relative flex flex-col items-start p-4 border rounded-xl text-left transition-all min-h-[44px]",
-        selected
+        requisition && selected && "border-primary bg-primary/20 ring-1 ring-primary/25 shadow-[0_0_15px_color-mix(in_oklab,var(--primary)_60%,transparent)]",
+        requisition && !selected && "border-primary/30 bg-primary/5 hover:bg-muted/30 hover:border-primary/50",
+        !requisition && (selected
           ? "border-primary bg-primary/5 ring-1 ring-primary/25 shadow-xs"
-          : "border-border/80 bg-card hover:bg-muted/30 hover:border-primary/50",
+          : "border-border/80 bg-card hover:bg-muted/30 hover:border-primary/50"),
         disabled && "opacity-60 cursor-not-allowed bg-muted/40",
         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none",
         buttonProps?.className
@@ -108,14 +115,27 @@ export function ChoiceCard({
           </>
         )}
         <div className={cn("flex-1 min-w-0", layout && "[overflow-wrap:anywhere]")}>
-          <div className={cn(
-            "font-semibold text-sm",
-            layout === "stacked" && "font-bold",
-            badge && "flex flex-wrap items-start justify-between gap-2",
-            selected && !layout ? "text-primary" : "text-foreground"
-          )}>
-            {title}
-            {badge}
+          <div className={cn(requisition && "flex items-start justify-between gap-2")}>
+            <div className={cn(
+              "font-semibold text-sm",
+              layout === "stacked" && "font-bold",
+              requisition ? "flex flex-col items-start gap-4.5" : badge && "flex flex-wrap items-start justify-between gap-2",
+              selected && !layout ? "text-primary" : "text-foreground"
+            )}>
+              {requisition && (
+                <span aria-hidden="true" className={cn(
+                  "flex size-7 items-center justify-center rounded-md border border-primary/40 uppercase",
+                  selected ? "bg-primary text-primary-foreground" : "bg-surface text-primary"
+                )}>{title.trim().charAt(0)}</span>
+              )}
+              {title}
+              {badge}
+            </div>
+            {requisition && startText && (
+              <span className={cn("rounded-full px-2 py-0.5 text-xs text-foreground", selected && "bg-surface")}>
+                {startText}
+              </span>
+            )}
           </div>
           {caption && (
             <div className={cn(

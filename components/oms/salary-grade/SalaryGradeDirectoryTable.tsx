@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -155,50 +154,9 @@ export function SalaryGradeDirectoryTable({
   onView,
   onRequestStatusChange,
 }: SalaryGradeDirectoryTableProps) {
-  const [
-    page,
-    setPage,
-  ] =
-    useState(1);
-
-  const pageCount =
-    Math.max(
-      1,
-      Math.ceil(
-        records.length /
-          PAGE_SIZE,
-      ),
-    );
-
-  /* =========================================================
-     RESET PAGE WHEN RECORDS CHANGE
-     ========================================================= */
-
-  useEffect(() => {
-    setPage(
-      1,
-    );
-  }, [
-    records,
-  ]);
-
-  useEffect(() => {
-    if (
-      page >
-      pageCount
-    ) {
-      setPage(
-        pageCount,
-      );
-    }
-  }, [
-    page,
-    pageCount,
-  ]);
-
-  /* =========================================================
-     PAGINATED RECORDS
-     ========================================================= */
+  const [pagination, setPagination] = useState({ records, page: 1 });
+  const pageCount = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
+  const page = pagination.records === records ? Math.min(pagination.page, pageCount) : 1;
 
   const visibleRecords =
     useMemo(
@@ -354,10 +312,6 @@ export function SalaryGradeDirectoryTable({
                       key={
                         record.salaryGradeId
                       }
-                      role="button"
-                      tabIndex={
-                        0
-                      }
                       data-state={
                         selected
                           ? "selected"
@@ -373,33 +327,16 @@ export function SalaryGradeDirectoryTable({
                           record,
                         );
                       }}
-                      onKeyDown={(
-                        event,
-                      ) => {
-                        if (
-                          event.key ===
-                            "Enter" ||
-                          event.key ===
-                            " "
-                        ) {
-                          event.preventDefault();
-
-                          onView(
-                            record,
-                          );
-                        }
-                      }}
                     >
 
                       {/* GRADE */}
 
                       <TableCell className="px-6 py-4">
 
-                        <span className="text-sm font-semibold text-foreground">
-                          {
-                            record.gradeCode
-                          }
-                        </span>
+                        <button type="button" className="min-h-11 text-sm font-semibold text-foreground hover:underline"
+                          onClick={event => { event.stopPropagation(); onView(record); }}>
+                          {record.gradeCode}
+                        </button>
 
                       </TableCell>
 
@@ -581,16 +518,7 @@ export function SalaryGradeDirectoryTable({
                   1
                 }
                 onClick={() => {
-                  setPage(
-                    (
-                      current,
-                    ) =>
-                      Math.max(
-                        1,
-                        current -
-                          1,
-                      ),
-                  );
+                  setPagination({ records, page: page - 1 });
                 }}
               >
                 <ChevronLeft className="mr-1 size-3.5" />
@@ -616,16 +544,7 @@ export function SalaryGradeDirectoryTable({
                   pageCount
                 }
                 onClick={() => {
-                  setPage(
-                    (
-                      current,
-                    ) =>
-                      Math.min(
-                        pageCount,
-                        current +
-                          1,
-                      ),
-                  );
+                  setPagination({ records, page: page + 1 });
                 }}
               >
                 Next

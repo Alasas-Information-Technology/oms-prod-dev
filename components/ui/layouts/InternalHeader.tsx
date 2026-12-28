@@ -1,15 +1,15 @@
 "use client";
 
 import { Icon } from "@iconify/react";
+import { Snowflake } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { FestivalSlot, useFestival } from "@/components/festival/FestivalProvider";
 import { AnimatedThemeToggler } from "../animated-theme-toggler";
 import { GlobalSearch } from "../global-search";
 import Notification from "./notification-dropdown";
 import { useSidebar } from "../sidebar";
 import { Button } from "@/components/ui/button";
-import { getNeedsAttentionSummary } from "@/lib/fixtures/dashboard-attention.fixtures";
 import { AppBreadcrumb } from "./app-breadcrumb";
 import { shellIcons } from "./internal-shell-icons";
 import { usePageBar } from "./page-bar-context";
@@ -17,21 +17,22 @@ import { usePageBar } from "./page-bar-context";
 const themeIcons = { light: shellIcons.sun, dark: shellIcons.moon };
 
 export function InternalHeaderUtilities({ onNavigate }: { onNavigate?: () => void }) {
-  const { totalCount } = getNeedsAttentionSummary();
+  const { hasSnow, snowEnabled, toggleSnow } = useFestival();
   return (
     <>
-      {totalCount > 0 && (
-        <Link
-          href="/app/requests?tab=needs-my-action"
-          onNavigate={onNavigate}
-          className="relative flex size-11 items-center justify-center rounded-lg text-amber-700 transition-colors hover:bg-amber-500/10 focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-400"
-          aria-label={`${totalCount} items need your attention`}
+      {hasSnow && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={snowEnabled ? "Turn snow off" : "Turn snow on"}
+          aria-pressed={snowEnabled}
+          onClick={toggleSnow}
+          data-festival-decoration="snow-toggle"
+          className="size-11 rounded-lg text-muted-foreground hover:bg-muted hover:text-card-foreground print:hidden"
         >
-          <Icon icon={shellIcons.attention} className="size-5" aria-hidden="true" />
-          <span className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber-100 px-1 text-[10px] font-semibold leading-none tabular-nums dark:bg-amber-950" aria-hidden="true">
-            {totalCount > 99 ? "99+" : totalCount}
-          </span>
-        </Link>
+          <Snowflake className={snowEnabled ? "size-5 text-primary" : "size-5 opacity-60"} aria-hidden="true" />
+        </Button>
       )}
       <Notification onNavigate={onNavigate} />
       <AnimatedThemeToggler variant="circle" duration={600} icons={themeIcons} className="size-11 rounded-lg text-muted-foreground hover:bg-muted hover:text-card-foreground" />
@@ -51,7 +52,7 @@ export function InternalHeader() {
   }, [isMobile, openMobile]);
 
   return (
-    <header className="z-30! grid min-h-14 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border/30 bg-card px-3 text-card-foreground max-md:pt-[env(safe-area-inset-top)] sm:gap-x-4 sm:px-4 md:min-h-16 xl:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
+    <header className="relative z-30! grid min-h-14 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border/30 bg-card px-3 text-card-foreground max-md:pt-[env(safe-area-inset-top)] sm:gap-x-4 sm:px-4 md:min-h-16 xl:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
       <div className="flex min-w-0 items-center gap-2 py-1 md:py-2 sm:gap-3">
         <Button
           ref={mobileTrigger}
@@ -97,6 +98,8 @@ export function InternalHeader() {
           {!isMobile && <InternalHeaderUtilities />}
         </div>
       </div>
+
+      <FestivalSlot name="lights" />
     </header>
   );
 }

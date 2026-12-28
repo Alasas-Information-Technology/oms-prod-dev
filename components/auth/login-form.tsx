@@ -25,7 +25,6 @@ import {
 import { cn } from "@/components/ui/utils";
 import { useAuth } from "@/context/AuthContext";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import RHFInput from "@/components/ui/formfields/RHFInput";
@@ -33,8 +32,8 @@ import RHFInput from "@/components/ui/formfields/RHFInput";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
-import { InfinityLoop } from "../loading-ui/infinity";
 import Loader from "../ui/loader";
+import { getAppDisplayName } from "@/lib/intake/labels";
 
 const schema = z.object({
   Username: z.string().min(1, "Work email is required"),
@@ -52,13 +51,12 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div">) {
   const { login } = useAuth();
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
 
   const form = useForm<FormFields>({
-    resolver: zodResolver(schema as any),
+    resolver: zodResolver(schema),
     defaultValues: {
       Username: "",
       Password: "",
@@ -75,9 +73,14 @@ export function LoginForm({
     try {
       const sanitizedUsername = data.Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, data.Password);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
-    } catch (err: any) {
-      if (err.code === "CONFIRM_REVOKE_OLDEST" || err.message === "CONFIRM_REVOKE_OLDEST") {
+      window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
+    } catch (error) {
+      const err = error as { code?: string; message?: string } | null;
+      if (err?.code === "PASSWORD_CHANGE_REQUIRED") {
+        window.location.replace("/choose-password");
+      } else if (err?.code === "TEMPORARY_PASSWORD_EXPIRED") {
+        setError("Your temporary password has expired. Ask DIEZ for a new one.");
+      } else if (err?.code === "CONFIRM_REVOKE_OLDEST" || err?.message === "CONFIRM_REVOKE_OLDEST") {
         setShowRevokeConfirm(true);
       } else {
         setError("Invalid work email or password. Please check your credentials.");
@@ -92,9 +95,12 @@ export function LoginForm({
       const sanitizedUsername = form.getValues().Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, form.getValues().Password, true);
       setShowRevokeConfirm(false);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
-    } catch (err: any) {
+      window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
+    } catch (error) {
       setShowRevokeConfirm(false);
+      const code = (error as { code?: string })?.code;
+      if (code === "PASSWORD_CHANGE_REQUIRED") return window.location.replace("/choose-password");
+      if (code === "TEMPORARY_PASSWORD_EXPIRED") return setError("Your temporary password has expired. Ask DIEZ for a new one.");
       setError("Invalid work email or password. Please check your credentials.");
     } finally {
       setIsRevoking(false);
@@ -106,7 +112,7 @@ export function LoginForm({
       <Card className="relative overflow-hidden border-border/50 shadow-sm! px-4 py-6 sm:px-6 sm:py-10">
         <CardHeader className="mb-3 flex flex-col gap-0 sm:mb-6">
           <CardDescription className="text-muted-foreground text-md">
-            Welcome to DIEZ OMS
+            Welcome to {getAppDisplayName()}
           </CardDescription>
           <h1 className="text-2xl font-extrabold">Sign In with your account</h1>
         </CardHeader>
@@ -153,7 +159,7 @@ export function LoginForm({
                 </div>
 
                 <Field>
-                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent bg-foreground text-background hover:bg-foreground/90">
+                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent">
                     {isSubmitting ? <span className="flex items-center"><Loader variant="morph" className="mr-2" size={18} label="Logging in..." />Logging in...</span> : "Login"}
                   </Button>
                 </Field>

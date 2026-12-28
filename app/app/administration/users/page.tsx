@@ -8,9 +8,12 @@ import {
   useSearchParams,
 } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
-import { ArrowUpDown, Briefcase, CheckCircle2, FileSpreadsheet, Filter, LockKeyhole, Mail, MoreHorizontal, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, Store, Unlock, UserCheck, UserPlus, Users, UserX, X } from "lucide-react";
+import { ArrowUpDown, CheckCircle2, FileSpreadsheet, Filter, LockKeyhole, Mail, MoreHorizontal, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, Unlock, UserCheck, Users, UserX, X } from "lucide-react";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { ModuleTabs } from "@/components/ui/ModuleTabs";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import VendorUsers from "./VendorUsers";
+import PortalAccess from "./PortalAccess";
 
 import { ColumnDef, DataTable } from "@/components/shared/DataTable";
 import { OrgUnitPicker } from "@/components/organization/OrgUnitPicker";
@@ -24,15 +27,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -66,8 +60,6 @@ import {
   useReactivateUser,
   useUnlockUser,
   useUsers,
-  useCreateVendorUser,
-  authKeys,
 } from "@/hooks/useAuthorization";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePermission } from "@/hooks/usePermission";
@@ -81,8 +73,12 @@ import {
 } from "@/lib/types/authorization.types";
 import { OrgUnitSummaryDto } from "@/lib/types/organization.types";
 
+type PageInfo = { total?: number; totalPages?: number };
+type UserPage = PageInfo & { meta?: PageInfo; items?: UserSummaryDto[] };
+type UserResponse = UserPage & { data?: UserPage };
+
 function getItems(data: unknown): UserSummaryDto[] {
-  const value = data as any;
+  const value = data as UserResponse;
   if (Array.isArray(data)) return data as UserSummaryDto[];
   if (Array.isArray(value?.data)) return value.data;
   if (Array.isArray(value?.data?.items)) return value.data.items;
@@ -91,7 +87,7 @@ function getItems(data: unknown): UserSummaryDto[] {
 }
 
 function getTotal(data: unknown, fallback = 0): number {
-  const value = data as any;
+  const value = data as UserResponse;
   return Number(
     value?.meta?.total ??
     value?.data?.meta?.total ??
@@ -105,7 +101,6 @@ function PeopleListPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const queryClient = useQueryClient();
   const { can } = usePermission();
 
   const selectedUserId = searchParams.get("selected");
@@ -115,9 +110,6 @@ function PeopleListPageContent() {
       detailPanel.current?.scrollIntoView({ block: "nearest" });
     }
   }, [selectedUserId]);
-
-  // User type switcher: INTERNAL vs VENDOR
-  const [selectedUserType, setSelectedUserType] = React.useState<UserType>(UserType.INTERNAL);
 
   // Search
   const [searchInput, setSearchInput] = React.useState("");
@@ -130,7 +122,6 @@ function PeopleListPageContent() {
   const [selectedRole, setSelectedRole] = React.useState<string>("ALL");
   const [selectedDepartment, setSelectedDepartment] = React.useState<OrgUnitSummaryDto | null>(null);
   const [hasNoRoleOnly, setHasNoRoleOnly] = React.useState<boolean>(false);
-  const [vendorFilter, setVendorFilter] = React.useState<string>("");
   const [isLockedOnly, setIsLockedOnly] = React.useState<boolean>(false);
 
   // Sorting
@@ -143,17 +134,6 @@ function PeopleListPageContent() {
 
   // Dialogs
   const [userToDelete, setUserToDelete] = React.useState<{ userId: string; username: string } | null>(null);
-  const [isCreateVendorOpen, setIsCreateVendorOpen] = React.useState<boolean>(false);
-
-  // Vendor User form state
-  const [vendorUsername, setVendorUsername] = React.useState("");
-  const [vendorEmail, setVendorEmail] = React.useState("");
-  const [vendorFirstName, setVendorFirstName] = React.useState("");
-  const [vendorLastName, setVendorLastName] = React.useState("");
-  const [vendorCompanyId, setVendorCompanyId] = React.useState("");
-  const [vendorJobTitle, setVendorJobTitle] = React.useState("");
-  const [vendorPhoneNumber, setVendorPhoneNumber] = React.useState("");
-
   // =========================================================================
   // Queries
   // =========================================================================
@@ -168,21 +148,10 @@ function PeopleListPageContent() {
     page,
     pageSize,
     search: debouncedSearch || undefined,
-    userType: selectedUserType,
-    departmentId:
-      selectedUserType === UserType.INTERNAL
-        ? selectedDepartment?.orgUnitId || undefined
-        : undefined,
-    role:
-      selectedUserType === UserType.INTERNAL && selectedRole !== "ALL"
-        ? selectedRole
-        : undefined,
-    hasNoRole:
-      selectedUserType === UserType.INTERNAL && hasNoRoleOnly ? true : undefined,
-    vendorId:
-      selectedUserType === UserType.VENDOR && vendorFilter.trim()
-        ? vendorFilter.trim()
-        : undefined,
+    userType: UserType.INTERNAL,
+    departmentId: selectedDepartment?.orgUnitId || undefined,
+    role: selectedRole !== "ALL" ? selectedRole : undefined,
+    hasNoRole: hasNoRoleOnly || undefined,
     status:
       selectedStatus !== "ALL"
         ? selectedStatus
@@ -225,62 +194,25 @@ function PeopleListPageContent() {
     status: "LOCKED",
   });
 
-  // Vendor KPI metric queries
-  const vendorTotalQuery = useUsers({
-    page: 1,
-    pageSize: 1,
-    userType: UserType.VENDOR,
-  });
-  const vendorActiveQuery = useUsers({
-    page: 1,
-    pageSize: 1,
-    userType: UserType.VENDOR,
-    status: "ACTIVE",
-  });
-  const vendorInvitedQuery = useUsers({
-    page: 1,
-    pageSize: 1,
-    userType: UserType.VENDOR,
-    status: "INVITED",
-  });
-  const vendorLockedQuery = useUsers({
-    page: 1,
-    pageSize: 1,
-    userType: UserType.VENDOR,
-    status: "LOCKED",
-  });
-
   // Mutations
   const deactivateMutation = useDeactivateUser();
   const reactivateMutation = useReactivateUser();
   const unlockMutation = useUnlockUser();
   const deleteMutation = useDeleteUser();
-  const createVendorMutation = useCreateVendorUser();
 
   const users = React.useMemo(() => getItems(usersData), [usersData]);
   const totalCount = getTotal(usersData, users.length);
   const totalPages =
-    (usersData as any)?.meta?.totalPages ??
-    (usersData as any)?.data?.meta?.totalPages ??
-    (usersData as any)?.data?.totalPages ??
+    (usersData as UserResponse)?.meta?.totalPages ??
+    (usersData as UserResponse)?.data?.meta?.totalPages ??
+    (usersData as UserResponse)?.data?.totalPages ??
     Math.max(1, Math.ceil(totalCount / pageSize));
 
   const internalTotalCount = getTotal(internalTotalQuery.data);
-  const vendorTotalCount = getTotal(vendorTotalQuery.data);
 
   // =========================================================================
   // Handlers
   // =========================================================================
-
-  const handleUserTypeSwitch = (type: UserType) => {
-    setSelectedUserType(type);
-    setPage(1);
-    setSelectedRole("ALL");
-    setSelectedDepartment(null);
-    setHasNoRoleOnly(false);
-    setVendorFilter("");
-    closeUser();
-  };
 
   const clearFilters = () => {
     setSearchInput("");
@@ -290,7 +222,6 @@ function PeopleListPageContent() {
     setSelectedRole("ALL");
     setSelectedDepartment(null);
     setHasNoRoleOnly(false);
-    setVendorFilter("");
     setIsLockedOnly(false);
     setSortBy("createdAt");
     setSortOrder("DESC");
@@ -303,7 +234,6 @@ function PeopleListPageContent() {
     setIsLockedOnly(locked);
     setSelectedRole("ALL");
     setSelectedDepartment(null);
-    setVendorFilter("");
     setSearchInput("");
     setPage(1);
   };
@@ -330,53 +260,10 @@ function PeopleListPageContent() {
     try {
       await action();
       toast.success(successMessage);
-    } catch (err: any) {
+    } catch (error) {
+      const err = error as { message?: string; response?: { data?: { message?: string } } };
       toast.error(
         err?.response?.data?.message || err?.message || fallbackError
-      );
-    }
-  };
-
-  const handleCreateVendorUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (
-      !vendorUsername.trim() ||
-      !vendorEmail.trim() ||
-      !vendorFirstName.trim() ||
-      !vendorLastName.trim() ||
-      !vendorCompanyId.trim()
-    ) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
-
-    try {
-      await createVendorMutation.mutateAsync({
-        username: vendorUsername.trim().toLowerCase(),
-        email: vendorEmail.trim().toLowerCase(),
-        vendorId: vendorCompanyId.trim(),
-        firstName: vendorFirstName.trim(),
-        lastName: vendorLastName.trim(),
-        jobTitle: vendorJobTitle.trim() || undefined,
-        phoneNumber: vendorPhoneNumber.trim() || undefined,
-      });
-
-      toast.success("Vendor user registered successfully. Onboarding invite sent.");
-      setIsCreateVendorOpen(false);
-      setVendorUsername("");
-      setVendorEmail("");
-      setVendorFirstName("");
-      setVendorLastName("");
-      setVendorCompanyId("");
-      setVendorJobTitle("");
-      setVendorPhoneNumber("");
-
-      // Invalidate queries so lists and KPI badges update
-      queryClient.invalidateQueries({ queryKey: authKeys.users() });
-      queryClient.invalidateQueries({ queryKey: authKeys.vendorUsers() });
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message || err?.message || "Failed to create vendor user"
       );
     }
   };
@@ -387,7 +274,6 @@ function PeopleListPageContent() {
     { label: selectedRole !== "ALL" && `Role: ${getRoleDisplayName(selectedRole)}`, clear: () => setSelectedRole("ALL") },
     { label: selectedDepartment && `Dept: ${selectedDepartment.name}`, clear: () => setSelectedDepartment(null) },
     { label: hasNoRoleOnly && "No role assigned", clear: () => setHasNoRoleOnly(false) },
-    { label: vendorFilter.trim() && `Vendor: ${vendorFilter}`, clear: () => setVendorFilter("") },
     { label: isLockedOnly && "Locked accounts only", clear: () => setIsLockedOnly(false) },
     { label: hasExceptionOnly && "Identity exception", clear: () => setHasExceptionOnly(false) },
     { label: noEmployeeOnly && "No employee linked", clear: () => setNoEmployeeOnly(false) },
@@ -405,32 +291,74 @@ function PeopleListPageContent() {
   // =========================================================================
 
   const columns: ColumnDef<UserSummaryDto>[] = React.useMemo(() => {
-    const isVendor = selectedUserType === UserType.VENDOR;
 
     const baseColumns: ColumnDef<UserSummaryDto>[] = [
       {
         key: "user",
         header: "User",
         render: (_, row) => {
+          const empId = row.linkedEmployeeId || row.employeeId;
+          const empCode = row.linkedEmployeeCode || row.profile?.employeeId;
+          const profileFullName = `${row.profile?.firstName || ""} ${row.profile?.lastName || ""}`.trim();
           const name =
-            row.profile?.displayName ||
-            `${row.profile?.firstName || ""} ${row.profile?.lastName || ""}`.trim() ||
+            row.linkedEmployeeName?.trim() ||
+            (row.profile?.displayName && row.profile.displayName !== row.username ? row.profile.displayName : "") ||
+            (profileFullName && profileFullName !== row.username ? profileFullName : "") ||
             row.username;
+          const avatarUrl = empId
+            ? `/api/workforce/employees/${encodeURIComponent(empId)}/photo?size=128${row.linkedEmployeePhotoVersion ? `&v=${encodeURIComponent(row.linkedEmployeePhotoVersion)}` : ""}`
+            : null;
 
           return (
-            <div className="flex min-w-[210px] items-center gap-3">
+            <div className="flex min-w-[230px] items-center gap-3">
               <UserAvatar
                 name={name}
                 username={row.username}
                 email={row.email}
+                avatarUrl={avatarUrl}
                 size={40}
               />
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-foreground">
-                  {name}
-                </div>
-                <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {row.email}
+              <div className="min-w-0 space-y-0.5">
+                <button
+                  type="button"
+                  className="block max-w-full truncate text-start text-sm font-semibold text-foreground underline-offset-4 hover:text-secondary hover:underline dark:hover:text-primary"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    openUser(row);
+                  }}
+                >
+                  <bdi>{name}</bdi>
+                </button>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  {empCode || empId ? (
+                    <Link
+                      href={`/app/employees/${encodeURIComponent(empId || empCode || "")}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center rounded border border-secondary/25 bg-secondary/10 px-1.5 py-0.2 font-mono text-[11px] font-medium text-secondary hover:underline dark:border-primary/30 dark:bg-primary/15 dark:text-primary"
+                    >
+                      {empCode || "EMP"}
+                    </Link>
+                  ) : (
+                    <span
+                      data-testid="no-linked-employee-badge"
+                      className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2 py-0.2 text-[10px] font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+                    >
+                      No employee
+                    </span>
+                  )}
+                  {row.identityExceptionReason && (
+                    <span
+                      title={`Exception: ${row.identityExceptionReason}`}
+                      className="inline-flex items-center rounded-full border border-rose-300 bg-rose-100 px-1.5 py-0.2 text-[10px] font-bold text-rose-800 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-200"
+                    >
+                      Exception
+                    </span>
+                  )}
+                  {row.username && (
+                    <span className="truncate text-muted-foreground">
+                      <bdi>@{row.username}</bdi>
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -439,61 +367,8 @@ function PeopleListPageContent() {
       },
     ];
 
-    if (!isVendor) {
-      // INTERNAL COLUMNS: Linked Employee & Role
+      // INTERNAL COLUMN: Role (employee name + number live once in User column)
       baseColumns.push(
-        {
-          key: "linkedEmployee",
-          header: "Linked Employee",
-          width: "200px",
-          render: (_, row) => {
-            const empCode = row.linkedEmployeeCode || row.employeeId || row.profile?.employeeId;
-            const empId = row.linkedEmployeeId || row.employeeId;
-            const empName = row.linkedEmployeeName;
-
-            if (!empCode && !empId) {
-              return (
-                <span
-                  data-testid="no-linked-employee-badge"
-                  className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900"
-                >
-                  No employee
-                </span>
-              );
-            }
-
-            return (
-              <div className="flex flex-col min-w-[130px]">
-                <div className="flex items-center gap-1.5">
-                  <Link
-                    href={`/app/employees/${encodeURIComponent(empId || empCode || "")}`}
-                    className="inline-flex rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold hover:underline"
-                    style={{
-                      color: "#18366F",
-                      borderColor: "#D8E1F2",
-                      backgroundColor: "#F7FAFF",
-                    }}
-                  >
-                    {empCode || "EMP"}
-                  </Link>
-                  {row.identityExceptionReason && (
-                    <span
-                      title={`Exception: ${row.identityExceptionReason}`}
-                      className="inline-flex items-center rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 border border-rose-300"
-                    >
-                      Exception
-                    </span>
-                  )}
-                </div>
-                {empName && (
-                  <span className="truncate text-xs text-muted-foreground mt-0.5">
-                    {empName}
-                  </span>
-                )}
-              </div>
-            );
-          },
-        },
         {
           key: "roles",
           header: "Role",
@@ -537,50 +412,6 @@ function PeopleListPageContent() {
           },
         }
       );
-    } else {
-      // VENDOR COLUMNS
-      baseColumns.push(
-        {
-          key: "vendorPartner",
-          header: "Vendor Partner",
-          width: "180px",
-          render: (_, row) => {
-            const vName =
-              (row as any).vendorName ||
-              row.profile?.organizationName ||
-              "Supplier Partner";
-            const vId = (row as any).vendorId || row.profile?.vendorId;
-            return (
-              <div className="flex flex-col min-w-[130px]">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                  <Store className="size-3.5 text-primary shrink-0" />
-                  <span className="truncate">{vName}</span>
-                </div>
-                {vId && (
-                  <span className="font-mono text-[10px] text-muted-foreground mt-0.5">
-                    {vId}
-                  </span>
-                )}
-              </div>
-            );
-          },
-        },
-        {
-          key: "jobTitle",
-          header: "Job Title",
-          width: "160px",
-          render: (_, row) => {
-            const title = row.profile?.jobTitle || "External Representative";
-            return (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-2.5 py-0.5 text-xs font-medium text-foreground">
-                <Briefcase className="size-3 text-muted-foreground shrink-0" />
-                <span className="truncate max-w-[130px]">{title}</span>
-              </span>
-            );
-          },
-        }
-      );
-    }
 
     // COMMON COLUMNS
     baseColumns.push(
@@ -606,29 +437,27 @@ function PeopleListPageContent() {
       },
       {
         key: "status",
-        header: "Derived Status",
+        header: "Status",
         width: "145px",
         render: (_, row) => {
-          const effectiveStatus = (row as any).derivedStatus || resolveUserStatus(undefined, row);
-          const metaMap: Record<string, { label: string; bg: string; text: string; border: string }> = {
-            ACTIVE: { label: "Active", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-300" },
-            INVITED: { label: "Invited", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-300" },
-            NOT_ACTIVATED: { label: "Not activated", bg: "bg-slate-100", text: "text-slate-700", border: "border-slate-300" },
-            LOCKED: { label: "Locked", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-300" },
-            DISABLED: { label: "Disabled", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-300" },
-            INVITATION_FAILED: { label: "Invitation failed", bg: "bg-rose-100", text: "text-rose-800", border: "border-rose-400" },
+          const effectiveStatus = row.derivedStatus || resolveUserStatus(undefined, row);
+          const metaMap: Record<string, { label: string; cls: string }> = {
+            ACTIVE: { label: "Active", cls: "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800" },
+            INVITED: { label: "Invited", cls: "bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800" },
+            NOT_ACTIVATED: { label: "Not activated", cls: "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800/70 dark:text-slate-200 dark:border-slate-700" },
+            LOCKED: { label: "Locked", cls: "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800" },
+            DISABLED: { label: "Disabled", cls: "bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800" },
+            INVITATION_FAILED: { label: "Invitation failed", cls: "bg-rose-100 text-rose-900 border-rose-400 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-700" },
           };
           const meta = metaMap[effectiveStatus] || {
             label: effectiveStatus,
-            bg: "bg-slate-50",
-            text: "text-slate-700",
-            border: "border-slate-200",
+            cls: "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700",
           };
 
           return (
             <span
               data-testid="user-derived-status"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.bg} ${meta.text} ${meta.border}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${meta.cls}`}
             >
               <span className="size-1.5 rounded-full bg-current" />
               {meta.label}
@@ -656,7 +485,8 @@ function PeopleListPageContent() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground cursor-pointer"
+                    aria-label={`Actions for ${row.profile?.displayName || "user"}`}
+                    className="size-11 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <MoreHorizontal className="size-4" />
                   </Button>
@@ -741,7 +571,6 @@ function PeopleListPageContent() {
 
     return baseColumns;
   }, [
-    selectedUserType,
     openUser,
     can,
     deactivateMutation,
@@ -749,8 +578,7 @@ function PeopleListPageContent() {
     unlockMutation,
   ]);
 
-  const metrics = selectedUserType === UserType.INTERNAL
-    ? [
+  const metrics = [
       {
         title: "Total Internal", caption: "Internal user accounts", Icon: Users, iconColor: "text-primary",
         count: internalTotalQuery.isLoading ? "—" : internalTotalCount,
@@ -775,32 +603,6 @@ function PeopleListPageContent() {
         isActive: selectedStatus === "LOCKED" || isLockedOnly,
         onClick: () => applyMetric("LOCKED", false, true),
       },
-    ]
-    : [
-      {
-        title: "Total Vendor Users", caption: "Supplier & partner accounts", Icon: Store, iconColor: "text-primary",
-        count: vendorTotalQuery.isLoading ? "—" : vendorTotalCount,
-        isActive: selectedStatus === "ALL" && !isLockedOnly,
-        onClick: () => applyMetric("ALL"),
-      },
-      {
-        title: "Active Vendors", caption: "Active vendor representatives", Icon: CheckCircle2, iconColor: "text-success",
-        count: vendorActiveQuery.isLoading ? "—" : getTotal(vendorActiveQuery.data),
-        isActive: selectedStatus === "ACTIVE" && !isLockedOnly,
-        onClick: () => applyMetric("ACTIVE"),
-      },
-      {
-        title: "Invited", caption: "Onboarding invitation dispatched", Icon: Mail, iconColor: "text-accent",
-        count: vendorInvitedQuery.isLoading ? "—" : getTotal(vendorInvitedQuery.data),
-        isActive: selectedStatus === "INVITED",
-        onClick: () => applyMetric("INVITED"),
-      },
-      {
-        title: "Locked / Suspended", caption: "Suspended or locked access", Icon: LockKeyhole, iconColor: "text-destructive",
-        count: vendorLockedQuery.isLoading ? "—" : getTotal(vendorLockedQuery.data),
-        isActive: selectedStatus === "LOCKED" || isLockedOnly,
-        onClick: () => applyMetric("LOCKED", false, true),
-      },
     ];
 
   return (
@@ -809,7 +611,6 @@ function PeopleListPageContent() {
         crumbs={[
           {
             label: "Administration",
-            href: "/app/administration/settings",
           },
           {
             label: "Users",
@@ -820,54 +621,26 @@ function PeopleListPageContent() {
 
       <PageBarActions>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {selectedUserType === UserType.INTERNAL ? (
-            <>
-              {can("USER.IMPORT") && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => router.push("/app/administration/portal-access")}
-                  className="h-8 text-xs font-semibold gap-1.5 border-border/80"
-                >
-                  <FileSpreadsheet className="size-3.5 text-primary" />
-                  <span>Bulk portal</span>
-                </Button>
-              )}
-
-              {can("USER.CREATE") && (
-                <Button
-                  size="sm"
-                  onClick={() => router.push("/app/employees/new")}
-                  className="h-8 text-xs font-semibold gap-1.5 shadow-xs"
-                >
-                  <Plus className="size-3.5" />
-                  <span>Add employee</span>
-                </Button>
-              )}
-            </>
-          ) : (
-            can("VENDORUSER.MANAGE") && (
-              <Button
-                size="sm"
-                onClick={() => setIsCreateVendorOpen(true)}
-                className="h-8 text-xs font-semibold gap-1.5 shadow-xs"
-              >
-                <UserPlus className="size-3.5" />
-                <span>Register vendor user</span>
-              </Button>
-            )
+          {can("USER.IMPORT") && <PortalAccessAction />}
+          {can("USER.CREATE") && (
+            <Button
+              size="sm"
+              onClick={() => router.push("/app/employees/new")}
+              className="h-9 gap-1.5 text-xs font-semibold shadow-xs"
+            >
+              <Plus className="size-3.5" />
+              <span>Add employee</span>
+            </Button>
           )}
         </div>
       </PageBarActions>
 
       {/* Main Workspace Body */}
-      <div className="mx-auto flex w-full min-w-0 flex-col gap-6 p-4 sm:p-6 lg:p-8">
-        <header>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">User Administration</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {selectedUserType === UserType.INTERNAL
-              ? "Manage internal accounts, role assignments, organizational access scopes, and account security."
-              : "Manage external vendor accounts, supplier access credentials, and partner onboarding."}
+      <div className="mx-auto flex w-full min-w-0 flex-col gap-4 p-4 sm:p-6">
+        <header className="space-y-0.5">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">User Administration</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage internal accounts, role assignments, organizational scopes, and account security.
           </p>
         </header>
 
@@ -878,26 +651,50 @@ function PeopleListPageContent() {
         {/* Unified Table Workspace Card */}
         <section
           aria-label="Users directory"
-          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-2xs"
         >
-          {/* Top Row: Tab switcher on left, Comprehensive Filter + Search on right */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
-            <div className="flex min-w-0 flex-wrap gap-1" role="group" aria-label="Account type">
-              {[
-                { type: UserType.INTERNAL, label: "Internal Users", Icon: Users, count: internalTotalCount },
-                { type: UserType.VENDOR, label: "Vendor Users", Icon: Store, count: vendorTotalCount },
-              ].map(({ type, label, Icon, count }) => (
-                <Button key={type} variant="ghost" size="sm" aria-pressed={selectedUserType === type}
-                  onClick={() => handleUserTypeSwitch(type)}
-                  className="gap-2 text-muted-foreground aria-pressed:bg-primary/10 aria-pressed:text-foreground">
-                  <Icon aria-hidden="true" /> {label}
-                  <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">{count}</span>
-                </Button>
-              ))}
+          {/* Single-row Search + Quick Status Chips + Filter Toolbar */}
+          <div className="flex flex-col gap-3 border-b border-border p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <div className="min-w-[200px] flex-1 sm:max-w-sm">
+                <Input
+                  type="search"
+                  placeholder="Search name, employee no., username…"
+                  value={searchInput}
+                  onChange={(event) => {
+                    setSearchInput(event.target.value);
+                    setPage(1);
+                  }}
+                  startIcon={<Search className="size-4 text-muted-foreground" />}
+                  className="h-9 w-full text-sm"
+                  aria-label="Search users"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick status filters">
+                {[
+                  { label: "All", active: selectedStatus === "ALL" && !hasNoRoleOnly && !isLockedOnly, onClick: () => applyMetric("ALL") },
+                  { label: "Active", active: selectedStatus === "ACTIVE" && !hasNoRoleOnly && !isLockedOnly, onClick: () => applyMetric("ACTIVE") },
+                  { label: "No role", active: hasNoRoleOnly, onClick: () => applyMetric("ALL", true) },
+                  { label: "Locked", active: selectedStatus === "LOCKED" || isLockedOnly, onClick: () => applyMetric("LOCKED", false, true) },
+                ].map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={chip.onClick}
+                    className={`h-8 rounded-full border px-3 text-xs font-medium transition-colors ${
+                      chip.active
+                        ? "border-secondary bg-secondary text-white dark:border-primary dark:bg-primary dark:text-secondary"
+                        : "border-border bg-background text-foreground hover:bg-muted/60"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Filter and Search on right */}
-            <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+            <div className="flex items-center justify-end gap-2">
               {/* COMPREHENSIVE FILTER BUTTON */}
               <Popover>
                 <PopoverTrigger asChild>
@@ -928,9 +725,7 @@ function PeopleListPageContent() {
                           Filter Directory
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {selectedUserType === UserType.INTERNAL
-                            ? "Filter internal staff accounts"
-                            : "Filter external vendor accounts"}
+                          Filter internal staff accounts
                         </p>
                       </div>
                       {filterCount > 0 && (
@@ -1000,8 +795,6 @@ function PeopleListPageContent() {
                     </div>
 
                     {/* INTERNAL-SPECIFIC FILTERS */}
-                    {selectedUserType === UserType.INTERNAL && (
-                      <>
                         <div className="space-y-1.5">
                           <label className="text-xs font-medium text-muted-foreground">
                             Role Assignment
@@ -1063,27 +856,6 @@ function PeopleListPageContent() {
                             </p>
                           </div>
                         </label>
-                      </>
-                    )}
-
-                    {/* VENDOR-SPECIFIC FILTERS */}
-                    {selectedUserType === UserType.VENDOR && (
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-muted-foreground">
-                          Vendor Reference / Company ID
-                        </label>
-                        <Input
-                          value={vendorFilter}
-                          onChange={(e) => {
-                            setVendorFilter(e.target.value);
-                            setPage(1);
-                          }}
-                          placeholder="e.g. ven-falcon"
-                          className="h-9 text-xs"
-                        />
-                      </div>
-                    )}
-
                     {/* ACCOUNT SECURITY CHECKBOX */}
                     <label className="flex cursor-pointer items-start gap-2.5 border-t border-border/60 pt-2.5">
                       <Checkbox
@@ -1150,25 +922,6 @@ function PeopleListPageContent() {
                 </PopoverContent>
               </Popover>
 
-              {/* SEARCH INPUT */}
-              <div className="min-w-0 flex-1 sm:w-64">
-                <Input
-                  type="search"
-                  placeholder={
-                    selectedUserType === UserType.INTERNAL
-                      ? "Search internal users..."
-                      : "Search vendor users..."
-                  }
-                  value={searchInput}
-                  onChange={(event) => {
-                    setSearchInput(event.target.value);
-                    setPage(1);
-                  }}
-                  startIcon={<Search className="size-4 text-muted-foreground" />}
-                  className="h-9 w-full text-sm" aria-label="Search users"
-                />
-              </div>
-
               {hasFilters && (
                 <Button
                   variant="ghost"
@@ -1220,12 +973,7 @@ function PeopleListPageContent() {
                 loading={isLoading}
                 selectedRowKey={selectedUserId}
                 compact
-                onRowClick={openUser}
-                emptyMessage={
-                  selectedUserType === UserType.INTERNAL
-                    ? "No internal users match the current criteria."
-                    : "No vendor users match the current criteria."
-                }
+                emptyMessage="No internal users match the current criteria."
                 manualPagination
                 pageIndex={page - 1}
                 pageCount={totalPages}
@@ -1242,7 +990,7 @@ function PeopleListPageContent() {
 
             {/* DOCKED SUMMARY PANE */}
             {selectedUserId && (
-              <aside ref={detailPanel} className="order-first flex min-w-0 shrink-0 flex-col overflow-hidden border-b border-border bg-card xl:order-none xl:w-[390px] xl:border-b-0 xl:border-l">
+              <aside ref={detailPanel} className="order-first flex min-w-0 shrink-0 flex-col overflow-hidden border-b border-border bg-muted/10 animate-in fade-in slide-in-from-right-2 duration-200 xl:order-none xl:w-[400px] xl:border-b-0 xl:border-l">
                 <UserDetailPanel
                   isOpen
                   userId={selectedUserId}
@@ -1254,125 +1002,6 @@ function PeopleListPageContent() {
           </div>
         </section>
       </div>
-
-      {/* VENDOR REGISTRATION DIALOG */}
-      <Dialog open={isCreateVendorOpen} onOpenChange={setIsCreateVendorOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-              <Store className="size-4 text-primary" />
-              Register Vendor User
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Create an external vendor representative profile and issue an onboarding invitation.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateVendorUser} className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">First name *</Label>
-                <Input
-                  value={vendorFirstName}
-                  onChange={(e) => setVendorFirstName(e.target.value)}
-                  placeholder="e.g. John"
-                  required
-                  className="h-8.5 text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Last name *</Label>
-                <Input
-                  value={vendorLastName}
-                  onChange={(e) => setVendorLastName(e.target.value)}
-                  placeholder="e.g. Smith"
-                  required
-                  className="h-8.5 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Username *</Label>
-                <Input
-                  value={vendorUsername}
-                  onChange={(e) => setVendorUsername(e.target.value)}
-                  placeholder="e.g. jsmith"
-                  required
-                  className="h-8.5 text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Email address *</Label>
-                <Input
-                  type="email"
-                  value={vendorEmail}
-                  onChange={(e) => setVendorEmail(e.target.value)}
-                  placeholder="e.g. john@vendor.com"
-                  required
-                  className="h-8.5 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Vendor ID / Supplier Code *</Label>
-              <Input
-                value={vendorCompanyId}
-                onChange={(e) => setVendorCompanyId(e.target.value)}
-                placeholder="e.g. ven-falcon or supplier reference"
-                required
-                className="h-8.5 text-xs font-mono"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Job Title (Optional)</Label>
-                <Input
-                  value={vendorJobTitle}
-                  onChange={(e) => setVendorJobTitle(e.target.value)}
-                  placeholder="e.g. Account Manager"
-                  className="h-8.5 text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Phone Number (Optional)</Label>
-                <Input
-                  value={vendorPhoneNumber}
-                  onChange={(e) => setVendorPhoneNumber(e.target.value)}
-                  placeholder="+971 50 123 4567"
-                  className="h-8.5 text-xs"
-                />
-              </div>
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsCreateVendorOpen(false)}
-                className="h-8 text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={createVendorMutation.isPending}
-                className="h-8 text-xs font-semibold gap-1.5"
-              >
-                {createVendorMutation.isPending && (
-                  <RefreshCw className="size-3.5 animate-spin" />
-                )}
-                <span>Register & Send Invite</span>
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* DELETE CONFIRMATION */}
       <AlertDialog
@@ -1418,7 +1047,30 @@ function PeopleListPageContent() {
   );
 }
 
+function PortalAccessAction() {
+  const params = useSearchParams();
+  return <Sheet open={params.get("panel") === "portal-access"} onOpenChange={open => {
+    const url = new URL(window.location.href);
+    if (open) url.searchParams.set("panel", "portal-access");
+    else url.searchParams.delete("panel");
+    window.history.replaceState(null, "", url);
+  }}>
+    <SheetTrigger asChild>
+      <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-medium">
+        <FileSpreadsheet className="size-3.5" aria-hidden="true" />Give portal access
+      </Button>
+    </SheetTrigger>
+    <SheetContent aria-describedby={undefined} className="w-full overflow-auto sm:max-w-3xl">
+      <SheetTitle className="px-6 pt-6">Give portal access</SheetTitle>
+      <PortalAccess />
+    </SheetContent>
+  </Sheet>;
+}
+
 export default function PeopleListPage() {
+  const { can, user } = usePermission();
+  if (!user) return null;
+  const internal = can("USER.VIEW");
   return (
     <React.Suspense
       fallback={
@@ -1427,7 +1079,10 @@ export default function PeopleListPage() {
         </div>
       }
     >
-      <PeopleListPageContent />
+      <ModuleTabs param="type" label="Account type" tabs={[
+        { id: "internal", label: "Internal", allowed: internal, content: <PeopleListPageContent /> },
+        { id: "vendor", label: "Vendor", allowed: can("VENDORUSER.MANAGE"), content: <VendorUsers /> },
+      ]} />
     </React.Suspense>
   );
 }

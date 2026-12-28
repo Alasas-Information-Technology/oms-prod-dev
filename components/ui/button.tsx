@@ -1,8 +1,10 @@
 "use client";
 
-import * as React from "react";
 import { Slot, Slottable } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import * as React from "react";
+import { useFestival } from "../festival/FestivalProvider";
+import { ChristmasButtonSnow } from "../festival/ChristmasButtonSnow";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { cn } from "./utils";
 
@@ -107,6 +109,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
+
+    const { mode, enabled, festival } = useFestival();
+    console.log("🚀 ~ mode, enabled:", mode, enabled, festival?.code)
+
     const Comp = asChild ? Slot : "button";
     const isIconOnly = Boolean(
       iconOnly ||
@@ -167,7 +173,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           buttonVariants({ variant, effect, size }),
           loading && "opacity-70 pointer-events-none cursor-not-allowed",
-          className
+          className,
+          'relative'
         )}
         {...(!asChild ? { type } : {})}
         {...props}
@@ -198,6 +205,26 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {!loading && renderIcon("left")}
         {renderChildren()}
         {!loading && renderIcon("right")}
+
+        {/* Christmas Special */}
+        {festival?.code === "CHRISTMAS" && (variant === 'primary' || variant === 'default' || !variant)
+          && <ChristmasButtonSnow />
+        }
+        {/* New Year Special */}
+        {festival?.code === "NEW_YEAR" && (variant === 'primary' || variant === 'default' || !variant)
+          && (
+            <img
+              src="/images/illustrations/new-year/button-star.svg"
+              alt=""
+              aria-hidden="true"
+              data-festival-decoration="new-year-button-star"
+              className="pointer-events-none absolute -top-1 -right-1 size-3 print:hidden"
+            />
+          )
+        }
+
+
+
       </Comp>
     );
 

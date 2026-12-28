@@ -16,6 +16,7 @@ import {
   Info,
 } from "lucide-react";
 import { toast } from "sonner";
+import api from "@/lib/api/axios";
 
 export interface IntegrityCheck {
   check: string;
@@ -48,7 +49,7 @@ const formatCheckCode = (code: string) => {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
-export function IdentityHealthPanel() {
+export function IdentityHealthPanel({ embedded = false }: { embedded?: boolean }) {
   const [report, setReport] = useState<IntegrityReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,38 +61,34 @@ export function IdentityHealthPanel() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/administration/identity-integrity");
-      if (!res.ok) {
-        if (res.status === 403) {
-          throw new Error("Only a system administrator can view identity integrity.");
-        }
-        throw new Error(`Failed to load identity health report (${res.status})`);
-      }
-      const data = await res.json();
+      const { data } = await api.get<IntegrityReport>("/administration/identity-integrity");
       setReport(data);
-    } catch (err: any) {
-      setError(err?.message || "Failed to load identity health data.");
+    } catch (err: unknown) {
+      const status =
+        typeof err === "object" && err !== null && "response" in err
+          ? (err as { response?: { status?: number } }).response?.status
+          : undefined;
+      if (status === 403) {
+        setError("Only a system administrator can view identity integrity.");
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to load identity health data.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchReport();
+    const timer = window.setTimeout(() => void fetchReport(), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleRepairCopyDrift = async () => {
     setRepairing(true);
     try {
-      const res = await fetch("/api/administration/identity-integrity/repair-copy-drift", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.message || `Repair failed with status ${res.status}`);
-      }
-      const result = await res.json();
+      const { data: result } = await api.post<{ repairedCount?: number; summary?: IntegrityReport }>(
+        "/administration/identity-integrity/repair-copy-drift"
+      );
       toast.success(
         `Copy drift repaired successfully. ${result.repairedCount || 0} copy fields updated.`
       );
@@ -101,8 +98,17 @@ export function IdentityHealthPanel() {
       } else {
         await fetchReport();
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to execute copy drift repair.");
+    } catch (err: unknown) {
+      const message =
+        typeof err === "object" &&
+        err !== null &&
+        "response" in err &&
+        typeof (err as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (err as { response: { data: { message: string } } }).response.data.message
+          : err instanceof Error
+            ? err.message
+            : "Failed to execute copy drift repair.";
+      toast.error(message);
     } finally {
       setRepairing(false);
     }
@@ -127,20 +133,24 @@ export function IdentityHealthPanel() {
       ?.filter((c) => c.severity === "LOW")
       .reduce((sum, c) => sum + c.count, 0) || 0;
 
+  const HeadingTag = embedded ? "h2" : "h1";
+
   return (
     <div className="space-y-6" data-testid="identity-health-panel">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/70 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <ShieldCheck className="size-6 text-primary" />
-            Identity Health & Integrity
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1">
+          <HeadingTag className={embedded
+            ? "font-display text-lg font-semibold tracking-tight text-foreground flex items-center gap-2"
+            : "font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl flex items-center gap-2.5"
+          }>
+            <ShieldCheck className={embedded ? "size-5 text-primary" : "size-6 text-primary"} aria-hidden="true" />
+            Identity health
+          </HeadingTag>
+          <p className="text-sm text-muted-foreground mt-1 max-w-[70ch]">
             Audits consistency between Employee Master records and Identity copies. No credentials or secrets are exposed.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
@@ -149,7 +159,7 @@ export function IdentityHealthPanel() {
             className="text-xs gap-1.5"
             data-testid="refresh-health-btn"
           >
-            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             Refresh
           </Button>
 
@@ -158,101 +168,98 @@ export function IdentityHealthPanel() {
               size="sm"
               onClick={(event) => { setRepairAnchor(event.currentTarget); setConfirmRepairOpen(true); }}
               disabled={loading || repairing}
-              className="text-xs gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+              className="text-xs gap-1.5 font-semibold"
               data-testid="repair-copy-drift-btn"
             >
-              <Wrench className="size-3.5" />
+              <Wrench className="size-3.5" aria-hidden="true" />
               Repair copy drift
             </Button>
           )}
         </div>
       </div>
 
-      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/50 flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 flex items-center justify-between">
           <div>
-            <span className="text-2xs uppercase tracking-wider font-bold text-rose-700">
-              High Severity Issues
+            <span className="text-xs font-semibold text-destructive">
+              High severity issues
             </span>
-            <div className="text-2xl font-bold text-rose-900 mt-1" data-testid="high-severity-count">
+            <div className="text-2xl font-bold text-foreground tabular-nums mt-1" data-testid="high-severity-count">
               {highSeverityCount}
             </div>
           </div>
-          <ShieldAlert className="size-8 text-rose-500/70" />
+          <ShieldAlert className="size-7 text-destructive/80" aria-hidden="true" />
         </div>
 
-        <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50 flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-between">
           <div>
-            <span className="text-2xs uppercase tracking-wider font-bold text-amber-700">
-              Medium (Copy Drift)
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Medium (copy drift)
             </span>
-            <div className="text-2xl font-bold text-amber-900 mt-1" data-testid="medium-severity-count">
+            <div className="text-2xl font-bold text-foreground tabular-nums mt-1" data-testid="medium-severity-count">
               {mediumSeverityCount}
             </div>
           </div>
-          <AlertTriangle className="size-8 text-amber-500/70" />
+          <AlertTriangle className="size-7 text-amber-600/80 dark:text-amber-400/80" aria-hidden="true" />
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-border bg-muted/40 flex items-center justify-between">
           <div>
-            <span className="text-2xs uppercase tracking-wider font-bold text-slate-600">
-              Low Severity / Notes
+            <span className="text-xs font-semibold text-muted-foreground">
+              Low severity / notes
             </span>
-            <div className="text-2xl font-bold text-slate-900 mt-1" data-testid="low-severity-count">
+            <div className="text-2xl font-bold text-foreground tabular-nums mt-1" data-testid="low-severity-count">
               {lowSeverityCount}
             </div>
           </div>
-          <Info className="size-8 text-slate-400" />
+          <Info className="size-7 text-muted-foreground/70" aria-hidden="true" />
         </div>
       </div>
 
-      {/* Error Banner */}
       {error && (
-        <div role="alert" className="p-4 rounded-xl border border-rose-300 bg-rose-50 text-xs text-rose-900 font-medium">
+        <div role="alert" className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 text-sm text-destructive font-medium">
           {error}
         </div>
       )}
 
-      {/* Checks Table */}
-      <div className="border border-border rounded-xl bg-card overflow-hidden shadow-xs">
-        <div className="px-4 py-3 bg-muted/40 border-b border-border flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Integrity Checks & Affected Subjects
-          </h2>
-          <span className="text-2xs text-muted-foreground">
-            Max {report?.subjectLimit || 25} subjects shown per check
+      <div className="border border-border rounded-xl bg-card overflow-hidden">
+        <div className="px-4 py-3 bg-muted/40 border-b border-border flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-foreground">
+            Integrity checks &amp; affected accounts
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            Max {report?.subjectLimit || 25} accounts shown per check
           </span>
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
-            <RefreshCw className="size-4 animate-spin" />
+          <div className="p-10 text-center text-sm text-muted-foreground flex items-center justify-center gap-2" role="status">
+            <RefreshCw className="size-4 animate-spin" aria-hidden="true" />
             <span>Scanning identity integrity…</span>
           </div>
         ) : report?.checks && report.checks.length > 0 ? (
           <div className="divide-y divide-border">
             {report.checks.map((item) => {
               const severityMeta = {
-                HIGH: { badge: "bg-rose-100 text-rose-800 border-rose-300", label: "High" },
-                MEDIUM: { badge: "bg-amber-100 text-amber-800 border-amber-300", label: "Medium" },
-                LOW: { badge: "bg-slate-100 text-slate-800 border-slate-300", label: "Low" },
-              }[item.severity] || { badge: "bg-slate-100 text-slate-800 border-slate-300", label: item.severity };
+                HIGH: { badge: "bg-destructive/10 text-destructive border-destructive/30", label: "High" },
+                MEDIUM: { badge: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30", label: "Medium" },
+                LOW: { badge: "bg-muted text-muted-foreground border-border", label: "Low" },
+              }[item.severity] || { badge: "bg-muted text-muted-foreground border-border", label: item.severity };
 
               return (
                 <div key={item.check} className="p-4 space-y-3" data-testid={`integrity-check-${item.check}`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-sm text-foreground">
                           {formatCheckCode(item.check)}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${severityMeta.badge}`}
+                          className={`px-2 py-0.5 rounded-full border text-xs font-medium ${severityMeta.badge}`}
                         >
                           {severityMeta.label}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-muted text-foreground text-xs font-mono font-semibold">
+                        <span className="px-2 py-0.5 rounded-full bg-muted text-foreground text-xs font-mono font-medium tabular-nums">
                           {item.count} affected
                         </span>
                       </div>
@@ -268,27 +275,26 @@ export function IdentityHealthPanel() {
                         onClick={(event) => { setRepairAnchor(event.currentTarget); setConfirmRepairOpen(true); }}
                         className="text-xs shrink-0 self-start sm:self-center"
                       >
-                        <Wrench className="size-3 mr-1" /> Repair drift
+                        <Wrench className="size-3.5 mr-1" aria-hidden="true" /> Repair drift
                       </Button>
                     )}
                   </div>
 
-                  {/* Subjects list */}
                   {item.subjects && item.subjects.length > 0 && (
                     <div className="space-y-1.5 pt-1">
-                      <span className="text-2xs font-semibold text-muted-foreground uppercase tracking-wider block">
-                        Affected Subject Accounts:
+                      <span className="text-xs font-medium text-muted-foreground block">
+                        Affected account IDs:
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {item.subjects.map((subId, idx) => (
                           <Link
                             key={idx}
                             href={`/app/administration/users/${encodeURIComponent(subId)}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-muted/60 hover:bg-muted text-xs font-mono text-primary border border-border/60 hover:underline transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-muted/60 hover:bg-muted text-xs font-mono text-primary border border-border hover:underline transition"
                             data-testid="integrity-subject-link"
                           >
                             <span>{subId}</span>
-                            <ExternalLink className="size-2.5 opacity-60" />
+                            <ExternalLink className="size-3 opacity-70" aria-hidden="true" />
                           </Link>
                         ))}
                       </div>
@@ -300,7 +306,7 @@ export function IdentityHealthPanel() {
           </div>
         ) : (
           <div className="p-10 text-center space-y-2 text-xs text-muted-foreground">
-            <CheckCircle2 className="size-8 text-emerald-600 mx-auto" />
+            <CheckCircle2 className="size-8 text-emerald-600 dark:text-emerald-400 mx-auto" aria-hidden="true" />
             <p className="font-semibold text-foreground text-sm">
               All identity integrity checks passing
             </p>
@@ -309,36 +315,37 @@ export function IdentityHealthPanel() {
         )}
       </div>
 
-      {/* Confirmation Modal for Safe Repair (Copy Drift) */}
       <AlertDialog anchor={repairAnchor} open={confirmRepairOpen} onOpenChange={setConfirmRepairOpen}>
         <AlertDialogContent data-testid="repair-copy-drift-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Copy Drift Repair</AlertDialogTitle>
+            <AlertDialogTitle>Confirm copy drift repair</AlertDialogTitle>
             <AlertDialogDescription>
               Safe repair will synchronize stale name, job title, and contact copy values in the identity table with the authoritative Employee Master records. No credentials, tokens, or HR data will be altered.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
-            <span className="font-semibold block">Audited Action</span>
-            <p>This repair is executed idempotently and recorded in the security audit log.</p>
+          <div className="p-3 rounded-lg bg-primary/10 border border-primary/25 text-xs text-foreground space-y-1">
+            <span className="font-semibold block">Audited action</span>
+            <p className="text-muted-foreground">This repair is executed idempotently and recorded in the security audit log.</p>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel asChild><Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmRepairOpen(false)}
-              disabled={repairing}
-            >
-              Cancel
-            </Button></AlertDialogCancel>
+            <AlertDialogCancel asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmRepairOpen(false)}
+                disabled={repairing}
+              >
+                Cancel
+              </Button>
+            </AlertDialogCancel>
             <Button
               size="sm"
               disabled={repairing}
               onClick={handleRepairCopyDrift}
               data-testid="confirm-repair-drift-btn"
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+              className="font-semibold"
             >
-              {repairing ? "Repairing…" : "Confirm & Repair"}
+              {repairing ? "Repairing…" : "Confirm & repair"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -346,4 +353,3 @@ export function IdentityHealthPanel() {
     </div>
   );
 }
-

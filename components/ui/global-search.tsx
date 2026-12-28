@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { usePermission } from "@/hooks/usePermission";
-import { getFilteredNavGroups, isPureSystemAdmin } from "@/lib/navigation/internal-nav";
+import { useInternalNavigation } from "@/hooks/useInternalNavigation";
 import { cn } from "@/lib/utils";
 import { Command, CommandGroup, CommandItem, CommandList } from "./command";
 import { commandCenterIcons as icons } from "./command-center-icons";
@@ -31,23 +31,20 @@ type Entry = {
 };
 
 const shortcuts = [
-  { title: "Create requisition", detail: "Start a new request", href: "/app/requests/new", icon: icons.action, permissions: ["REQUISITION_CREATE", "REQUISITION.CREATE"] },
+  { title: "Create requisition", detail: "Start a new request", href: "/app/requests/new", icon: icons.action, permissions: ["REQUISITION_CREATE"] },
   { title: "Review approvals", detail: "Open your approval inbox", href: "/app/approvals", icon: internalSidebarIcons["nav-approvals"], navId: "nav-approvals" },
   { title: "Add employee", detail: "Create a workforce record", href: "/app/employees/new", icon: internalSidebarIcons["nav-employees"], permissions: ["EMPLOYEE_CREATE"] },
-  { title: "My requests", detail: "Track your requisitions", href: "/app/requests?scope=mine", icon: internalSidebarIcons["nav-requisitions"], navId: "sub-my-requests" },
-  { title: "Open schedule", detail: "View your work calendar", href: "/app/schedule", icon: internalSidebarIcons["nav-schedule"], navId: "nav-schedule" },
-  { title: "Open budget control", detail: "Review allocations and spending", href: "/app/budget", icon: internalSidebarIcons["nav-budget"], navId: "nav-budget" },
-  { title: "Open vendor directory", detail: "Find outsourcing partners", href: "/app/vendors", icon: internalSidebarIcons["nav-vendors"], navId: "nav-vendors" },
-  { title: "Open my documents", detail: "View your employee documents", href: "/app/my-docs", icon: internalSidebarIcons["nav-my-docs"], navId: "nav-my-docs" },
+  { title: "My requests", detail: "Track your requisitions", href: "/app/requests?scope=mine", icon: internalSidebarIcons["nav-requisitions"], navId: "nav-requisitions" },
+  { title: "Open vendors", detail: "Review documents and department groups", href: "/app/vendors", icon: internalSidebarIcons["nav-vendors"], navId: "nav-vendors" },
 ];
 
 const additionalPages = [
-  { title: "My Profile", href: "/app/profile", icon: internalSidebarIcons["nav-user-dashboard"] },
-  { title: "Business Units", href: "/app/administration/master-data/organization?view=grouped&type=2", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
-  { title: "Departments", href: "/app/administration/master-data/organization?view=grouped&type=3", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
-  { title: "Sections", href: "/app/administration/master-data/organization?view=grouped&type=4", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
+  { title: "My Profile", href: "/app/me/security", icon: internalSidebarIcons["nav-user-dashboard"] },
+  { title: "Business Units", href: "/app/administration/organization?view=grouped&type=BU_SECTOR", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
+  { title: "Departments", href: "/app/administration/organization?view=grouped&type=DEPARTMENT", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
+  { title: "Sections", href: "/app/administration/organization?view=grouped&type=SECTION", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
   { title: "HR Review", href: "/app/approvals?tab=mine", navId: "nav-approvals", icon: internalSidebarIcons["nav-approvals"] },
-  { title: "Workforce Management", href: "/app/workforce", navId: "nav-employees", icon: internalSidebarIcons["nav-employees"] },
+  { title: "Workforce Management", href: "/app/employees", navId: "nav-employees", icon: internalSidebarIcons["nav-employees"] },
 ];
 
 const recordIcons: Record<string, string | IconifyIcon> = {
@@ -65,7 +62,8 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("All");
-  const { can, user, permissions, isSuperAdmin } = usePermission();
+  const { can } = usePermission();
+  const { navGroups: groups } = useInternalNavigation();
   const router = useRouter();
 
   function changeOpen(next: boolean) {
@@ -87,17 +85,6 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
     return () => document.removeEventListener("keydown", handleShortcut);
   }, [open]);
 
-  const roles = user?.roles ?? [];
-  const navContext = {
-    userId: user?.userId,
-    username: user?.username,
-    roles,
-    permissions,
-    scopes: user?.scopes,
-    isSuperAdmin,
-    isSystemAdmin: !isSuperAdmin && (roles.includes("SYSTEM_ADMIN") || roles.includes("ADMIN")),
-  };
-  const groups = getFilteredNavGroups(navContext);
   const navIds = new Set(groups.flatMap(group => group.items.flatMap(item => [item.id, ...(item.items ?? []).map(sub => sub.id)])));
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const searching = terms.length > 0;
@@ -110,7 +97,7 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
     return terms.every(term => value.includes(term));
   };
   const actions = showsActions ? shortcuts.filter(action =>
-    (action.permissions ? action.permissions.some(can) && !isPureSystemAdmin(navContext) : !action.navId || navIds.has(action.navId)) &&
+    (action.permissions ? action.permissions.some(can) : !action.navId || navIds.has(action.navId)) &&
     matches(action)
   ) : [];
   const seen = new Set<string>();

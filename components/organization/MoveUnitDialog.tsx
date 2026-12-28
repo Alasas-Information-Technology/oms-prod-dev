@@ -11,7 +11,6 @@ import {
   Loader2,
   RefreshCw,
   AlertCircle,
-  ExternalLink,
 } from "lucide-react";
 
 import {
@@ -50,7 +49,11 @@ const STEP_TITLES = [
   "Confirm move",
 ];
 
-export function MoveUnitDialog({
+export function MoveUnitDialog(props: MoveUnitDialogProps) {
+  return props.open ? <MoveUnitForm key={props.unit?.orgUnitId} {...props} /> : null;
+}
+
+function MoveUnitForm({
   open,
   onOpenChange,
   unit,
@@ -61,7 +64,7 @@ export function MoveUnitDialog({
   const [targetParentUnit, setTargetParentUnit] = React.useState<OrgUnitSummaryDto | null>(null);
   const [conflictError, setConflictError] = React.useState<string | null>(null);
   const [cycleError, setCycleError] = React.useState<string | null>(null);
-  const [budgetBlockedError, setBudgetBlockedError] = React.useState<{ message: string; links?: { title: string; url: string }[] } | null>(null);
+  const [budgetBlockedError, setBudgetBlockedError] = React.useState<{ message: string } | null>(null);
 
   // Queries for unit & live state
   const unitId = unit?.orgUnitId || "";
@@ -89,18 +92,6 @@ export function MoveUnitDialog({
   const unitTypeId = unit?.type?.orgUnitTypeId ?? unit?.orgUnitType?.orgUnitTypeId ?? unit?.orgUnitTypeId;
   const { data: allowedParents } = useAllowedParentTypes(unitTypeId, { enabled: Boolean(open && unitTypeId) });
 
-  // Reset state on open
-  React.useEffect(() => {
-    if (open) {
-      setStep(1);
-      setTargetParentId(null);
-      setTargetParentUnit(null);
-      setConflictError(null);
-      setCycleError(null);
-      setBudgetBlockedError(null);
-    }
-  }, [open]);
-
   // Formatting paths
   const oldPath = React.useMemo(() => {
     if (!unit) return "";
@@ -121,7 +112,6 @@ export function MoveUnitDialog({
   if (!unit) return null;
 
   const currentDetail = liveDetail || unit;
-  const typeCode = unit.type?.code || unit.orgUnitType?.code || "DEPARTMENT";
   const typeName = unit.type?.name || unit.orgUnitType?.name || "Unit";
 
   // Allowed parent types from API (tbl_Org_Unit_Type_Parents)
@@ -132,7 +122,8 @@ export function MoveUnitDialog({
 
   // Counts & children
   const insideChildCount = childrenList?.length ?? currentDetail.childCount ?? 0;
-  const peopleCount = (currentDetail as any).peopleCount ?? (currentDetail as any).assignedUserCount ?? 0;
+  const counts = currentDetail as { peopleCount?: number; assignedUserCount?: number };
+  const peopleCount = counts.peopleCount ?? counts.assignedUserCount ?? 0;
   const childTypeWord = insideChildCount === 1 ? "sub-unit" : "sub-units";
 
   const isLoadingCounts = isLoadingLiveDetail || isLoadingChildren || isLoadingOldAncestors || isLoadingNewAncestors;
@@ -217,7 +208,7 @@ export function MoveUnitDialog({
                 });
                 toast.success(`${unit.name} restored to original parent.`);
                 onSuccess?.();
-              } catch (undoErr: unknown) {
+              } catch {
                 toast.error("Could not undo move. The organization structure was updated.");
                 onSuccess?.();
               }
@@ -227,7 +218,9 @@ export function MoveUnitDialog({
       } else {
         toast.success(`${unit.name} moved to ${targetName}.`);
       }
-    } catch (err: any) {
+    } catch (error) {
+      type Failure = { code?: string; message?: string; status?: number };
+      const err = error as Failure & { response?: { data?: Failure; status?: number } };
       const status = err?.response?.status || err?.status;
       const errorCode = err?.response?.data?.code || err?.code;
       const errorMsg = err?.response?.data?.message || err?.message;
@@ -239,7 +232,6 @@ export function MoveUnitDialog({
       } else if (errorCode === "ORG_MOVE_BLOCKED_BUDGET" || errorMsg?.includes("budget")) {
         setBudgetBlockedError({
           message: "Moving this department is blocked by active financial commitments or budget records.",
-          links: [{ title: "View Department Budgets", url: `/app/budget/dept-budget?unit=${unit.orgUnitId}` }],
         });
       } else {
         toast.error(errorMsg || `Failed to move ${typeName.toLowerCase()}. Please choose a different parent.`);
@@ -320,18 +312,6 @@ export function MoveUnitDialog({
               <span>Move Blocked</span>
             </div>
             <p>{budgetBlockedError.message}</p>
-            {budgetBlockedError.links?.map((link) => (
-              <a
-                key={link.title}
-                href={link.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-primary underline text-xs pt-1"
-              >
-                {link.title}
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            ))}
           </div>
         )}
 

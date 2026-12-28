@@ -29,10 +29,8 @@ export function useCatalog() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (cachedCatalog) {
-      setCatalog(cachedCatalog);
-      return;
-    }
+    // Skip fetching when the module-level cache already populated initial state.
+    if (cachedCatalog) return;
     let mounted = true;
     loadCatalog()
       .then((loaded) => {

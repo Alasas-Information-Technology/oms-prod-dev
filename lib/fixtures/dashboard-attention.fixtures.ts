@@ -38,7 +38,7 @@ export function getNeedsAttentionSummary(userId?: string) {
       type: "candidates",
       label: "Interview bypass",
       count: 0,
-      href: "/app/candidates?tab=needs-my-action",
+      href: "/app/requests?view=mine",
       description: "Executive candidate waiver approval requests",
       // TODO(candidates): wire when the module ships
     },
@@ -100,7 +100,7 @@ export const DASHBOARD_ATTENTION_FIXTURES: AttentionItem[] = [
     type: "candidates",
     label: "Interview bypass",
     count: 0,
-    href: "/app/candidates?tab=needs-my-action",
+    href: "/app/requests?view=mine",
     description: "Executive candidate waiver approval requests",
   },
   {
