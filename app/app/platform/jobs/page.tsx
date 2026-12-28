@@ -1,39 +1,229 @@
 "use client";
 
 import * as React from "react";
-import { getPlatformDashboard, runPlatformJob, type PlatformJob } from "@/lib/api/platform";
+import {
+  Clock,
+  Loader2,
+  PlayCircle,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+} from "recharts";
+import {
+  getPlatformDashboard,
+  runPlatformJob,
+  type PlatformJob,
+} from "@/lib/api/platform";
 
-function jobStatusBadge(result: string) {
-  if (result === "OK") {
+type StatusFilter = "all" | "awaiting" | "running" | "completed" | "failed";
+type FrequencyFilter = "all" | "daily" | "hourly" | "5-30min" | "6hours";
+type MetricKey = "lastDuration" | "lastRun" | "nextRun" | "route";
+
+interface RunSample {
+  id: string;
+  label: string;
+  durationMs: number;
+  result: string;
+}
+
+const METRIC_OPTIONS: Array<{ key: MetricKey; label: string }> = [
+  { key: "lastDuration", label: "Last duration" },
+  { key: "lastRun", label: "Last run" },
+  { key: "nextRun", label: "Next run" },
+  { key: "route", label: "Route" },
+];
+
+const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "awaiting", label: "Awaiting run" },
+  { value: "running", label: "Running" },
+  { value: "completed", label: "Completed" },
+  { value: "failed", label: "Failed" },
+];
+
+function getJobStatusKey(
+  job: PlatformJob,
+  runningJobName: string | null,
+): Exclude<StatusFilter, "all"> {
+  if (runningJobName === job.name) return "running";
+  if (job.result === "OK") return "completed";
+  if (job.result === "NEVER") return "awaiting";
+  return "failed";
+}
+
+function formatDuration(ms: number | null): string {
+  if (ms === null || Number.isNaN(ms)) return "—";
+  if (ms >= 1000) return `${(ms / 1000).toFixed(2)} s`;
+  return `${Math.round(ms)} ms`;
+}
+
+function formatTimestamp(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function matchesFrequency(schedule: string, filter: FrequencyFilter): boolean {
+  if (filter === "all") return true;
+  const s = schedule.toLowerCase();
+  if (filter === "daily") return s.startsWith("daily");
+  if (filter === "hourly") return s === "hourly" || s.includes("every hour");
+  if (filter === "5-30min") {
+    return /every\s+(5|10|15|20|30)\s*min/.test(s);
+  }
+  if (filter === "6hours") return s.includes("6 hour");
+  return true;
+}
+
+function statusBadge(status: Exclude<StatusFilter, "all">) {
+  if (status === "running") {
     return (
-      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+        <span className="size-1.5 rounded-full bg-amber-500 motion-safe:animate-pulse" />
+        Running
+      </span>
+    );
+  }
+  if (status === "completed") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+        <span className="size-1.5 rounded-full bg-emerald-500" />
         Succeeded
       </span>
     );
   }
-  if (result === "NEVER") {
+  if (status === "failed") {
     return (
-      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-        Awaiting run
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-medium text-destructive">
+        <span className="size-1.5 rounded-full bg-destructive" />
+        Failed
       </span>
     );
   }
   return (
-    <span className="rounded-full bg-destructive/15 px-2.5 py-0.5 text-xs font-medium text-destructive">
-      Failed
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+      <span className="size-1.5 rounded-full bg-muted-foreground/60" />
+      Awaiting run
     </span>
+  );
+}
+
+function JobRunChart({ runs }: { runs: RunSample[] }) {
+  if (runs.length === 0) {
+    return (
+      <div className="flex h-[76px] items-center justify-center rounded-lg border border-dashed border-border/80 bg-muted/25 px-3 text-center text-xs text-muted-foreground">
+        No recorded runs yet
+      </div>
+    );
+  }
+
+  const avgMs =
+    runs.reduce((sum, r) => sum + r.durationMs, 0) / Math.max(runs.length, 1);
+
+  return (
+    <div
+      className="h-[76px] w-full"
+      aria-label={`Duration chart for ${runs.length} recorded run${runs.length === 1 ? "" : "s"}`}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={runs}
+          margin={{ top: 8, right: 4, left: 4, bottom: 0 }}
+        >
+          <XAxis
+            dataKey="label"
+            axisLine={{ stroke: "var(--border)" }}
+            tickLine={false}
+            tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+            height={18}
+          />
+          {runs.length > 1 && (
+            <ReferenceLine
+              y={avgMs}
+              stroke="var(--muted-foreground)"
+              strokeDasharray="3 3"
+              strokeOpacity={0.5}
+            />
+          )}
+          <Tooltip
+            cursor={{ fill: "var(--muted)", opacity: 0.45 }}
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null;
+              const sample = payload[0].payload as RunSample;
+              return (
+                <div className="rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground">
+                  <div className="font-medium">{sample.label}</div>
+                  <div className="mt-0.5 tabular-nums text-muted-foreground">
+                    {formatDuration(sample.durationMs)} ·{" "}
+                    {sample.result === "OK" ? "Succeeded" : sample.result}
+                  </div>
+                </div>
+              );
+            }}
+          />
+          <Bar dataKey="durationMs" radius={[4, 4, 0, 0]} maxBarSize={24}>
+            {runs.map((entry) => {
+              const fill =
+                entry.result !== "OK"
+                  ? "var(--destructive)"
+                  : runs.length > 1 && entry.durationMs > avgMs * 1.15
+                    ? "#f59e0b"
+                    : "#10b981";
+              return <Cell key={entry.id} fill={fill} />;
+            })}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
 export default function PlatformJobsPage() {
   const [jobs, setJobs] = React.useState<PlatformJob[]>([]);
+  const [runHistory, setRunHistory] = React.useState<
+    Record<string, RunSample[]>
+  >({});
   const [selected, setSelected] = React.useState<PlatformJob | null>(null);
   const [reason, setReason] = React.useState("");
-  const [running, setRunning] = React.useState(false);
+  const [runningJobName, setRunningJobName] = React.useState<string | null>(
+    null,
+  );
+  const [elapsedMs, setElapsedMs] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
   const [reloadKey, setReloadKey] = React.useState(0);
   const [message, setMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+
+  const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
+  const [frequencyFilter, setFrequencyFilter] =
+    React.useState<FrequencyFilter>("all");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [metricsMenuOpen, setMetricsMenuOpen] = React.useState(false);
+  const [visibleMetrics, setVisibleMetrics] = React.useState<
+    Record<MetricKey, boolean>
+  >({
+    lastDuration: true,
+    lastRun: true,
+    nextRun: true,
+    route: false,
+  });
+
+  const metricsMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   const retry = React.useCallback(() => {
     setLoading(true);
@@ -45,7 +235,28 @@ export default function PlatformJobsPage() {
     let active = true;
     getPlatformDashboard()
       .then((d) => {
-        if (active) setJobs(d.jobs);
+        if (!active) return;
+        setJobs(d.jobs);
+        setRunHistory((prev) => {
+          const next = { ...prev };
+          for (const job of d.jobs) {
+            if (
+              job.durationMs !== null &&
+              job.result !== "NEVER" &&
+              (!next[job.name] || next[job.name].length === 0)
+            ) {
+              next[job.name] = [
+                {
+                  id: `${job.name}-latest`,
+                  label: "Latest",
+                  durationMs: job.durationMs,
+                  result: job.result,
+                },
+              ];
+            }
+          }
+          return next;
+        });
       })
       .catch((err: Error) => {
         if (active) setError(err.message || "Could not load scheduled jobs.");
@@ -59,43 +270,315 @@ export default function PlatformJobsPage() {
   }, [reloadKey]);
 
   React.useEffect(() => {
+    if (!runningJobName) return;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      setElapsedMs(Date.now() - startedAt);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [runningJobName]);
+
+  React.useEffect(() => {
     if (!selected) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !running) {
+      if (e.key === "Escape" && !runningJobName) {
         setSelected(null);
         setReason("");
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected, running]);
+  }, [selected, runningJobName]);
+
+  React.useEffect(() => {
+    if (!metricsMenuOpen) return;
+    const onClickOutside = (e: MouseEvent) => {
+      if (
+        metricsMenuRef.current &&
+        !metricsMenuRef.current.contains(e.target as Node)
+      ) {
+        setMetricsMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMetricsMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onClickOutside);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [metricsMenuOpen]);
 
   const confirmRun = async () => {
-    if (!selected || reason.trim().length < 3) return;
+    if (!selected || reason.trim().length < 3 || runningJobName) return;
+    const targetJob = selected;
+    const submittedReason = reason.trim();
     setError(null);
     setMessage(null);
-    setRunning(true);
+    setElapsedMs(0);
+    setRunningJobName(targetJob.name);
+    setSelected(null);
+    setReason("");
+
     try {
-      const res = await runPlatformJob(selected.name, reason.trim());
-      setMessage(`Ran "${selected.label}" (${res.result === "OK" ? "Succeeded" : res.result}, ${res.durationMs} ms).`);
-      setSelected(null);
-      setReason("");
-      retry();
+      const res = await runPlatformJob(targetJob.name, submittedReason);
+      const outcomeLabel = res.result === "OK" ? "Succeeded" : res.result;
+      setMessage(
+        `Ran "${targetJob.label}" (${outcomeLabel}, ${formatDuration(res.durationMs)}).`,
+      );
+      setRunHistory((prev) => {
+        const existing = prev[targetJob.name] ?? [];
+        const timeLabel = new Date().toLocaleTimeString(undefined, {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const nextSample: RunSample = {
+          id: `${targetJob.name}-${Date.now()}`,
+          label: existing.length === 0 ? "Now" : timeLabel,
+          durationMs: res.durationMs,
+          result: res.result,
+        };
+        return {
+          ...prev,
+          [targetJob.name]: [...existing, nextSample].slice(-7),
+        };
+      });
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.name === targetJob.name
+            ? {
+                ...j,
+                result: res.result,
+                durationMs: res.durationMs,
+                lastRunAt: new Date().toISOString(),
+              }
+            : j,
+        ),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to run job.");
     } finally {
-      setRunning(false);
+      setRunningJobName(null);
+      setElapsedMs(0);
     }
   };
 
+  const counts = React.useMemo(() => {
+    let running = 0;
+    let completed = 0;
+    let failed = 0;
+    for (const job of jobs) {
+      const st = getJobStatusKey(job, runningJobName);
+      if (st === "running") running += 1;
+      else if (st === "completed") completed += 1;
+      else if (st === "failed") failed += 1;
+    }
+    return { total: jobs.length, running, completed, failed };
+  }, [jobs, runningJobName]);
+
+  const filteredJobs = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return jobs.filter((job) => {
+      const st = getJobStatusKey(job, runningJobName);
+      const matchesStatus = statusFilter === "all" || st === statusFilter;
+      const matchesFreq = matchesFrequency(job.schedule, frequencyFilter);
+      const matchesSearch =
+        q.length === 0 ||
+        job.label.toLowerCase().includes(q) ||
+        job.schedule.toLowerCase().includes(q) ||
+        job.name.toLowerCase().includes(q);
+      return matchesStatus && matchesFreq && matchesSearch;
+    });
+  }, [jobs, runningJobName, statusFilter, frequencyFilter, searchQuery]);
+
+  const hasActiveFilters =
+    statusFilter !== "all" ||
+    frequencyFilter !== "all" ||
+    searchQuery.trim().length > 0;
+
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setFrequencyFilter("all");
+    setSearchQuery("");
+  };
+
+  const enabledMetricCount = Object.values(visibleMetrics).filter(Boolean).length;
+
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Scheduled jobs</h1>
-        <p className="text-sm text-muted-foreground">
-          Review background jobs and trigger a run with an audited reason.
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Scheduled jobs
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Review background jobs, monitor recorded execution trends, and
+            trigger a live run.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
+            <span className="size-2 rounded-full bg-muted-foreground/60" />
+            <span>
+              Total:{" "}
+              <strong className="font-semibold text-foreground tabular-nums">
+                {counts.total}
+              </strong>
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
+            <span className="size-2 rounded-full bg-amber-500" />
+            <span>
+              Running:{" "}
+              <strong className="font-semibold text-foreground tabular-nums">
+                {counts.running}
+              </strong>
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            <span>
+              Completed:{" "}
+              <strong className="font-semibold text-foreground tabular-nums">
+                {counts.completed}
+              </strong>
+            </span>
+          </span>
+          {counts.failed > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-destructive">
+              <span className="size-2 rounded-full bg-destructive" />
+              <span>
+                Failed:{" "}
+                <strong className="font-semibold tabular-nums">
+                  {counts.failed}
+                </strong>
+              </span>
+            </span>
+          )}
+        </div>
       </header>
+
+      <section
+        aria-label="Filter scheduled jobs"
+        className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div
+          role="group"
+          aria-label="Filter by status"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {STATUS_FILTERS.filter(
+            (f) => f.value !== "failed" || counts.failed > 0 || statusFilter === "failed",
+          ).map((item) => {
+            const active = statusFilter === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(item.value)}
+                className={
+                  active
+                    ? "min-h-11 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    : "min-h-11 rounded-full border border-border bg-card px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                }
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative min-w-[180px] flex-1 sm:flex-initial">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              aria-label="Search scheduled jobs"
+              placeholder="Search jobs"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-52"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="frequency-filter"
+              className="hidden text-xs font-medium text-muted-foreground sm:inline"
+            >
+              Frequency
+            </label>
+            <select
+              id="frequency-filter"
+              value={frequencyFilter}
+              onChange={(e) =>
+                setFrequencyFilter(e.target.value as FrequencyFilter)
+              }
+              className="min-h-11 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">All frequencies</option>
+              <option value="daily">Daily</option>
+              <option value="hourly">Hourly</option>
+              <option value="5-30min">Every 5–30 min</option>
+              <option value="6hours">Every 6 hours</option>
+            </select>
+          </div>
+
+          <div className="relative" ref={metricsMenuRef}>
+            <button
+              type="button"
+              aria-expanded={metricsMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setMetricsMenuOpen((open) => !open)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <SlidersHorizontal
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <span>Customize metrics</span>
+            </button>
+
+            {metricsMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Visible card metrics"
+                className="absolute right-0 z-30 mt-1.5 w-52 rounded-xl border border-border bg-popover p-2 text-popover-foreground"
+              >
+                <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+                  Visible card metrics
+                </div>
+                {METRIC_OPTIONS.map((option) => (
+                  <label
+                    key={option.key}
+                    className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-foreground hover:bg-accent"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={visibleMetrics[option.key]}
+                      onChange={(e) =>
+                        setVisibleMetrics((prev) => ({
+                          ...prev,
+                          [option.key]: e.target.checked,
+                        }))
+                      }
+                      className="size-4 rounded border-border accent-primary"
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       {error && (
         <div
@@ -112,59 +595,212 @@ export default function PlatformJobsPage() {
           </button>
         </div>
       )}
+
       {message && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-sm text-emerald-700 dark:text-emerald-300"
+          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-sm text-emerald-700 dark:text-emerald-300"
         >
-          {message}
+          <span>{message}</span>
+          <button
+            type="button"
+            aria-label="Dismiss message"
+            onClick={() => setMessage(null)}
+            className="inline-flex size-8 items-center justify-center rounded-md hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
         </div>
       )}
 
       {loading && jobs.length === 0 ? (
-        <div className="min-h-[320px] animate-pulse rounded-2xl bg-muted/40" aria-busy="true" />
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-xs text-muted-foreground">
-                <th className="p-4 font-medium">Job</th>
-                <th className="p-4 font-medium">Schedule</th>
-                <th className="p-4 font-medium">Last result</th>
-                <th className="p-4 text-right font-medium">Duration</th>
-                <th className="p-4 text-right font-medium">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/70">
-              {jobs.map((job) => (
-                <tr key={job.name}>
-                  <td className="p-4 font-medium">{job.label}</td>
-                  <td className="p-4 text-muted-foreground">{job.schedule}</td>
-                  <td className="p-4">{jobStatusBadge(job.result)}</td>
-                  <td className="p-4 text-right text-muted-foreground tabular-nums">
-                    {job.durationMs !== null ? `${job.durationMs} ms` : "—"}
-                  </td>
-                  <td className="p-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(job)}
-                      className="min-h-11 rounded-md border border-border px-4 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      Run now
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div
+          aria-busy="true"
+          className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+        >
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-[310px] animate-pulse rounded-2xl border border-border bg-muted/40"
+            />
+          ))}
         </div>
+      ) : filteredJobs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card px-6 py-12 text-center">
+          <p className="text-sm font-medium text-foreground">
+            {jobs.length === 0
+              ? "No scheduled jobs returned by the server."
+              : "No jobs match your current filters."}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="min-h-11 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <section
+          aria-label="Scheduled job cards"
+          className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+        >
+          {filteredJobs.map((job) => {
+            const status = getJobStatusKey(job, runningJobName);
+            const isRunning = status === "running";
+            const runs = runHistory[job.name] ?? [];
+            const avgMs =
+              runs.length > 0
+                ? runs.reduce((sum, r) => sum + r.durationMs, 0) / runs.length
+                : null;
+
+            return (
+              <article
+                key={job.name}
+                className={`flex flex-col justify-between rounded-2xl border bg-card p-5 transition-colors ${
+                  isRunning
+                    ? "border-amber-500/60 ring-2 ring-amber-500/20"
+                    : "border-border hover:border-foreground/20"
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2
+                        className="text-[15px] font-semibold leading-snug text-foreground"
+                        title={job.label}
+                      >
+                        {job.label}
+                      </h2>
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        <Clock className="size-3.5" aria-hidden="true" />
+                        <span>{job.schedule}</span>
+                      </div>
+                    </div>
+                    {statusBadge(status)}
+                  </div>
+
+                  <div className="mt-4 border-t border-border/70 pt-3">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>
+                        {runs.length > 1
+                          ? `Recorded runs (${runs.length})`
+                          : "Recorded runs"}
+                      </span>
+                      <span className="tabular-nums">
+                        {avgMs !== null
+                          ? `Avg ${formatDuration(avgMs)}`
+                          : "Duration pending"}
+                      </span>
+                    </div>
+                    <JobRunChart runs={runs} />
+                  </div>
+
+                  {isRunning && (
+                    <div
+                      role="status"
+                      className="mt-3.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3"
+                    >
+                      <div className="flex items-center justify-between text-xs text-amber-800 dark:text-amber-200">
+                        <span className="font-medium">Executing job…</span>
+                        <span className="tabular-nums font-semibold">
+                          {(elapsedMs / 1000).toFixed(1)} s
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-amber-500/20">
+                        <div className="h-full w-2/3 rounded-full bg-amber-500 motion-safe:animate-pulse" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 border-t border-border/70 pt-3.5">
+                  {enabledMetricCount > 0 && (
+                    <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                      {visibleMetrics.lastDuration && (
+                        <div>
+                          <span className="block text-muted-foreground">
+                            Last duration
+                          </span>
+                          <span className="font-semibold text-foreground tabular-nums">
+                            {formatDuration(job.durationMs)}
+                          </span>
+                        </div>
+                      )}
+                      {visibleMetrics.lastRun && (
+                        <div>
+                          <span className="block text-muted-foreground">
+                            Last run
+                          </span>
+                          <span className="font-semibold text-foreground tabular-nums">
+                            {formatTimestamp(job.lastRunAt)}
+                          </span>
+                        </div>
+                      )}
+                      {visibleMetrics.nextRun && (
+                        <div>
+                          <span className="block text-muted-foreground">
+                            Next run
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            {job.nextRunHint || "—"}
+                          </span>
+                        </div>
+                      )}
+                      {visibleMetrics.route && (
+                        <div className="col-span-2 min-w-0">
+                          <span className="block text-muted-foreground">
+                            Route
+                          </span>
+                          <span
+                            className="block truncate font-mono text-[11px] text-foreground"
+                            title={job.route}
+                          >
+                            {job.route}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={runningJobName !== null}
+                    onClick={() => setSelected(job)}
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {isRunning ? (
+                      <>
+                        <Loader2
+                          className="size-4 text-amber-600 motion-safe:animate-spin dark:text-amber-400"
+                          aria-hidden="true"
+                        />
+                        <span>Running…</span>
+                      </>
+                    ) : (
+                      <>
+                        <PlayCircle
+                          className="size-4 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        <span>Run now</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
       )}
 
       {selected && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={() => {
-            if (!running) {
+            if (!runningJobName) {
               setSelected(null);
               setReason("");
             }
@@ -177,7 +813,10 @@ export default function PlatformJobsPage() {
             className="w-full max-w-md rounded-2xl border border-border bg-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="run-job-title" className="text-base font-semibold">
+            <h2
+              id="run-job-title"
+              className="text-base font-semibold text-foreground"
+            >
               Run “{selected.label}”?
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -189,13 +828,18 @@ export default function PlatformJobsPage() {
                 placeholder="Reason (at least 3 characters)"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && reason.trim().length >= 3) {
+                    void confirmRun();
+                  }
+                }}
                 autoFocus
-                className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  disabled={running}
+                  disabled={runningJobName !== null}
                   onClick={() => {
                     setSelected(null);
                     setReason("");
@@ -206,11 +850,11 @@ export default function PlatformJobsPage() {
                 </button>
                 <button
                   type="button"
-                  disabled={running || reason.trim().length < 3}
-                  onClick={confirmRun}
+                  disabled={runningJobName !== null || reason.trim().length < 3}
+                  onClick={() => void confirmRun()}
                   className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {running ? "Running…" : "Confirm run"}
+                  {runningJobName ? "Running…" : "Confirm run"}
                 </button>
               </div>
             </div>
