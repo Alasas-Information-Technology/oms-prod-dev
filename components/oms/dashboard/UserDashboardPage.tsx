@@ -189,7 +189,9 @@ export default function UserDashboardPage() {
       {!hasWelcomeBanner && <FestivalSlot name="home-card" />}
       {!hasWelcomeBanner && <YearReviewStrip inset />}
 
-      {(hasPlatformView || hasOrgAdminView) && <SuperAdminDashboard />}
+      {(hasPlatformView || hasOrgAdminView) && (
+        <SuperAdminDashboard showAttentionBar={!hasPlatformView} />
+      )}
       {hasPlatformView && <PlatformDashboard />}
 
       {!dashboardView && !isExecutive && modules.length > 0 && (
