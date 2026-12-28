@@ -147,9 +147,9 @@ export function IntakeImportSheet({
               <table className="w-full text-start text-sm">
                 <thead className="bg-muted/50 text-muted-foreground">
                   <tr>
-                    <th className="p-3 text-start font-medium">Result</th>
-                    <th className="p-3 text-start font-medium">Details</th>
-                    <th className="p-3 text-end font-medium">Action</th>
+                    <th scope="col" className="p-3 text-start font-medium">Result</th>
+                    <th scope="col" className="p-3 text-start font-medium">Details</th>
+                    <th scope="col" className="p-3 text-end font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -22,10 +22,12 @@ import {
 
 interface HRWelcomeBannerProps {
   summary: HRPendingSummary;
+  profile?: typeof HR_PROFILE;
 }
 
 export function HRWelcomeBanner({
   summary,
+  profile = HR_PROFILE,
 }: HRWelcomeBannerProps) {
   const [date, setDate] = useState("");
 
@@ -41,9 +43,9 @@ export function HRWelcomeBanner({
     );
   }, []);
 
-  const fest = useFestivalBanner(HR_PROFILE.userName);
+  const fest = useFestivalBanner(profile.userName);
   const greeting =
-    fest.greeting ?? `Welcome back, ${HR_PROFILE.userName}`;
+    fest.greeting ?? `Welcome back, ${profile.userName}`;
 
   const StatusIcon =
     summary.total > 0
@@ -53,15 +55,15 @@ export function HRWelcomeBanner({
   const facts = [
     {
       label: "Organization",
-      value: HR_PROFILE.organization,
+      value: profile.organization,
     },
     {
       label: "Department",
-      value: HR_PROFILE.department,
+      value: profile.department,
     },
     {
       label: "Role",
-      value: HR_PROFILE.role,
+      value: profile.role,
     },
   ];
 

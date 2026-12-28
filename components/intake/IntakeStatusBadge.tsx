@@ -21,7 +21,7 @@ interface IntakeStatusBadgeProps {
 }
 
 const SOLID_CLASS: Partial<Record<IntakeLabelSpec["tone"], string>> = {
-  success: "bg-emerald-700 text-white border-emerald-700 dark:bg-emerald-600 dark:border-emerald-600",
+  success: "bg-success text-white border-success dark:text-secondary",
 };
 
 export function IntakeStatusBadge({
@@ -54,15 +54,15 @@ export function IntakeStatusBadge({
         className={cn(
           "size-1.5 rounded-full shrink-0",
           spec.solid
-            ? "bg-white"
+            ? "bg-current"
             : spec.tone === "success"
-              ? "bg-emerald-600 dark:bg-emerald-400"
+              ? "bg-success"
               : spec.tone === "info"
-                ? "bg-secondary dark:bg-secondary-light"
+                ? "bg-info"
                 : spec.tone === "warning"
-                  ? "bg-amber-600 dark:bg-amber-400"
+                  ? "bg-warning"
                   : spec.tone === "danger"
-                    ? "bg-destructive dark:bg-red-400"
+                    ? "bg-danger"
                     : "bg-muted-foreground",
         )}
       />

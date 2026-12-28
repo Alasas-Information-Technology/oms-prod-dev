@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Search, Upload, AlertTriangle } from "lucide-react";
+import { Check, RefreshCw, Search, Upload, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api/axios";
 import { IntakeStatusBadge } from "@/components/intake/IntakeStatusBadge";
@@ -44,6 +44,7 @@ export interface QueueSubmission {
   submitted_at?: string | null;
   validation_json?: string | null;
   ocr_mismatch_json?: string | null;
+  _warningCount?: number;
 }
 
 interface QueueCounts {
@@ -61,7 +62,8 @@ interface RoundOption {
 }
 
 interface IntakeReviewQueueProps {
-  onCountsChange?: () => void;
+  initialRounds?: RoundOption[];
+  onCountsChange?: (counts?: { needsReview: number; all: number }) => void;
 }
 
 function warningCount(s: QueueSubmission): number {
@@ -78,7 +80,11 @@ function warningCount(s: QueueSubmission): number {
   return n;
 }
 
-export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
+function withWarningCounts(list: QueueSubmission[]): QueueSubmission[] {
+  return list.map((s) => ({ ...s, _warningCount: warningCount(s) }));
+}
+
+export function IntakeReviewQueue({ initialRounds, onCountsChange }: IntakeReviewQueueProps) {
   const router = useRouter();
   const params = useSearchParams();
 
@@ -98,7 +104,13 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
     linked: 0,
     all: 0,
   });
-  const [rounds, setRounds] = useState<RoundOption[]>([]);
+  const [rounds, setRounds] = useState<RoundOption[]>(initialRounds ?? []);
+  const [searchInput, setSearchInput] = useState(q);
+  const [prevQ, setPrevQ] = useState(q);
+  if (q !== prevQ) {
+    setPrevQ(q);
+    setSearchInput(q);
+  }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -133,18 +145,27 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
       const [subRes, cntRes, rndRes] = await Promise.all([
         api.get<{ items: QueueSubmission[] }>(`/intake/submissions${qs.toString() ? `?${qs.toString()}` : ""}`),
         api.get<QueueCounts>(`/intake/submissions/counts${qs.toString() ? `?${qs.toString()}` : ""}`),
-        api.get<{ items: RoundOption[] }>("/intake/rounds"),
+        initialRounds?.length
+          ? Promise.resolve({ data: { items: initialRounds } })
+          : api.get<{ items: RoundOption[] }>("/intake/rounds"),
       ]);
-      setItems(subRes.data?.items ?? []);
-      setCounts(cntRes.data ?? { needsReview: 0, sentBack: 0, approved: 0, imported: 0, linked: 0, all: 0 });
+      const nextCounts = cntRes.data ?? { needsReview: 0, sentBack: 0, approved: 0, imported: 0, linked: 0, all: 0 };
+      setItems(withWarningCounts(subRes.data?.items ?? []));
+      setCounts(nextCounts);
       setRounds(rndRes.data?.items ?? []);
-      onCountsChange?.();
+      onCountsChange?.(!roundId && !vendorId ? nextCounts : undefined);
     } catch {
       setError("Could not load the review queue. Try again.");
     } finally {
       setLoading(false);
     }
-  }, [roundId, vendorId, onCountsChange]);
+  }, [roundId, vendorId, initialRounds, onCountsChange]);
+
+  useEffect(() => {
+    if (searchInput === q) return;
+    const t = setTimeout(() => updateParams({ q: searchInput }), 250);
+    return () => clearTimeout(t);
+  }, [searchInput, q, updateParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,13 +177,17 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
         const [subRes, cntRes, rndRes] = await Promise.all([
           api.get<{ items: QueueSubmission[] }>(`/intake/submissions${qs.toString() ? `?${qs.toString()}` : ""}`),
           api.get<QueueCounts>(`/intake/submissions/counts${qs.toString() ? `?${qs.toString()}` : ""}`),
-          api.get<{ items: RoundOption[] }>("/intake/rounds"),
+          initialRounds?.length
+            ? Promise.resolve({ data: { items: initialRounds } })
+            : api.get<{ items: RoundOption[] }>("/intake/rounds"),
         ]);
         if (!cancelled) {
-          setItems(subRes.data?.items ?? []);
-          setCounts(cntRes.data ?? { needsReview: 0, sentBack: 0, approved: 0, imported: 0, linked: 0, all: 0 });
+          const nextCounts = cntRes.data ?? { needsReview: 0, sentBack: 0, approved: 0, imported: 0, linked: 0, all: 0 };
+          setItems(withWarningCounts(subRes.data?.items ?? []));
+          setCounts(nextCounts);
           setRounds(rndRes.data?.items ?? []);
           setError("");
+          onCountsChange?.(!roundId && !vendorId ? nextCounts : undefined);
         }
       } catch {
         if (!cancelled) setError("Could not load the review queue. Try again.");
@@ -174,7 +199,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
     return () => {
       cancelled = true;
     };
-  }, [roundId, vendorId]);
+  }, [roundId, vendorId, initialRounds, onCountsChange]);
 
   const vendorOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -185,7 +210,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
   }, [items]);
 
   const filtered = useMemo(() => {
-    const search = q.trim().toLowerCase();
+    const search = searchInput.trim().toLowerCase();
     return items.filter((s) => {
       const st = String(s.status || "").toUpperCase();
       if (statusFilter === "NEEDS_REVIEW" && !["SUBMITTED", "IN_REVIEW"].includes(st)) return false;
@@ -194,14 +219,14 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
       if (statusFilter === "IMPORTED" && !["IMPORTED", "LINKED"].includes(st)) return false;
       if (statusFilter === "SUBMITTED" && st !== "SUBMITTED") return false;
       if (matchFilter && String(s.match_result || "NONE").toUpperCase() !== matchFilter) return false;
-      if (warningsOnly && warningCount(s) === 0) return false;
+      if (warningsOnly && (s._warningCount ?? 0) === 0) return false;
       if (search) {
         const hay = `${s.full_name || ""} ${s.passportMasked || ""} ${s.vendor_staff_no || ""} ${s.vendor_name || ""}`.toLowerCase();
         if (!hay.includes(search)) return false;
       }
       return true;
     });
-  }, [items, statusFilter, matchFilter, warningsOnly, q]);
+  }, [items, statusFilter, matchFilter, warningsOnly, searchInput]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const selectedRows = useMemo(
@@ -291,7 +316,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
   const returnQuery = params.toString();
 
   return (
-    <section role="tabpanel" aria-label="Review queue" className="space-y-4">
+    <section id="intake-panel-review" role="tabpanel" aria-labelledby="intake-tab-review" className="space-y-4">
       {/* Status chips + search */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter queue by status">
@@ -301,6 +326,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
               <button
                 key={c.key}
                 type="button"
+                aria-pressed={active}
                 onClick={() => updateParams({ status: c.key })}
                 className={`min-h-9 rounded-full border px-3 text-xs font-medium transition-colors ${
                   active
@@ -316,8 +342,8 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
         <div className="relative w-full lg:max-w-xs">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
-            value={q}
-            onChange={(e) => updateParams({ q: e.target.value })}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search name or vendor"
             aria-label="Search review queue"
             className="min-h-10 ps-9"
@@ -387,7 +413,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
 
       {/* Bulk action summary */}
       {bulkSummary && (
-        <div role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-900 dark:text-emerald-200">
+        <div role="status" className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
           {bulkSummary}
         </div>
       )}
@@ -399,7 +425,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
             {selectedIds.length} selected
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" className="min-h-9 text-secondary" disabled={busy} onClick={() => void bulkApprove()}>
+            <Button type="button" size="sm" className="min-h-9" disabled={busy} onClick={() => void bulkApprove()}>
               <Check className="size-4" aria-hidden="true" />
               Approve
             </Button>
@@ -428,7 +454,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
 
       {/* Inline Send back form */}
       {sendBackOpen && (
-        <form onSubmit={bulkSendBack} className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4">
+        <form onSubmit={bulkSendBack} className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-4">
           <Label htmlFor="bulk-sendback-note">Note for the vendor (applies to {selectedIds.length} selected entries)</Label>
           <Input
             id="bulk-sendback-note"
@@ -441,7 +467,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
             <Button type="button" variant="outline" size="sm" onClick={() => setSendBackOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="text-secondary" disabled={busy}>
+            <Button type="submit" size="sm" disabled={busy}>
               Send back entries
             </Button>
           </div>
@@ -449,8 +475,15 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
       )}
 
       {error && (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          <span>{error}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadData()}>
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            Retry
+          </Button>
         </div>
       )}
 
@@ -469,24 +502,24 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
           <table className="w-full text-start text-sm">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
-                <th className="w-10 p-3 text-start">
+                <th scope="col" className="w-10 p-3 text-start">
                   <Checkbox
                     aria-label="Select all entries"
                     checked={filtered.length > 0 && filtered.every((s) => selectedSet.has(s.submission_id))}
                     onCheckedChange={(v) => toggleAll(Boolean(v))}
                   />
                 </th>
-                <th className="p-3 text-start font-medium">Name / passport</th>
-                <th className="p-3 text-start font-medium">Vendor</th>
-                <th className="p-3 text-start font-medium">Status</th>
-                <th className="p-3 text-start font-medium">Warnings</th>
-                <th className="p-3 text-start font-medium">Match</th>
-                <th className="p-3 text-start font-medium">Submitted</th>
+                <th scope="col" className="p-3 text-start font-medium">Name / passport</th>
+                <th scope="col" className="p-3 text-start font-medium">Vendor</th>
+                <th scope="col" className="p-3 text-start font-medium">Status</th>
+                <th scope="col" className="p-3 text-start font-medium">Warnings</th>
+                <th scope="col" className="p-3 text-start font-medium">Match</th>
+                <th scope="col" className="p-3 text-start font-medium">Submitted</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((s) => {
-                const wc = warningCount(s);
+                const wc = s._warningCount ?? 0;
                 const checked = selectedSet.has(s.submission_id);
                 return (
                   <tr key={s.submission_id} className={`border-t border-border ${checked ? "bg-primary/5" : "hover:bg-muted/30"}`}>
@@ -521,7 +554,7 @@ export function IntakeReviewQueue({ onCountsChange }: IntakeReviewQueueProps) {
                     </td>
                     <td className="p-3 align-top">
                       {wc > 0 ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-warning">
                           <AlertTriangle className="size-3.5" aria-hidden="true" />
                           {wc}
                         </span>

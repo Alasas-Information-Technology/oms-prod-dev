@@ -97,7 +97,7 @@ export function LoginForm({
       window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
     } catch (error) {
       setShowRevokeConfirm(false);
-      const code = (error as {code?:string})?.code;
+      const code = (error as { code?: string })?.code;
       if (code === "PASSWORD_CHANGE_REQUIRED") return window.location.replace("/choose-password");
       if (code === "TEMPORARY_PASSWORD_EXPIRED") return setError("Your temporary password has expired. Ask DIEZ for a new one.");
       setError("Invalid work email or password. Please check your credentials.");
@@ -158,7 +158,7 @@ export function LoginForm({
                 </div>
 
                 <Field>
-                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent bg-foreground text-background hover:bg-foreground/90">
+                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent">
                     {isSubmitting ? <span className="flex items-center"><Loader variant="morph" className="mr-2" size={18} label="Logging in..." />Logging in...</span> : "Login"}
                   </Button>
                 </Field>

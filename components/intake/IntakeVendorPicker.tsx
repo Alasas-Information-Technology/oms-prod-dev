@@ -151,13 +151,13 @@ export function IntakeVendorPicker({
           <table className="w-full text-start text-sm">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
-                <th className="w-10 p-3 text-start font-medium">
+                <th scope="col" className="w-10 p-3 text-start font-medium">
                   <span className="sr-only">Select</span>
                 </th>
-                <th className="p-3 text-start font-medium">Vendor</th>
-                <th className="p-3 text-start font-medium">Contact email</th>
-                <th className="p-3 text-start font-medium">Accreditation</th>
-                <th className="p-3 text-start font-medium">Open round</th>
+                <th scope="col" className="p-3 text-start font-medium">Vendor</th>
+                <th scope="col" className="p-3 text-start font-medium">Contact email</th>
+                <th scope="col" className="p-3 text-start font-medium">Accreditation</th>
+                <th scope="col" className="p-3 text-start font-medium">Open round</th>
               </tr>
             </thead>
             <tbody>

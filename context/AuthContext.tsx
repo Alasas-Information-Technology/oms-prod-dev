@@ -22,7 +22,7 @@ import api from "@/lib/api/axios";
 
 type AccountContext = {
   user: Pick<UserSession, "userId">;
-  employee: Pick<UserSession, "employeeId" | "employeeCode" | "audience"> | null;
+  employee: (Pick<UserSession, "employeeId" | "employeeCode" | "audience"> & { displayName?: string | null }) | null;
   roles: string[];
   permissions: string[];
 };
@@ -32,8 +32,10 @@ async function hydrate(session: UserSession): Promise<UserSession> {
   if (data.user.userId.toLowerCase() !== session.userId.toLowerCase()) {
     throw new Error("Account changed during sign-in");
   }
+  const employeeName = data.employee?.displayName?.trim();
   return {
     ...session,
+    fullName: employeeName || session.fullName,
     roles: data.roles,
     permissions: session.permissions.includes("*")
       ? Array.from(new Set([...data.permissions, "*"])) : data.permissions,
