@@ -1,47 +1,25 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
 import {
-  PageBarBreadcrumbs,
-} from "@/components/ui/layouts/page-bar-context";
-
+  fetchDashboard,
+  type SectionHeadDashboardData,
+} from "@/lib/api/dashboards";
+import { getSectionHeadSummary } from "@/lib/fixtures/section-head-dashboard.fixtures";
 import {
-  SectionHeadWelcomeBanner,
-} from "./SectionHeadWelcomeBanner";
-
-import {
-  SectionHeadOverview,
-} from "./SectionHeadOverview";
-
-import {
-  SectionHeadApprovalCentre,
-} from "./SectionHeadApprovalCentre";
-
-import {
-  SectionHeadAttendance,
-} from "./SectionHeadAttendance";
-
-import {
-  SectionHeadWorkPerformance,
-} from "./SectionHeadWorkPerformance";
-
-import {
-  SectionHeadRequisitionOverview,
-} from "./SectionHeadRequisitionOverview";
-
-import {
-  SectionHeadActivity,
-} from "./SectionHeadActivity";
-
-import {
-  SECTION_HEAD_PROFILE,
-  SECTION_HEAD_WORK,
-  SECTION_HEAD_ATTENDANCE,
-  SECTION_HEAD_REQUISITIONS,
-  SECTION_HEAD_PENDING_WORK,
-  SECTION_HEAD_LEAVES,
-  getSectionHeadSummary,
-} from "@/lib/fixtures/section-head-dashboard.fixtures";
-
+  DashboardErrorState,
+  DashboardFreshness,
+  DashboardLoadingSkeleton,
+} from "../DashboardDataBanner";
+import { SectionHeadWelcomeBanner } from "./SectionHeadWelcomeBanner";
+import { SectionHeadOverview } from "./SectionHeadOverview";
+import { SectionHeadApprovalCentre } from "./SectionHeadApprovalCentre";
+import { SectionHeadAttendance } from "./SectionHeadAttendance";
+import { SectionHeadWorkPerformance } from "./SectionHeadWorkPerformance";
+import { SectionHeadRequisitionOverview } from "./SectionHeadRequisitionOverview";
+import { SectionHeadActivity } from "./SectionHeadActivity";
 import styles from "./SectionHeadDashboard.module.css";
 
 const BREADCRUMBS = [
@@ -52,72 +30,81 @@ const BREADCRUMBS = [
 ];
 
 export default function SectionHeadDashboard() {
-  const profile = SECTION_HEAD_PROFILE;
+  const query = useQuery({
+    queryKey: ["dashboard", "section-head"],
+    queryFn: ({ signal }) =>
+      fetchDashboard<SectionHeadDashboardData>("section-head", signal),
+    staleTime: 60_000,
+  });
 
-  const work = SECTION_HEAD_WORK;
+  if (query.isPending) {
+    return (
+      <main className="mx-auto flex w-full flex-col gap-4 px-4 pb-5 sm:px-6">
+        <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
+        <DashboardLoadingSkeleton />
+      </main>
+    );
+  }
 
-  const attendance =
-    SECTION_HEAD_ATTENDANCE;
+  if (query.isError) {
+    return (
+      <main className="mx-auto flex w-full flex-col gap-4 px-4 pb-5 sm:px-6">
+        <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
+        <DashboardErrorState
+          message={query.error.message}
+          onRetry={() => query.refetch()}
+        />
+      </main>
+    );
+  }
 
-  const requests =
-    SECTION_HEAD_REQUISITIONS;
+  const {
+    profile,
+    work,
+    attendance,
+    requisitions: requests,
+    pendingWork,
+    performance,
+    leaves,
+    updatedAt,
+  } = query.data;
 
-  const summary = getSectionHeadSummary(
-    requests,
-  );
+  const summary = getSectionHeadSummary(requests);
 
-  // More Inquiry is excluded because it is
-  // awaiting the employee's response.
-
+  // More Inquiry is excluded because it is awaiting the employee's response.
   const approvalCounts = [
     summary.myApproval,
     work.pending,
     work.attendanceCorrections,
   ];
-
-  const pendingApprovals =
-    approvalCounts.reduce(
-      (total, count) => total + count,
-      0,
-    );
-
-  const approvalCategories =
-    approvalCounts.filter(
-      (count) => count > 0,
-    ).length;
+  const pendingApprovals = approvalCounts.reduce(
+    (total, count) => total + count,
+    0,
+  );
+  const approvalCategories = approvalCounts.filter((count) => count > 0).length;
 
   return (
-    <main className="mx-auto flex w-full  flex-col gap-4 px-4 pb-5 sm:px-6">
-
-      <PageBarBreadcrumbs
-        crumbs={BREADCRUMBS}
-      />
-
-      {/* PAGE HEADER */}
+    <main className="mx-auto flex w-full flex-col gap-4 px-4 pb-5 sm:px-6">
+      <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
 
       <div
         className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
       >
-
         <div>
-
           <h2 className="text-xl font-semibold tracking-tight text-foreground">
             My Dashboard
           </h2>
-
           <p className="mt-1 text-xs text-muted-foreground">
             Section Head workspace
           </p>
-
         </div>
 
-        <span className="text-[11px] text-muted-foreground">
-          Demo data
-        </span>
-
+        <DashboardFreshness
+          updatedAt={updatedAt}
+          isFetching={query.isFetching}
+          onRefresh={() => query.refetch()}
+        />
       </div>
-
-      {/* ANIMATED WELCOME BANNER */}
 
       <SectionHeadWelcomeBanner
         userName={profile.userName}
@@ -128,7 +115,7 @@ export default function SectionHeadDashboard() {
         approvalCategories={approvalCategories}
       />
 
-      {/* KPI CARDS */}
+      <YearReviewStrip />
 
       <SectionHeadOverview
         internalCount={profile.internalCount}
@@ -137,31 +124,21 @@ export default function SectionHeadDashboard() {
         pendingWorkApprovals={work.pending}
       />
 
-      {/* APPROVAL CENTRE AND ATTENDANCE */}
-
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
-
         <div
           className={`${styles.enter} ${styles.delayOne} min-w-0 lg:col-span-3`}
         >
-
           <SectionHeadApprovalCentre
-            pendingRequisitions={
-              summary.myApproval
-            }
+            pendingRequisitions={summary.myApproval}
             pendingWork={work.pending}
-            attendanceCorrections={
-              work.attendanceCorrections
-            }
+            attendanceCorrections={work.attendanceCorrections}
             moreInquiry={work.moreInquiry}
           />
-
         </div>
 
         <div
           className={`${styles.enter} ${styles.delayTwo} min-w-0 lg:col-span-2`}
         >
-
           <SectionHeadAttendance
             present={attendance.present}
             late={attendance.late}
@@ -169,65 +146,29 @@ export default function SectionHeadDashboard() {
             absent={attendance.absent}
             shortHours={work.shortHours}
           />
-
         </div>
-
       </div>
 
-      {/* WEEKLY WORK PERFORMANCE */}
-
-      <div
-        className={`${styles.enter} ${styles.delayThree} min-w-0`}
-      >
-
-        <SectionHeadWorkPerformance />
-
+      <div className={`${styles.enter} ${styles.delayThree} min-w-0`}>
+        <SectionHeadWorkPerformance data={performance} />
       </div>
 
-      {/* SECTION REQUISITION FUNNEL */}
-
-      <div
-        className={`${styles.enter} ${styles.delayFour} min-w-0`}
-      >
-
-        <SectionHeadRequisitionOverview
-          requests={requests}
-        />
-
+      <div className={`${styles.enter} ${styles.delayFour} min-w-0`}>
+        <SectionHeadRequisitionOverview requests={requests} />
       </div>
 
-      {/* SWITCHABLE ACTIVITY TABLE */}
-
-      <div
-        className={`${styles.enter} ${styles.delayFive} min-w-0`}
-      >
-
+      <div className={`${styles.enter} ${styles.delayFive} min-w-0`}>
         <SectionHeadActivity
-          pendingWork={
-            SECTION_HEAD_PENDING_WORK
-          }
+          pendingWork={pendingWork}
           requisitions={requests}
-          leaveRequests={
-            SECTION_HEAD_LEAVES
-          }
+          leaveRequests={leaves}
         />
-
       </div>
-
-      {/* FOOTER */}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
-
-        <span>
-          DIEZ Outsource Management System
-        </span>
-
-        <span>
-          Section Head Dashboard
-        </span>
-
+        <span>DIEZ Outsource Management System</span>
+        <span>Section Head Dashboard</span>
       </div>
-
     </main>
   );
 }

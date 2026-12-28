@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api/axios";
-import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { IntakeStatusBadge } from "@/components/intake/IntakeStatusBadge";
 import { IntakeReviewQueue } from "@/components/intake/IntakeReviewQueue";
 import { Button } from "@/components/ui/button";
@@ -57,16 +57,6 @@ interface IntakeRound {
   vendorsOpened?: number;
   submissionCount: number;
   statusCounts?: StatusCounts;
-}
-
-interface IntakeSubmission {
-  submission_id: string;
-  full_name: string | null;
-  vendor_name: string;
-  vendor_staff_no: string | null;
-  status: string;
-  match_result: string | null;
-  eidMasked: string | null;
 }
 
 interface ImportBatch {
@@ -118,11 +108,11 @@ function RoundProgressBar({ counts }: { counts: StatusCounts }) {
         role="img"
         aria-label={`Entries progress: ${parts.join(", ")}`}
       >
-        {imported > 0 && <div className="bg-emerald-700 dark:bg-emerald-500" style={{ width: seg(imported) }} />}
-        {counts.approved > 0 && <div className="bg-emerald-400 dark:bg-emerald-400/80" style={{ width: seg(counts.approved) }} />}
-        {counts.toReview > 0 && <div className="bg-sky-600 dark:bg-sky-400" style={{ width: seg(counts.toReview) }} />}
-        {counts.sentBack > 0 && <div className="bg-amber-500 dark:bg-amber-400" style={{ width: seg(counts.sentBack) }} />}
-        {counts.draft > 0 && <div className="bg-slate-400/70 dark:bg-slate-500" style={{ width: seg(counts.draft) }} />}
+        {imported > 0 && <div className="bg-success" style={{ width: seg(imported) }} />}
+        {counts.approved > 0 && <div className="bg-success/65" style={{ width: seg(counts.approved) }} />}
+        {counts.toReview > 0 && <div className="bg-info" style={{ width: seg(counts.toReview) }} />}
+        {counts.sentBack > 0 && <div className="bg-warning" style={{ width: seg(counts.sentBack) }} />}
+        {counts.draft > 0 && <div className="bg-muted-foreground/45" style={{ width: seg(counts.draft) }} />}
       </div>
       <p className="text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Entries {total}</span>
@@ -131,6 +121,11 @@ function RoundProgressBar({ counts }: { counts: StatusCounts }) {
     </div>
   );
 }
+
+const INTAKE_BREADCRUMBS = [
+  { label: "Workforce", href: "/app/employees" },
+  { label: "Employee data collection", isCurrent: true },
+];
 
 export default function EmployeeIntakePage() {
   const router = useRouter();
@@ -159,6 +154,14 @@ export default function EmployeeIntakePage() {
       // non-blocking badge count
     }
   }, []);
+
+  const handleQueueCountsChange = useCallback(
+    (next?: { needsReview: number; all: number }) => {
+      if (next) setQueueCounts(next);
+      else void loadCounts();
+    },
+    [loadCounts],
+  );
 
   const load = useCallback(async (activeTab: string) => {
     setLoading(true);
@@ -200,7 +203,7 @@ export default function EmployeeIntakePage() {
         }
         if (!cancelled) {
           setError("");
-          void loadCounts();
+          if (tab !== "review") void loadCounts();
         }
       } catch {
         if (!cancelled) {
@@ -217,6 +220,23 @@ export default function EmployeeIntakePage() {
   }, [tab, loadCounts]);
 
   const setTab = (next: string) => router.replace(`/app/workforce/intake?tab=${next}`);
+
+  const tabKeys = ["rounds", "review", "imports"] as const;
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = tabKeys.indexOf((tabKeys.includes(tab as (typeof tabKeys)[number]) ? tab : "rounds") as (typeof tabKeys)[number]);
+    const isRtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") nextIdx = (idx + (isRtl ? -1 : 1) + tabKeys.length) % tabKeys.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx + (isRtl ? 1 : -1) + tabKeys.length) % tabKeys.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = tabKeys.length - 1;
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      const nextKey = tabKeys[nextIdx];
+      setTab(nextKey);
+      document.getElementById(`intake-tab-${nextKey}`)?.focus();
+    }
+  };
 
   const visibleRounds = useMemo(() => {
     if (roundFilter === "ALL") return rounds;
@@ -280,14 +300,9 @@ export default function EmployeeIntakePage() {
   }, [rounds]);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+    <main className="w-full space-y-6 p-4 sm:p-6 lg:px-8">
+      <PageBarBreadcrumbs crumbs={INTAKE_BREADCRUMBS} />
       <div className="space-y-2">
-        <Breadcrumb
-          items={[
-            { label: "Workforce", href: "/app/employees" },
-            { label: "Employee data collection" },
-          ]}
-        />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight font-display text-foreground">
@@ -297,7 +312,7 @@ export default function EmployeeIntakePage() {
               Collect outsourced staff from vendors, review documents, and prepare employee records.
             </p>
           </div>
-          <Button asChild className="h-10 shrink-0 rounded-lg font-medium text-secondary">
+          <Button asChild className="h-10 shrink-0 rounded-lg font-medium">
             <Link href="/app/workforce/intake/rounds/new">
               <Plus className="size-4" aria-hidden="true" />
               New batch
@@ -314,11 +329,11 @@ export default function EmployeeIntakePage() {
             setTab("rounds");
             setRoundFilter("OPEN");
           }}
-          className="group min-w-0 rounded-xl border border-border/70 bg-card p-4 text-start shadow-xs transition-all hover:border-emerald-500/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group min-w-0 rounded-xl border border-border/70 bg-card p-4 text-start shadow-xs transition-all hover:border-success/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground truncate">Open batches</span>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
               <FolderOpen className="size-4" aria-hidden="true" />
             </span>
           </div>
@@ -335,16 +350,15 @@ export default function EmployeeIntakePage() {
         <button
           type="button"
           onClick={() => setTab("review")}
-          className="group min-w-0 rounded-xl border border-border/70 bg-card p-4 text-start shadow-xs transition-all hover:border-sky-500/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group min-w-0 rounded-xl border border-border/70 bg-card p-4 text-start shadow-xs transition-all hover:border-info/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground truncate">Needs review</span>
             <span
-              className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
-                queueCounts.needsReview > 0
-                  ? "bg-amber-500/12 text-amber-700 dark:text-amber-400"
-                  : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
-              }`}
+              className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${queueCounts.needsReview > 0
+                ? "bg-warning/15 text-warning"
+                : "bg-info/10 text-info"
+                }`}
             >
               <ClipboardCheck className="size-4" aria-hidden="true" />
             </span>
@@ -379,11 +393,11 @@ export default function EmployeeIntakePage() {
         <button
           type="button"
           onClick={() => setTab("imports")}
-          className="group min-w-0 rounded-xl border border-border/70 bg-card p-4 text-start shadow-xs transition-all hover:border-emerald-500/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group min-w-0 rounded-xl border border-border/70 bg-card p-4 text-start shadow-xs transition-all hover:border-success/40 hover:shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground truncate">Imported staff</span>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
               <CheckCircle2 className="size-4" aria-hidden="true" />
             </span>
           </div>
@@ -402,51 +416,58 @@ export default function EmployeeIntakePage() {
       <div
         role="tablist"
         aria-label="Employee data collection sections"
+        onKeyDown={handleTabKeyDown}
         className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-muted/40 p-1"
       >
         <button
+          id="intake-tab-rounds"
           role="tab"
           type="button"
           aria-selected={tab === "rounds"}
+          aria-controls="intake-panel-rounds"
+          tabIndex={tab === "rounds" ? 0 : -1}
           onClick={() => setTab("rounds")}
-          className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-            tab === "rounds"
-              ? "bg-card text-foreground shadow-xs border border-border/60"
-              : "text-muted-foreground hover:text-foreground border border-transparent"
-          }`}
+          className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === "rounds"
+            ? "bg-card text-foreground shadow-xs border border-border/60"
+            : "text-muted-foreground hover:text-foreground border border-transparent"
+            }`}
         >
           <FolderOpen className="size-4" aria-hidden="true" />
           Batches
         </button>
         <button
+          id="intake-tab-review"
           role="tab"
           type="button"
           aria-selected={tab === "review"}
+          aria-controls="intake-panel-review"
+          tabIndex={tab === "review" ? 0 : -1}
           onClick={() => setTab("review")}
-          className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-            tab === "review"
-              ? "bg-card text-foreground shadow-xs border border-border/60"
-              : "text-muted-foreground hover:text-foreground border border-transparent"
-          }`}
+          className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === "review"
+            ? "bg-card text-foreground shadow-xs border border-border/60"
+            : "text-muted-foreground hover:text-foreground border border-transparent"
+            }`}
         >
           <ClipboardCheck className="size-4" aria-hidden="true" />
           Review queue
           {queueCounts.needsReview > 0 && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-warning">
               {queueCounts.needsReview}
             </span>
           )}
         </button>
         <button
+          id="intake-tab-imports"
           role="tab"
           type="button"
           aria-selected={tab === "imports"}
+          aria-controls="intake-panel-imports"
+          tabIndex={tab === "imports" ? 0 : -1}
           onClick={() => setTab("imports")}
-          className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-            tab === "imports"
-              ? "bg-card text-foreground shadow-xs border border-border/60"
-              : "text-muted-foreground hover:text-foreground border border-transparent"
-          }`}
+          className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === "imports"
+            ? "bg-card text-foreground shadow-xs border border-border/60"
+            : "text-muted-foreground hover:text-foreground border border-transparent"
+            }`}
         >
           <Upload className="size-4" aria-hidden="true" />
           Imports
@@ -467,7 +488,7 @@ export default function EmployeeIntakePage() {
       )}
 
       {tab === "rounds" && (
-        <section role="tabpanel" aria-label={INTAKE_TERMS.Batches} className="space-y-4">
+        <section id="intake-panel-rounds" role="tabpanel" aria-labelledby="intake-tab-rounds" className="space-y-4">
           {!loading && rounds.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2" role="group" aria-label={`Filter ${INTAKE_TERMS.batches} by status`}>
@@ -477,12 +498,12 @@ export default function EmployeeIntakePage() {
                     <button
                       key={f.key}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setRoundFilter(f.key)}
-                      className={`h-8.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer ${
-                        active
-                          ? "border-secondary bg-secondary text-white dark:border-primary dark:bg-primary dark:text-secondary"
-                          : "border-border bg-card text-foreground hover:bg-muted/60"
-                      }`}
+                      className={`h-8.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer ${active
+                        ? "border-secondary bg-secondary text-white dark:border-primary dark:bg-primary dark:text-secondary"
+                        : "border-border bg-card text-foreground hover:bg-muted/60"
+                        }`}
                     >
                       {f.label}{" "}
                       <span className="tabular-nums opacity-75">{filterCounts[f.key] ?? 0}</span>
@@ -492,23 +513,23 @@ export default function EmployeeIntakePage() {
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-emerald-700 dark:bg-emerald-500" />
+                  <span className="size-2 rounded-full bg-success" />
                   Imported
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-emerald-400" />
+                  <span className="size-2 rounded-full bg-success/65" />
                   Approved
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-sky-600 dark:bg-sky-400" />
+                  <span className="size-2 rounded-full bg-info" />
                   To review
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-amber-500" />
+                  <span className="size-2 rounded-full bg-warning" />
                   Sent back
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-slate-400/70" />
+                  <span className="size-2 rounded-full bg-muted-foreground/45" />
                   Drafts
                 </span>
               </div>
@@ -544,7 +565,7 @@ export default function EmployeeIntakePage() {
                   </li>
                 ))}
               </ol>
-              <Button asChild className="min-h-11 text-secondary">
+              <Button asChild className="min-h-11">
                 <Link href="/app/workforce/intake/rounds/new">
                   <Plus className="size-4" aria-hidden="true" />
                   New batch
@@ -577,9 +598,9 @@ export default function EmployeeIntakePage() {
 
                 const statusTone =
                   r.status === "OPEN"
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-success/10 text-success"
                     : r.status === "DRAFT"
-                      ? "bg-slate-500/10 text-slate-600 dark:text-slate-300"
+                      ? "bg-muted text-muted-foreground"
                       : "bg-muted text-muted-foreground";
 
                 return (
@@ -596,7 +617,7 @@ export default function EmployeeIntakePage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
                               href={`/app/workforce/intake/rounds/${encodeURIComponent(r.roundId)}`}
-                              className="text-base font-semibold font-display text-foreground underline-offset-4 hover:text-secondary hover:underline dark:hover:text-primary"
+                              className="text-base font-semibold font-display break-words text-foreground underline-offset-4 hover:text-secondary hover:underline dark:hover:text-primary"
                             >
                               <bdi>{r.name}</bdi>
                             </Link>
@@ -709,11 +730,14 @@ export default function EmployeeIntakePage() {
       )}
 
       {tab === "review" && (
-        <IntakeReviewQueue onCountsChange={() => void loadCounts()} />
+        <IntakeReviewQueue
+          initialRounds={rounds.length > 0 ? rounds : undefined}
+          onCountsChange={handleQueueCountsChange}
+        />
       )}
 
       {tab === "imports" && (
-        <section role="tabpanel" aria-label="Imports" className="space-y-4">
+        <section id="intake-panel-imports" role="tabpanel" aria-labelledby="intake-tab-imports" className="space-y-4">
           <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-foreground">
             <Checkbox checked={showChecks} onCheckedChange={(v) => setShowChecks(Boolean(v))} />
             Show checks too
@@ -736,12 +760,12 @@ export default function EmployeeIntakePage() {
               <table className="w-full text-start text-sm">
                 <thead className="border-b border-border/60 bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3 text-start font-semibold">Type</th>
-                    <th className="px-4 py-3 text-start font-semibold">Selected</th>
-                    <th className="px-4 py-3 text-start font-semibold">Created</th>
-                    <th className="px-4 py-3 text-start font-semibold">Linked</th>
-                    <th className="px-4 py-3 text-start font-semibold">Failed</th>
-                    <th className="px-4 py-3 text-start font-semibold">Started</th>
+                    <th scope="col" className="px-4 py-3 text-start font-semibold">Type</th>
+                    <th scope="col" className="px-4 py-3 text-start font-semibold">Selected</th>
+                    <th scope="col" className="px-4 py-3 text-start font-semibold">Created</th>
+                    <th scope="col" className="px-4 py-3 text-start font-semibold">Linked</th>
+                    <th scope="col" className="px-4 py-3 text-start font-semibold">Failed</th>
+                    <th scope="col" className="px-4 py-3 text-start font-semibold">Started</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -752,33 +776,31 @@ export default function EmployeeIntakePage() {
                         <td className="px-4 py-3 font-medium">
                           <Link
                             href={`/app/workforce/intake/imports/${encodeURIComponent(b.batchId)}`}
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              b.mode === "DRY_RUN"
-                                ? "bg-muted text-muted-foreground hover:text-foreground"
-                                : "bg-secondary/10 text-secondary hover:bg-secondary/15 dark:text-primary"
-                            }`}
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${b.mode === "DRY_RUN"
+                              ? "bg-muted text-muted-foreground hover:text-foreground"
+                              : "bg-secondary/10 text-secondary hover:bg-secondary/15 dark:text-primary"
+                              }`}
                           >
                             {b.mode === "DRY_RUN" ? "Check only" : "Import"}
                           </Link>
                         </td>
                         <td className="px-4 py-3 font-medium tabular-nums">{b.rowsSelected}</td>
                         <td className="px-4 py-3 tabular-nums">
-                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                          <span className="rounded-md bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                             {b.rowsCreated}
                           </span>
                         </td>
                         <td className="px-4 py-3 tabular-nums">
-                          <span className="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+                          <span className="rounded-md bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">
                             {b.rowsLinked}
                           </span>
                         </td>
                         <td className="px-4 py-3 tabular-nums">
                           <span
-                            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                              b.rowsFailed > 0
-                                ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
-                                : "text-muted-foreground"
-                            }`}
+                            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${b.rowsFailed > 0
+                              ? "bg-danger/10 text-danger"
+                              : "text-muted-foreground"
+                              }`}
                           >
                             {b.rowsFailed}
                           </span>

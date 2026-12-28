@@ -100,7 +100,7 @@ export function RequestorRequisitionOverview({
         {can("REQUISITION_CREATE") && <Button
           asChild
           size="sm"
-          className="gap-1.5 rounded-md bg-[#282c52] text-white transition-colors duration-150 hover:bg-[#383d68]"
+          className="gap-1.5 rounded-md text-white transition-colors duration-150 "
         >
           <Link href="/app/requests/new">
             <Plus className="size-3.5" />
@@ -137,15 +137,13 @@ export function RequestorRequisitionOverview({
                 key={stage.label}
                 className={`
                   flex items-center gap-3 px-3
-                  ${
-                    index % 2 !== 0
-                      ? "border-l border-border/70"
-                      : ""
+                  ${index % 2 !== 0
+                    ? "border-l border-border/70"
+                    : ""
                   }
-                  ${
-                    index === 2
-                      ? "sm:border-l sm:border-border/70"
-                      : ""
+                  ${index === 2
+                    ? "sm:border-l sm:border-border/70"
+                    : ""
                   }
                 `}
               >

@@ -366,7 +366,7 @@ export default function IntakeSubmissionDetailPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
+      <main className="w-full space-y-5 p-4 sm:p-6 lg:px-8">
         <Skeleton className="h-8 w-72" />
         <div className="grid gap-6 lg:grid-cols-3">
           <Skeleton className="h-96 lg:col-span-2" />
@@ -378,7 +378,7 @@ export default function IntakeSubmissionDetailPage() {
 
   if (error || !sub) {
     return (
-      <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
+      <main className="w-full space-y-4 p-4 sm:p-6 lg:px-8">
         <Breadcrumb items={[{ label: "Employee data collection", href: "/app/workforce/intake?tab=review" }, { label: "Entry" }]} />
         <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           {error || "Entry not found."}
@@ -436,7 +436,7 @@ export default function IntakeSubmissionDetailPage() {
                 <Button type="button" variant="outline" size="sm" onClick={() => setEditingSection(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" size="sm" className="text-secondary" disabled={busy}>
+                <Button type="submit" size="sm" disabled={busy}>
                   Save
                 </Button>
               </div>
@@ -465,7 +465,7 @@ export default function IntakeSubmissionDetailPage() {
   );
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 p-4 pb-28 sm:p-6 lg:pb-6">
+    <main className="w-full space-y-5 p-4 pb-28 sm:p-6 lg:px-8 lg:pb-6">
       {/* Header */}
       <div className="space-y-2">
         <Breadcrumb
@@ -709,7 +709,6 @@ export default function IntakeSubmissionDetailPage() {
                 {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : ""}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">Fields marked * are required.</p>
 
             <div className="space-y-1.5">
               <Label htmlFor="hr-emp-no" className="text-xs">Employee number</Label>
@@ -870,7 +869,7 @@ export default function IntakeSubmissionDetailPage() {
                   <Button type="button" variant="ghost" size="sm" onClick={() => setDecisionMode(null)}>
                     Cancel
                   </Button>
-                  <Button type="button" size="sm" className="text-secondary" disabled={busy} onClick={() => void decide(decisionMode)}>
+                  <Button type="button" size="sm" disabled={busy} onClick={() => void decide(decisionMode)}>
                     Confirm
                   </Button>
                 </div>

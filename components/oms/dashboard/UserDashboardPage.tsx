@@ -23,6 +23,8 @@ import HRDashboard from "@/components/oms/dashboard/hr/HRDashboard";
 
 import { userHasPermission, userHasRole } from "@/lib/navigation/internal-nav";
 import { FestivalSlot } from "@/components/festival/FestivalProvider";
+import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
+import { NewYearWelcomeDialog } from "@/components/festival/NewYearWelcomeDialog";
 import { HomeActions } from "./HomeActions";
 
 export default function UserDashboardPage() {
@@ -50,6 +52,8 @@ export default function UserDashboardPage() {
     <div data-dashboard={dashboardView} className="relative flex w-full min-w-0 flex-col gap-3 pt-3">
       <FestivalSlot name="home-snow" />
       {!hasWelcomeBanner && <FestivalSlot name="home-card" />}
+      {!hasWelcomeBanner && <YearReviewStrip inset />}
+      <NewYearWelcomeDialog />
 
       {!dashboardView && modules.length > 0 && (
         <div className="mx-auto grid w-full gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">

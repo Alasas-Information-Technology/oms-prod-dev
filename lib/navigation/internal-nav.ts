@@ -219,5 +219,19 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
     can("FESTIVAL_THEME_MANAGE") &&
       { id: "sub-festival-themes", title: "Festival themes", url: "/app/administration/festival-themes", icon: Sparkles },
   ]);
+  // Platform menu group is shown ONLY with explicit PLATFORM_DASHBOARD_VIEW.
+  const hasPlatformDashboard = Boolean(
+    context.permissions?.includes("PLATFORM_DASHBOARD_VIEW"),
+  );
+  if (hasPlatformDashboard) {
+    group("platform", "Platform", [
+      { id: "plat-dashboard", title: "Platform overview", url: "/app/platform", icon: LayoutDashboard },
+      { id: "plat-settings", title: "Settings", url: "/app/platform/settings", icon: Settings },
+      { id: "plat-jobs", title: "Scheduled jobs", url: "/app/platform/jobs", icon: Clock3 },
+      { id: "plat-diagnostics", title: "Diagnostics", url: "/app/platform/diagnostics", icon: ShieldCheck },
+      { id: "plat-accounts", title: "Privileged accounts", url: "/app/platform/accounts", icon: Users },
+      { id: "plat-catalog", title: "Catalogue", url: "/app/platform/catalog", icon: FileText },
+    ]);
+  }
   return groups;
 }

@@ -78,7 +78,7 @@ export default function IntakeImportBatchPage() {
   }, [batchId]);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+    <main className="w-full space-y-6 p-4 sm:p-6 lg:px-8">
       <div className="space-y-2">
         <Breadcrumb
           items={[
@@ -111,36 +111,45 @@ export default function IntakeImportBatchPage() {
           <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">Created</span>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-success/10 text-success">
                 <CheckCircle2 className="size-4" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2.5 text-2xl font-bold font-display tabular-nums text-emerald-700 dark:text-emerald-300">{batch.rowsCreated}</p>
+            <p className="mt-2.5 text-2xl font-bold font-display tabular-nums text-success">{batch.rowsCreated}</p>
           </div>
           <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">Linked</span>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-info/10 text-info">
                 <Link2 className="size-4" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2.5 text-2xl font-bold font-display tabular-nums text-sky-700 dark:text-sky-300">{batch.rowsLinked}</p>
+            <p className="mt-2.5 text-2xl font-bold font-display tabular-nums text-info">{batch.rowsLinked}</p>
           </div>
           <div className="rounded-xl border border-border/70 bg-card p-4 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">Failed</span>
-              <span className={`flex size-8 items-center justify-center rounded-lg ${batch.rowsFailed > 0 ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : "bg-muted text-muted-foreground"}`}>
+              <span className={`flex size-8 items-center justify-center rounded-lg ${batch.rowsFailed > 0 ? "bg-danger/10 text-danger" : "bg-muted text-muted-foreground"}`}>
                 <AlertTriangle className="size-4" aria-hidden="true" />
               </span>
             </div>
-            <p className={`mt-2.5 text-2xl font-bold font-display tabular-nums ${batch.rowsFailed > 0 ? "text-rose-700 dark:text-rose-300" : "text-foreground"}`}>{batch.rowsFailed}</p>
+            <p className={`mt-2.5 text-2xl font-bold font-display tabular-nums ${batch.rowsFailed > 0 ? "text-danger" : "text-foreground"}`}>{batch.rowsFailed}</p>
           </div>
         </div>
       )}
 
       {error && (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          <span>{error}</span>
+          <Link
+            href="/app/workforce/intake?tab=imports"
+            className="text-xs font-medium underline underline-offset-4 hover:text-foreground"
+          >
+            Back to imports
+          </Link>
         </div>
       )}
 
@@ -155,9 +164,9 @@ export default function IntakeImportBatchPage() {
           <table className="w-full text-start text-sm">
             <thead className="border-b border-border/60 bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th className="px-4 py-3 text-start font-semibold">Result</th>
-                <th className="px-4 py-3 text-start font-semibold">Details</th>
-                <th className="px-4 py-3 text-end font-semibold">Links</th>
+                <th scope="col" className="px-4 py-3 text-start font-semibold">Result</th>
+                <th scope="col" className="px-4 py-3 text-start font-semibold">Details</th>
+                <th scope="col" className="px-4 py-3 text-end font-semibold">Links</th>
               </tr>
             </thead>
             <tbody>
@@ -166,7 +175,7 @@ export default function IntakeImportBatchPage() {
                   <td className="px-4 py-3 align-top">
                     <Badge tone={rowTone(r.result)}>{rowWord(r.result)}</Badge>
                   </td>
-                  <td className="px-4 py-3 align-top text-foreground">{r.message}</td>
+                  <td className="px-4 py-3 align-top break-words text-foreground">{r.message}</td>
                   <td className="px-4 py-3 text-end align-top">
                     <div className="inline-flex flex-wrap items-center justify-end gap-3 text-xs">
                       <Link

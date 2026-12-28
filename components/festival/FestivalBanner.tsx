@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useFestival } from "./FestivalProvider";
+import { ChristmasBannerSnow } from "./ChristmasButtonSnow";
 
 const dubaiDayFmt = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Dubai",
@@ -118,40 +119,44 @@ export function FestivalBannerBackdrop({ code }: { code: string | null }) {
   if (!code) return null;
 
   return (
-    <div
-      data-festival-decoration={`${code.toLowerCase()}-banner-art`}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden print:hidden"
-    >
-      {code === "CHRISTMAS" && (
-        <>
-          <img
-            src="/images/illustrations/christmas/christmas-day.avif"
-            alt=""
-            className="festival-banner-image absolute inset-y-0 left-0 h-full w-auto max-w-none object-left dark:hidden"
-          />
-          <img
-            src="/images/illustrations/christmas/christmas-night.jpg"
-            alt=""
-            className="festival-banner-image absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-right dark:block"
-          />
-          <div className="festival-banner-gradient absolute inset-0" />
-        </>
-      )}
-      {code === "NEW_YEAR" && (
-        <>
-          <img
-            src="/images/illustrations/new-year/new-year-day.svg"
-            alt=""
-            className="absolute inset-y-0 left-0 h-full w-auto max-w-none object-left dark:hidden"
-          />
-          <img
-            src="/images/illustrations/new-year/new-year-night.svg"
-            alt=""
-            className="absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-right dark:block"
-          />
-        </>
-      )}
-    </div>
+    <>
+      <div
+        data-festival-decoration={`${code.toLowerCase()}-banner-art`}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl print:hidden"
+      >
+        {code === "CHRISTMAS" && (
+          <>
+            <img
+              src="/images/illustrations/christmas/christmas-day.avif"
+              alt=""
+              className="festival-banner-image absolute inset-y-0 left-0 h-full w-auto max-w-none object-left dark:hidden"
+            />
+            <img
+              src="/images/illustrations/christmas/christmas-night.jpg"
+              alt=""
+              className="festival-banner-image absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-right dark:block"
+            />
+            <div className="festival-banner-gradient absolute inset-0" />
+          </>
+        )}
+        {code === "NEW_YEAR" && (
+          <>
+            <img
+              src="/images/illustrations/new-year/new-year-day.avif"
+              alt=""
+              className="festival-banner-image absolute inset-y-0 left-0 h-full w-auto max-w-none object-left dark:hidden"
+            />
+            <img
+              src="/images/illustrations/new-year/new-year-night.svg"
+              alt=""
+              className="festival-banner-image absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-right dark:block"
+            />
+            <div className="festival-banner-gradient absolute inset-0" />
+          </>
+        )}
+      </div>
+      {code === "CHRISTMAS" && <ChristmasBannerSnow />}
+    </>
   );
 }

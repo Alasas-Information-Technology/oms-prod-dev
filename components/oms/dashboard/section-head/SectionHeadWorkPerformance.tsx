@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import {
   SECTION_HEAD_PERFORMANCE,
   type PerformancePeriod,
+  type SectionHeadPerformanceDay,
 } from "@/lib/fixtures/section-head-dashboard.fixtures";
 
 import styles from "./SectionHeadDashboard.module.css";
@@ -28,12 +29,20 @@ const PERIODS: {
   },
 ];
 
-export function SectionHeadWorkPerformance() {
+interface SectionHeadWorkPerformanceProps {
+  data?: Record<
+    PerformancePeriod,
+    { dateRange: string; days: SectionHeadPerformanceDay[] }
+  >;
+}
+
+export function SectionHeadWorkPerformance({
+  data,
+}: SectionHeadWorkPerformanceProps = {}) {
   const [period, setPeriod] =
     useState<PerformancePeriod>("week");
 
-  const performance =
-    SECTION_HEAD_PERFORMANCE[period];
+  const performance = (data ?? SECTION_HEAD_PERFORMANCE)[period];
 
   const days = performance.days;
 
