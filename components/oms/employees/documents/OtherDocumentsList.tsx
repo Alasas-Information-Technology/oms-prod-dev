@@ -196,7 +196,7 @@ export const OtherDocumentsList: React.FC<OtherDocumentsListProps> = ({
                 role="tab"
                 aria-selected={statusFilter === "ALL"}
                 onClick={() => setStatusFilter("ALL")}
-                className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                className={`min-h-[30px] border-[0.5px] border-border px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                   statusFilter === "ALL"
                     ? "bg-card text-foreground shadow-2xs dark:text-white"
                     : "text-muted-foreground hover:text-foreground dark:hover:text-white"
@@ -209,7 +209,7 @@ export const OtherDocumentsList: React.FC<OtherDocumentsListProps> = ({
                 role="tab"
                 aria-selected={statusFilter === "EXPIRING"}
                 onClick={() => setStatusFilter("EXPIRING")}
-                className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                className={`min-h-[30px] border-[0.5px] border-border px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                   statusFilter === "EXPIRING"
                     ? "bg-card text-foreground shadow-2xs dark:text-white"
                     : "text-muted-foreground hover:text-foreground dark:hover:text-white"
@@ -222,7 +222,7 @@ export const OtherDocumentsList: React.FC<OtherDocumentsListProps> = ({
                 role="tab"
                 aria-selected={statusFilter === "EXPIRED"}
                 onClick={() => setStatusFilter("EXPIRED")}
-                className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                className={`min-h-[30px] border-[0.5px] border-border px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                   statusFilter === "EXPIRED"
                     ? "bg-card text-foreground shadow-2xs dark:text-white"
                     : "text-muted-foreground hover:text-foreground dark:hover:text-white"
