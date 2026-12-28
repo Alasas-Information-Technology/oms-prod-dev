@@ -161,6 +161,7 @@ export default function UserDashboardPage() {
       <FestivalSlot name="home-snow" />
       <NewYearWelcomeDialog />
 
+      <div className="relative z-10 flex w-full min-w-0 flex-col gap-5">
       {isExecutive && (
         <div className="px-4 sm:px-6">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
@@ -213,6 +214,7 @@ export default function UserDashboardPage() {
       {dashboardView === "section-head" && <SectionHeadDashboard hideBanner={isExecutive} />}
       {dashboardView === "department-head" && <DepartmentHeadDashboard hideBanner={isExecutive} />}
       {dashboardView === "hr" && <HRDashboard hideBanner={isExecutive} />}
+      </div>
     </div>
   );
 }
