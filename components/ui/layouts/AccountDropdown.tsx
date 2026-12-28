@@ -28,7 +28,6 @@ import {
     Check,
     Copy,
     Shield,
-    Sparkles,
     type LucideIcon,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -520,7 +519,7 @@ export function AccountDropdown({
     const router = useRouter();
     const pathname = usePathname();
     const { user, logout } = useAuth();
-    const { festival, enabled: festivalEnabled, mode: festivalMode, setMode: setFestivalMode } = useFestival();
+    const { enabled: festivalEnabled, mode: festivalMode, setMode: setFestivalMode } = useFestival();
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [open, setOpenState] = useState(defaultOpen || false);
@@ -783,19 +782,6 @@ export function AccountDropdown({
                                         </DropdownMenuRadioItem>
                                     ))}
                                 </DropdownMenuRadioGroup>
-                                {/* Temporary Jan 1 test trigger (remove after New Year QA) */}
-                                {festival?.code === "NEW_YEAR" && (
-                                    <DropdownMenuItem
-                                        onClick={() => {
-                                            setOpen(false);
-                                            window.dispatchEvent(new CustomEvent("oms:test-jan1-new-year"));
-                                        }}
-                                        className="mt-1 cursor-pointer rounded-md border border-dashed border-primary/50 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary focus:bg-primary/20 focus:text-primary"
-                                    >
-                                        <Sparkles className="size-3.5" aria-hidden="true" />
-                                        Test Jan 1 New Year
-                                    </DropdownMenuItem>
-                                )}
                             </>
                         )}
                     </>
