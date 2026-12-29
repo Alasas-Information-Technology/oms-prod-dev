@@ -31,6 +31,7 @@ import type { HrmsRow } from "@/components/oms/employees/employee-hrms";
 import type { RequiredFieldMissing, SectionState } from "@/lib/employees/form/types";
 import type { useEmployeeFormState } from "@/lib/employees/form/use-employee-form-state";
 import { cn } from "@/lib/utils";
+import { Icon } from "@iconify/react";
 
 export type Step2FormController = ReturnType<typeof useEmployeeFormState>;
 
@@ -154,45 +155,43 @@ function DateInputControl({
   const selectedDate = React.useMemo(() => parseIsoDate(value), [value]);
 
   return (
-    <div className="relative flex items-center">
-      <Input
-        id={id}
-        aria-label={ariaLabel}
-        type="date"
-        inputSize="md"
-        disabled={disabled}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 rounded-xl bg-background pr-10 text-sm [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-      />
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Open ${ariaLabel.toLowerCase()} calendar`}
-            disabled={disabled}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <CalendarIcon className="size-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-auto p-0">
-          <Calendar
-            mode="single"
-            selected={selectedDate}
-            defaultMonth={selectedDate}
-            onSelect={(date) => {
-              if (date) {
-                onChange(formatIsoDate(date));
-                setOpen(false);
-              }
-            }}
-          />
-        </PopoverContent>
-      </Popover>
-    </div>
+    <Input
+      id={id}
+      aria-label={ariaLabel}
+      type="date"
+      inputSize="md"
+      disabled={disabled}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-10 rounded-xl bg-background pr-10 text-sm [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+      endIcon={
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Open ${ariaLabel.toLowerCase()} calendar`}
+              disabled={disabled}
+              className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+            >
+              <CalendarIcon className="size-4" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-auto p-0">
+            <Calendar
+              mode="single"
+              selected={selectedDate}
+              defaultMonth={selectedDate}
+              onSelect={(date) => {
+                if (date) {
+                  onChange(formatIsoDate(date));
+                  setOpen(false);
+                }
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+      }
+    />
   );
 }
 
@@ -517,10 +516,10 @@ export function Step2CareerRecordsSection({
       id: editId || `${sectionId}-${Date.now()}`,
       ...(sectionId === "skills"
         ? {
-            rating: String(
-              Math.max(1, SKILL_PROFICIENCY.indexOf(draft.proficiency || "Intermediate") + 1),
-            ),
-          }
+          rating: String(
+            Math.max(1, SKILL_PROFICIENCY.indexOf(draft.proficiency || "Intermediate") + 1),
+          ),
+        }
         : {}),
     };
     state.setList(
@@ -824,62 +823,150 @@ export function Step2CareerRecordsSection({
       {/* Saved Entries List or Empty Dashed Card */}
       {entries.length > 0 ? (
         <ul className="space-y-2">
-          {entries.map((row) => (
-            <li
-              key={row.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-semibold text-foreground">
-                  {row.qualification || row.employer || row.name || row.type}
-                </p>
-                <p className="mt-0.5 truncate text-muted-foreground">
-                  {sectionId === "qualification" &&
-                    [row.university, row.year, row.attestedDetail]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  {sectionId === "experience" &&
-                    [
-                      row.designation,
-                      [row.start, row.end].filter(Boolean).join(" → "),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  {sectionId === "skills" &&
-                    [row.category, row.proficiency].filter(Boolean).join(" · ")}
-                  {sectionId === "awards" && (row.organization || "Award")}
-                </p>
-              </div>
-              {!readOnly && !isLocked && (
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`Edit ${config.title.toLowerCase()}`}
-                    onClick={() => {
-                      setEditId(row.id);
-                      setDraft({ ...row });
-                    }}
-                    className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${config.title.toLowerCase()}`}
-                    onClick={() =>
-                      state.setList(
-                        sectionId,
-                        entries.filter((item) => item.id !== row.id),
-                      )
-                    }
-                    className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
+          {entries.map((row) => {
+            const cardIcon =
+              sectionId === "qualification"
+                ? "solar:square-academic-cap-line-duotone"
+                : sectionId === "experience"
+                  ? "solar:case-minimalistic-line-duotone"
+                  : sectionId === "skills"
+                    ? "solar:cpu-bolt-line-duotone"
+                    : "solar:cup-star-line-duotone";
+
+            const cardTitle =
+              sectionId === "qualification"
+                ? row.qualification
+                : sectionId === "experience"
+                  ? row.designation || row.employer
+                  : sectionId === "skills"
+                    ? row.name
+                    : row.type;
+
+            const badgeText =
+              sectionId === "qualification"
+                ? row.attestedDetail
+                : sectionId === "experience"
+                  ? row.employer
+                  : sectionId === "skills"
+                    ? row.proficiency || "Intermediate"
+                    : undefined;
+
+            const badgeIcon =
+              sectionId === "qualification"
+                ? "solar:verified-check-linear"
+                : sectionId === "experience"
+                  ? "solar:buildings-2-linear"
+                  : "solar:star-linear";
+
+            return (
+              <li
+                key={row.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted-foreground/20">
+                    <Icon icon={cardIcon} className="text-xl text-foreground" />
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="truncate text-base font-medium text-foreground">
+                        {cardTitle}
+                      </span>
+                      {badgeText && (
+                        <span className="inline-flex items-center gap-1 rounded-full border-[0.5px] border-primary bg-primary/10 px-2 py-[2px] text-xs text-muted-foreground lg:text-[13px]">
+                          <Icon
+                            icon={badgeIcon}
+                            className={cn(
+                              "text-sm",
+                              sectionId === "qualification"
+                                ? "text-success"
+                                : "text-primary",
+                            )}
+                          />
+                          {badgeText}
+                        </span>
+                      )}
+                    </div>
+
+                    {sectionId === "qualification" && (
+                      <div className="flex flex-wrap items-center gap-x-10 gap-y-1">
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground lg:text-[13px]">
+                          <Icon
+                            icon="solar:bank-linear"
+                            className="text-sm text-muted-foreground"
+                          />
+                          {row.university}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground lg:text-xs">
+                          Passout Year : {row.year || "----"}
+                        </span>
+                      </div>
+                    )}
+
+                    {sectionId === "experience" && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground lg:text-[13px]">
+                          <Icon
+                            icon="solar:calendar-linear"
+                            className="text-sm text-muted-foreground"
+                          />
+                          Start : {row.start || "----"}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground lg:text-xs">
+                          End : {row.end || "Present"}
+                        </span>
+                      </div>
+                    )}
+
+                    {sectionId === "skills" && (
+                      <div className="flex flex-wrap items-center gap-x-10 gap-y-1">
+                        <span className="text-xs text-muted-foreground lg:text-[13px]">
+                          Category : {row.category || "Technical"}
+                        </span>
+                      </div>
+                    )}
+
+                    {sectionId === "awards" && (
+                      <div className="flex flex-wrap items-center gap-x-10 gap-y-1">
+                        <span className="text-xs text-muted-foreground lg:text-[13px]">
+                          Organization : {row.organization || "----"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
-            </li>
-          ))}
+
+                {!readOnly && !isLocked && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${config.title.toLowerCase()}`}
+                      onClick={() => {
+                        setEditId(row.id);
+                        setDraft({ ...row });
+                      }}
+                      className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${config.title.toLowerCase()}`}
+                      onClick={() =>
+                        state.setList(
+                          sectionId,
+                          entries.filter((item) => item.id !== row.id),
+                        )
+                      }
+                      className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center">

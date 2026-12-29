@@ -39,6 +39,89 @@ import { EmployeeStepContent } from "./EmployeeStepContent";
 import { createEmployee, updateEmployee } from "@/components/oms/employees/employee-store";
 import { saveHrmsExtras, addSessionDocument } from "@/components/oms/employees/employee-hrms";
 
+type ErrorFieldTarget = {
+  stepId: number;
+  sectionId: string;
+  fieldKey: string;
+  label: string;
+};
+
+const API_ERROR_FIELD_MAP: Record<string, ErrorFieldTarget> = {
+  employeeId: { stepId: 1, sectionId: "identity", fieldKey: "employeeId", label: "Employee Number" },
+  firstName: { stepId: 1, sectionId: "identity", fieldKey: "firstName", label: "First Name" },
+  lastName: { stepId: 1, sectionId: "identity", fieldKey: "lastName", label: "Last Name" },
+  nationality: { stepId: 1, sectionId: "personal", fieldKey: "nationality", label: "Nationality" },
+  gender: { stepId: 1, sectionId: "personal", fieldKey: "gender", label: "Gender" },
+  dateOfBirth: { stepId: 1, sectionId: "personal", fieldKey: "dateOfBirth", label: "Date of Birth" },
+  workEmail: { stepId: 1, sectionId: "contact", fieldKey: "workEmail", label: "Work Email" },
+  email: { stepId: 1, sectionId: "contact", fieldKey: "workEmail", label: "Work Email" },
+  personalEmail: { stepId: 1, sectionId: "contact", fieldKey: "personalEmail", label: "Personal Email" },
+  presentMobile: { stepId: 1, sectionId: "contact", fieldKey: "presentMobile", label: "Mobile Phone" },
+  phone: { stepId: 1, sectionId: "contact", fieldKey: "presentMobile", label: "Mobile Phone" },
+  documents: { stepId: 4, sectionId: "documents", fieldKey: "documents", label: "Documents" },
+  dateOfJoin: { stepId: 6, sectionId: "employment", fieldKey: "dateOfJoin", label: "Joining Date" },
+  joiningDate: { stepId: 6, sectionId: "employment", fieldKey: "dateOfJoin", label: "Joining Date" },
+  employmentType: { stepId: 6, sectionId: "employment", fieldKey: "employmentType", label: "Employment Type" },
+  companyName: { stepId: 6, sectionId: "employment", fieldKey: "companyName", label: "Legal Employer" },
+  legalEmployer: { stepId: 6, sectionId: "employment", fieldKey: "companyName", label: "Legal Employer" },
+  offerLetter: { stepId: 6, sectionId: "employment", fieldKey: "offerLetter", label: "Offer Letter Reference" },
+  offerLetterReference: { stepId: 6, sectionId: "employment", fieldKey: "offerLetter", label: "Offer Letter Reference" },
+  orgUnitId: { stepId: 6, sectionId: "placement", fieldKey: "orgUnitId", label: "Organisation Unit" },
+  designation: { stepId: 6, sectionId: "placement", fieldKey: "designation", label: "Designation" },
+  reportingManager: { stepId: 6, sectionId: "placement", fieldKey: "reportingManager", label: "Reporting Manager" },
+  location: { stepId: 6, sectionId: "workSetup", fieldKey: "location", label: "Work Location" },
+  workLocation: { stepId: 6, sectionId: "workSetup", fieldKey: "location", label: "Work Location" },
+  shift: { stepId: 6, sectionId: "workSetup", fieldKey: "shift", label: "Shift" },
+  workArrangement: { stepId: 6, sectionId: "workSetup", fieldKey: "workArrangement", label: "Work Arrangement" },
+};
+
+export function resolveErrorFieldTarget(error: unknown, message: string): ErrorFieldTarget | null {
+  if (error && typeof error === "object") {
+    const errObj = error as Record<string, unknown>;
+    const rawField =
+      (typeof errObj.field === "string" && errObj.field) ||
+      (typeof errObj.fieldKey === "string" && errObj.fieldKey) ||
+      (errObj.details && typeof (errObj.details as Record<string, unknown>).field === "string"
+        ? ((errObj.details as Record<string, unknown>).field as string)
+        : undefined);
+    if (rawField && API_ERROR_FIELD_MAP[rawField]) {
+      return API_ERROR_FIELD_MAP[rawField];
+    }
+  }
+
+  const lower = message.toLowerCase();
+  const keywordRules: Array<[RegExp, ErrorFieldTarget]> = [
+    [/employee\s*(id|number)|emp\s*(id|number)|duplicate\s*employee|already\s*exists/, API_ERROR_FIELD_MAP.employeeId],
+    [/first\s*name/, API_ERROR_FIELD_MAP.firstName],
+    [/last\s*name/, API_ERROR_FIELD_MAP.lastName],
+    [/nationality/, API_ERROR_FIELD_MAP.nationality],
+    [/gender/, API_ERROR_FIELD_MAP.gender],
+    [/date\s*of\s*birth|birth\s*date|\bdob\b/, API_ERROR_FIELD_MAP.dateOfBirth],
+    [/personal\s*email/, API_ERROR_FIELD_MAP.personalEmail],
+    [/work\s*email|\bemail\b/, API_ERROR_FIELD_MAP.workEmail],
+    [/mobile|phone/, API_ERROR_FIELD_MAP.presentMobile],
+    [/passport|emirates\s*id|national\s*id|document/, API_ERROR_FIELD_MAP.documents],
+    [/joining\s*date|date\s*of\s*join/, API_ERROR_FIELD_MAP.dateOfJoin],
+    [/employment\s*type/, API_ERROR_FIELD_MAP.employmentType],
+    [/legal\s*employer|company\s*name/, API_ERROR_FIELD_MAP.companyName],
+    [/offer\s*letter/, API_ERROR_FIELD_MAP.offerLetter],
+    [/organi[sz]ation\s*unit|org\s*unit|department/, API_ERROR_FIELD_MAP.orgUnitId],
+    [/designation|job\s*title/, API_ERROR_FIELD_MAP.designation],
+    [/reporting\s*manager/, API_ERROR_FIELD_MAP.reportingManager],
+    [/work\s*location|\blocation\b/, API_ERROR_FIELD_MAP.location],
+    [/\bshift\b/, API_ERROR_FIELD_MAP.shift],
+    [/work\s*arrangement/, API_ERROR_FIELD_MAP.workArrangement],
+  ];
+
+  for (const [pattern, target] of keywordRules) {
+    if (pattern.test(lower)) {
+      return target;
+    }
+  }
+
+  return null;
+}
+
 export interface EmployeeFormShellProps {
   mode?: FormMode;
   initialData?: Partial<EmployeeFormData>;
@@ -92,6 +175,7 @@ export function EmployeeFormShell({
   // Success dialog after creation
   const [showCreatedModal, setShowCreatedModal] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [createErrorTarget, setCreateErrorTarget] = useState<ErrorFieldTarget | null>(null);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
 
   // EM9_CREATE_INTEGRATION
@@ -483,6 +567,7 @@ export function EmployeeFormShell({
       return;
     }
     setCreateError("");
+    setCreateErrorTarget(null);
     setSaveError("");
     if (!confirmDuplicate) setDuplicateWarning(null);
 
@@ -529,8 +614,10 @@ export function EmployeeFormShell({
             ? error.message
             : "Could not create Employee.";
 
+        const target = resolveErrorFieldTarget(error, message);
         setSaveError(message);
         setCreateError(message);
+        setCreateErrorTarget(target);
         setLiveAnnouncement(message);
       }
     } finally {
@@ -628,12 +715,33 @@ return (
     )}
 
     {saveError && (
-      <p
+      <div
         role="alert"
-        className="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8 text-sm text-rose-600 dark:text-rose-400"
+        className="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8"
       >
-        {saveError}
-      </p>
+        {createErrorTarget ? (
+          <button
+            type="button"
+            onClick={() =>
+              handleJumpToField(
+                createErrorTarget.stepId,
+                createErrorTarget.sectionId,
+                createErrorTarget.fieldKey,
+              )
+            }
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-left text-sm text-rose-700 transition-colors hover:bg-rose-100/80 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60"
+          >
+            <span>{saveError}</span>
+            <span className="shrink-0 text-xs font-semibold underline underline-offset-2">
+              Go to {createErrorTarget.label} →
+            </span>
+          </button>
+        ) : (
+          <p className="text-sm text-rose-600 dark:text-rose-400">
+            {saveError}
+          </p>
+        )}
+      </div>
     )}
 
     {savingEmployee && (
@@ -844,13 +952,34 @@ return (
               </div>
             )}
             {createError && (
-              <div
-                data-testid="duplicate-employee-error"
-                role="alert"
-                className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
-              >
-                {createError}
-              </div>
+              createErrorTarget ? (
+                <button
+                  type="button"
+                  data-testid="duplicate-employee-error"
+                  role="alert"
+                  onClick={() =>
+                    handleJumpToField(
+                      createErrorTarget.stepId,
+                      createErrorTarget.sectionId,
+                      createErrorTarget.fieldKey,
+                    )
+                  }
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-left text-sm font-medium text-rose-900 transition-colors hover:bg-rose-100/80 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60"
+                >
+                  <span>{createError}</span>
+                  <span className="shrink-0 text-xs font-semibold underline underline-offset-2">
+                    Go to {createErrorTarget.label} →
+                  </span>
+                </button>
+              ) : (
+                <div
+                  data-testid="duplicate-employee-error"
+                  role="alert"
+                  className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+                >
+                  {createError}
+                </div>
+              )
             )}
 
             <EmployeeStepContent
