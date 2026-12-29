@@ -26,7 +26,7 @@ vi.mock("@/lib/api/employees", () => ({
   checkWorkEmail: mocks.checkWorkEmail,
 }));
 
-import { EmployeeFormShell } from "../shell/EmployeeFormShell";
+import { EmployeeFormShell, resolveErrorFieldTarget } from "../shell/EmployeeFormShell";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -294,5 +294,40 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(screen.getByRole("group", { name: "New approval right" })).toBeInTheDocument();
     expect(screen.getByText(/Competent \(3\/5\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save approval settings" })).toBeInTheDocument();
+  });
+
+  it("resolves create-employee errors to the matching step, section, and fieldKey", () => {
+    expect(
+      resolveErrorFieldTarget({ field: "workEmail" }, "Validation failed"),
+    ).toEqual({
+      stepId: 1,
+      sectionId: "contact",
+      fieldKey: "workEmail",
+      label: "Work Email",
+    });
+
+    expect(
+      resolveErrorFieldTarget(
+        new Error("Employee number already exists"),
+        "Employee number already exists",
+      ),
+    ).toEqual({
+      stepId: 1,
+      sectionId: "identity",
+      fieldKey: "employeeId",
+      label: "Employee Number",
+    });
+
+    expect(
+      resolveErrorFieldTarget(
+        new Error("Joining date is required"),
+        "Joining date is required",
+      ),
+    ).toEqual({
+      stepId: 6,
+      sectionId: "employment",
+      fieldKey: "dateOfJoin",
+      label: "Joining Date",
+    });
   });
 });
