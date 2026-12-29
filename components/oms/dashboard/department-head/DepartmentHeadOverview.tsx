@@ -65,7 +65,7 @@ export function DepartmentHeadOverview({
   return (
     <section
       aria-label="Department summary"
-      className="grid grid-cols-2 gap-4 xl:grid-cols-4"
+      className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4"
     >
 
       {cards.map((card) => {
@@ -76,36 +76,48 @@ export function DepartmentHeadOverview({
             key={card.title}
             surface="default"
             padding="sm"
-            className={`${styles.kpi} min-w-0 gap-4 rounded-2xl border-border/70 bg-card shadow-none hover:shadow-none`}
+            className={`${styles.kpi} flex min-w-0 flex-col gap-2.5 rounded-xl border-border/70 bg-card shadow-none hover:shadow-none`}
           >
 
-            <div className="flex items-start justify-between gap-3">
+            {/* ICON AND VALUE */}
+
+            <div className="flex min-w-0 items-center justify-between gap-2">
 
               <div
-                className={`flex size-11 items-center justify-center rounded-xl ${card.iconClass}`}
+                className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${card.iconClass}`}
               >
 
                 <Icon
                   strokeWidth={1.8}
-                  className="size-5"
+                  className="size-[18px]"
                   aria-hidden="true"
                 />
 
               </div>
 
+              <p className="min-w-0 text-xl font-semibold leading-none tracking-tight text-foreground tabular-nums 2xl:text-2xl">
+
+                {card.value.toLocaleString("en-AE")}
+
+              </p>
+
             </div>
+
+            {/* TITLE AND DESCRIPTION */}
 
             <div className="min-w-0">
 
-              <p className="text-sm font-medium text-muted-foreground">
+              <p
+                title={card.title}
+                className="truncate text-xs font-medium text-foreground"
+              >
                 {card.title}
               </p>
 
-              <p className="mt-1 break-words text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-                {card.value.toLocaleString("en-AE")}
-              </p>
-
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p
+                title={card.description}
+                className="mt-1 truncate text-[10px] leading-relaxed text-muted-foreground 2xl:text-[11px]"
+              >
                 {card.description}
               </p>
 

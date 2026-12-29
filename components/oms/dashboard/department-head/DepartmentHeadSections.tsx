@@ -14,6 +14,8 @@ import {
   BriefcaseBusiness,
   ChevronLeft,
   ChevronRight,
+  Users,
+  ClipboardCheck,
 } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
@@ -82,16 +84,16 @@ function SectionCard({
       : "#7882a5";
 
   return (
-    <div className="flex h-full min-w-0 flex-col gap-3 rounded-xl border border-border/70 bg-card p-4">
+    <div className="flex h-full min-w-0 flex-col gap-3 rounded-xl border border-border/70 bg-card p-3">
 
       {/* SECTION HEADER */}
 
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2.5">
 
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary dark:text-secondary-light">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary/10 text-secondary dark:text-secondary-light">
 
           <Icon
-            className="size-5"
+            className="size-[18px]"
             strokeWidth={1.8}
             aria-hidden="true"
           />
@@ -100,11 +102,17 @@ function SectionCard({
 
         <div className="min-w-0 flex-1">
 
-          <p className="text-sm font-semibold leading-5 text-foreground">
+          <p
+            title={section.name}
+            className="truncate text-sm font-semibold leading-snug text-foreground"
+          >
             {section.name}
           </p>
 
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p
+            title={section.headName}
+            className="mt-0.5 truncate text-[11px] leading-snug text-muted-foreground"
+          >
             {section.headName}
           </p>
 
@@ -112,27 +120,73 @@ function SectionCard({
 
       </div>
 
-      {/* WORKFORCE AND PENDING REQUISITIONS */}
+      {/* WORKFORCE AND MY APPROVALS */}
 
-      <div className="grid grid-cols-2 gap-4 border-t border-border/70 pt-3">
+      <div className="grid min-w-0 grid-cols-2 items-stretch gap-2 border-t border-border/70 pt-3">
 
-        <div className="flex min-w-0 flex-col justify-between gap-2">
+        {/* WORKFORCE KPI */}
 
-          <p className="text-xs font-medium text-muted-foreground">
-            Total Workforce
-          </p>
+        <div className="flex min-w-0 flex-col justify-between gap-2 rounded-lg bg-secondary/5 px-2.5 py-2.5 dark:bg-secondary-light/10">
+
+          <div className="flex min-w-0 items-center gap-1.5">
+
+            <Users
+              className="size-3.5 shrink-0 text-muted-foreground"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            <p
+              title="Total Workforce"
+              className="truncate text-[11px] font-medium leading-none text-muted-foreground"
+            >
+              Workforce
+            </p>
+
+          </div>
 
           <p className="text-2xl font-semibold leading-none tracking-tight text-foreground tabular-nums">
+
             {totalWorkforce}
+
           </p>
 
         </div>
 
-        <div className="flex min-w-0 flex-col justify-between gap-2 border-l border-border/70 pl-4">
+        {/* MY APPROVALS KPI */}
 
-          <p className="text-xs font-medium text-muted-foreground">
-            Pending Req My-Approval
-          </p>
+        <div
+          className={`flex min-w-0 flex-col justify-between gap-2 rounded-lg px-2.5 py-2.5 ${
+            pendingCount > 0
+              ? "bg-amber-50 dark:bg-amber-950/25"
+              : "bg-emerald-50 dark:bg-emerald-950/25"
+          }`}
+        >
+
+          <div className="flex min-w-0 items-center gap-1.5">
+
+            <ClipboardCheck
+              className={`size-3.5 shrink-0 ${
+                pendingCount > 0
+                  ? "text-amber-700 dark:text-amber-400"
+                  : "text-success"
+              }`}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            <p
+              title="Requisitions Pending My Approval"
+              className={`truncate text-[11px] font-medium leading-none ${
+                pendingCount > 0
+                  ? "text-amber-700 dark:text-amber-400"
+                  : "text-success"
+              }`}
+            >
+              My Approvals
+            </p>
+
+          </div>
 
           <p
             className={`text-2xl font-semibold leading-none tracking-tight tabular-nums ${
@@ -141,7 +195,9 @@ function SectionCard({
                 : "text-success"
             }`}
           >
+
             {pendingCount}
+
           </p>
 
         </div>
@@ -150,7 +206,7 @@ function SectionCard({
 
       {/* WORKFORCE DISTRIBUTION BAR */}
 
-      <div className="flex h-[7px] w-full overflow-hidden rounded-full bg-muted">
+      <div className="flex h-[7px] w-full shrink-0 overflow-hidden rounded-full bg-muted">
 
         {section.internalCount > 0 && (
           <div
@@ -182,30 +238,38 @@ function SectionCard({
 
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* WORKFORCE DISTRIBUTION LABELS */}
+
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
 
         <div className="flex items-center gap-1.5">
 
-          <span className="size-2 rounded-sm bg-[#282c52]" />
+          <span className="size-2 shrink-0 rounded-full bg-[#282c52]" />
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="whitespace-nowrap text-[11px] text-muted-foreground">
+
             <span className="font-semibold text-foreground tabular-nums">
               {section.internalCount}
-            </span>{" "}
-            Internal
+            </span>
+
+            {" "}Internal
+
           </p>
 
         </div>
 
         <div className="flex items-center gap-1.5">
 
-          <span className="size-2 rounded-sm bg-[#9ba9c1]" />
+          <span className="size-2 shrink-0 rounded-full bg-[#9ba9c1]" />
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="whitespace-nowrap text-[11px] text-muted-foreground">
+
             <span className="font-semibold text-foreground tabular-nums">
               {section.outsourcedCount}
-            </span>{" "}
-            Outsourced
+            </span>
+
+            {" "}Outsourced
+
           </p>
 
         </div>
@@ -216,13 +280,22 @@ function SectionCard({
 
       <div className="mt-auto border-t border-border/70 pt-3">
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center justify-between gap-2">
 
-          <p className="text-xs font-medium text-muted-foreground">
-            Work review completion
+          <p
+            title="Work review completion"
+            className="truncate text-[11px] font-medium text-muted-foreground"
+          >
+            Work Reviewed
           </p>
 
-          <p className="text-xs font-semibold text-foreground tabular-nums">
+          <p
+            className={`shrink-0 text-xs font-semibold tabular-nums ${
+              reviewPercentage >= 90
+                ? "text-success"
+                : "text-foreground"
+            }`}
+          >
             {reviewPercentage}%
           </p>
 
@@ -353,28 +426,27 @@ export function DepartmentHeadSections({
     <Card
       surface="default"
       padding="sm"
-      className="min-w-0 gap-4 rounded-xl border-border/70 bg-card shadow-none hover:shadow-none"
+      className="flex h-full min-w-0 flex-col gap-3 rounded-xl border-border/70 bg-card shadow-none hover:shadow-none"
     >
 
       {/* CAROUSEL HEADER */}
 
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex shrink-0 items-start justify-between gap-2">
 
-        <div>
+        <div className="min-w-0">
 
           <h2 className="text-sm font-semibold tracking-tight text-foreground">
             Section Overview
           </h2>
 
-          <p className="mt-1 text-xs text-muted-foreground">
-            Manage and compare your department&apos;s
-            sections
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Workforce and section performance
           </p>
 
         </div>
 
         {hasMultiplePages && (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
 
             <Button
               type="button"
@@ -386,9 +458,11 @@ export function DepartmentHeadSections({
               onClick={() =>
                 changePage(currentPage - 1)
               }
-              className="size-8 rounded-lg bg-card p-0 shadow-none"
+              className="size-7 rounded-md bg-card p-0 shadow-none"
             >
+
               <ChevronLeft className="size-4" />
+
             </Button>
 
             <Button
@@ -403,9 +477,11 @@ export function DepartmentHeadSections({
               onClick={() =>
                 changePage(currentPage + 1)
               }
-              className="size-8 rounded-lg bg-card p-0 shadow-none"
+              className="size-7 rounded-md bg-card p-0 shadow-none"
             >
+
               <ChevronRight className="size-4" />
+
             </Button>
 
           </div>
@@ -415,27 +491,29 @@ export function DepartmentHeadSections({
 
       {/* SECTION COUNT AND LEGEND */}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
 
         <p
           aria-live="polite"
-          className="text-xs text-muted-foreground tabular-nums"
+          className="text-[11px] text-muted-foreground tabular-nums"
         >
+
           {sections.length > 0
             ? `${startIndex + 1}–${Math.min(
                 startIndex + pageSize,
                 sections.length,
               )} of ${sections.length} sections`
             : "No sections available"}
+
         </p>
 
         <div className="flex items-center gap-3">
 
           <div className="flex items-center gap-1.5">
 
-            <span className="size-2 rounded-sm bg-[#282c52]" />
+            <span className="size-2 rounded-full bg-[#282c52]" />
 
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[10px] text-muted-foreground">
               Internal
             </span>
 
@@ -443,9 +521,9 @@ export function DepartmentHeadSections({
 
           <div className="flex items-center gap-1.5">
 
-            <span className="size-2 rounded-sm bg-[#9ba9c1]" />
+            <span className="size-2 rounded-full bg-[#9ba9c1]" />
 
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[10px] text-muted-foreground">
               Outsourced
             </span>
 
@@ -458,11 +536,12 @@ export function DepartmentHeadSections({
       {/* SECTION CARDS */}
 
       {sections.length > 0 ? (
-        <div className="min-w-0 overflow-hidden">
+
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
 
           <div
             key={`${currentPage}-${pageSize}`}
-            className={`grid min-w-0 grid-cols-1 items-stretch gap-3 ${
+            className={`grid min-w-0 flex-1 grid-cols-1 items-stretch gap-3 ${
               visibleSections.length > 1
                 ? "md:grid-cols-2"
                 : ""
@@ -491,16 +570,21 @@ export function DepartmentHeadSections({
           </div>
 
         </div>
+
       ) : (
-        <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+
+        <div className="flex min-h-[120px] flex-1 items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+
           No sections assigned to this department.
+
         </div>
+
       )}
 
       {/* PAGINATION INDICATORS */}
 
       {hasMultiplePages && (
-        <div className="flex flex-wrap items-center justify-center gap-1">
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-1">
 
           {Array.from(
             { length: pageCount },

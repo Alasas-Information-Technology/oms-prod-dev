@@ -8,17 +8,27 @@ import {
   Clock,
   MessageSquare,
   ArrowRight,
-  ChevronRight,
+  ChevronDown,
 } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+
+export type SectionHeadApprovalCategory =
+  | "requisitions"
+  | "daily-work"
+  | "attendance-corrections"
+  | "more-inquiry";
 
 interface SectionHeadApprovalCentreProps {
   pendingRequisitions: number;
   pendingWork: number;
   attendanceCorrections: number;
   moreInquiry: number;
+  selectedCategory: SectionHeadApprovalCategory | null;
+  onCategorySelect: (
+    category: SectionHeadApprovalCategory,
+  ) => void;
 }
 
 export function SectionHeadApprovalCentre({
@@ -26,41 +36,43 @@ export function SectionHeadApprovalCentre({
   pendingWork,
   attendanceCorrections,
   moreInquiry,
+  selectedCategory,
+  onCategorySelect,
 }: SectionHeadApprovalCentreProps) {
   const approvals = [
     {
+      key: "requisitions" as const,
       title: "Requisitions",
       description: "New manpower requests",
       value: pendingRequisitions,
       icon: ClipboardList,
-      href: "/app/requests",
       valueColor: "text-foreground",
     },
     {
+      key: "daily-work" as const,
       title: "Daily Work",
       description: "Review work and working hours",
       value: pendingWork,
       icon: ClipboardCheck,
-      href: "/app/work-reports",
       valueColor:
         pendingWork > 0
           ? "text-amber-700 dark:text-amber-400"
           : "text-foreground",
     },
     {
+      key: "attendance-corrections" as const,
       title: "Attendance Corrections",
       description: "Review employee timing requests",
       value: attendanceCorrections,
       icon: Clock,
-      href: null,
       valueColor: "text-foreground",
     },
     {
+      key: "more-inquiry" as const,
       title: "More Inquiry",
       description: "Awaiting employee response",
       value: moreInquiry,
       icon: MessageSquare,
-      href: "/app/work-reports",
       valueColor: "text-foreground",
     },
   ];
@@ -93,7 +105,6 @@ export function SectionHeadApprovalCentre({
         >
           <Link href="/app/work-reports">
             Open Approvals
-
             <ArrowRight className="size-3.5" />
           </Link>
         </Button>
@@ -107,15 +118,72 @@ export function SectionHeadApprovalCentre({
         {approvals.map((approval) => {
           const Icon = approval.icon;
 
-          const content = (
-            <>
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
+          const isSelected =
+            selectedCategory === approval.key;
+
+          return (
+            <button
+              key={approval.key}
+              type="button"
+              aria-expanded={isSelected}
+              aria-controls="section-head-approval-details"
+              onClick={() =>
+                onCategorySelect(approval.key)
+              }
+              className={`
+                group relative flex min-h-[56px] w-full
+                items-center gap-3 rounded-md px-2 py-2.5
+                text-left outline-none
+                transition-colors duration-200
+                focus-visible:ring-2
+                focus-visible:ring-ring
+                ${
+                  isSelected
+                    ? "bg-slate-100 dark:bg-slate-800/70"
+                    : "hover:bg-muted/40"
+                }
+              `}
+            >
+
+              {/* SELECTED INDICATOR */}
+
+              <span
+                aria-hidden="true"
+                className={`
+                  absolute bottom-2 left-0 top-2
+                  w-[3px] rounded-full bg-[#252d55]
+                  transition-opacity duration-200
+                  dark:bg-slate-300
+                  ${
+                    isSelected
+                      ? "opacity-100"
+                      : "opacity-0"
+                  }
+                `}
+              />
+
+              {/* ICON */}
+
+              <div
+                className={`
+                  flex size-9 shrink-0 items-center
+                  justify-center rounded-lg
+                  transition-colors duration-200
+                  ${
+                    isSelected
+                      ? "bg-[#252d55] text-white"
+                      : "bg-muted/50 text-muted-foreground"
+                  }
+                `}
+              >
                 <Icon
                   className="size-4"
                   strokeWidth={1.8}
                   aria-hidden="true"
                 />
               </div>
+
+              {/* DESCRIPTION */}
 
               <div className="min-w-0 flex-1">
 
@@ -129,36 +197,25 @@ export function SectionHeadApprovalCentre({
 
               </div>
 
+              {/* COUNT */}
+
               <span
                 className={`min-w-6 shrink-0 text-right text-xl font-semibold tabular-nums ${approval.valueColor}`}
               >
                 {approval.value}
               </span>
 
-              {approval.href && (
-                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-              )}
-            </>
-          );
+              {/* EXPAND INDICATOR */}
 
-          const rowClassName =
-            "group flex min-h-[56px] items-center gap-3 rounded-md px-1 py-2.5";
+              <ChevronDown
+                className={`
+                  size-4 shrink-0 text-muted-foreground
+                  transition-transform duration-200
+                  ${isSelected ? "rotate-180" : ""}
+                `}
+              />
 
-          return approval.href ? (
-            <Link
-              key={approval.title}
-              href={approval.href}
-              className={`${rowClassName} transition-colors duration-150 hover:bg-muted/30`}
-            >
-              {content}
-            </Link>
-          ) : (
-            <div
-              key={approval.title}
-              className={rowClassName}
-            >
-              {content}
-            </div>
+            </button>
           );
         })}
 

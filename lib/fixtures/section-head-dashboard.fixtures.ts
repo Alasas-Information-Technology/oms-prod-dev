@@ -47,6 +47,8 @@ export const SECTION_HEAD_ATTENDANCE = {
   absent: 1,
 };
 
+/* REQUISITIONS */
+
 export type SectionHeadRequisitionStatus =
   | "My Approval"
   | "In Progress"
@@ -113,6 +115,8 @@ export function getSectionHeadSummary(
     ).length,
   };
 }
+
+/* DAILY WORK */
 
 export interface SectionHeadPendingWork {
   id: string;
@@ -182,6 +186,93 @@ export const SECTION_HEAD_PENDING_WORK:
       requiredMinutes: 480,
     },
   ];
+
+/* ATTENDANCE CORRECTIONS — DEMO DATA */
+
+export interface SectionHeadAttendanceCorrection {
+  id: string;
+  employeeName: string;
+  initials: string;
+  workDate: string;
+  correctionType:
+    | "Clock In Correction"
+    | "Clock Out Correction";
+  recordedTime: string;
+  requestedTime: string;
+  reason: string;
+}
+
+export const SECTION_HEAD_ATTENDANCE_CORRECTIONS:
+  SectionHeadAttendanceCorrection[] = [
+    {
+      id: "sh-correction-1",
+      employeeName: "Ahmad Ramzi",
+      initials: "AR",
+      workDate: "12 Dec 2026",
+      correctionType: "Clock In Correction",
+      recordedTime: "09:25 AM",
+      requestedTime: "09:00 AM",
+      reason:
+        "Unable to clock in on time due to a connectivity issue.",
+    },
+    {
+      id: "sh-correction-2",
+      employeeName: "Sivakumar",
+      initials: "SK",
+      workDate: "12 Dec 2026",
+      correctionType: "Clock Out Correction",
+      recordedTime: "Not recorded",
+      requestedTime: "06:00 PM",
+      reason:
+        "Forgot to clock out after completing the assigned work.",
+    },
+    {
+      id: "sh-correction-3",
+      employeeName: "Jerraine Cadiente",
+      initials: "JC",
+      workDate: "12 Dec 2026",
+      correctionType: "Clock Out Correction",
+      recordedTime: "04:30 PM",
+      requestedTime: "06:00 PM",
+      reason:
+        "Completed the remaining work at another facility.",
+    },
+  ];
+
+/* MORE INQUIRY — DEMO DATA */
+
+export interface SectionHeadMoreInquiry {
+  id: string;
+  employeeName: string;
+  initials: string;
+  workDate: string;
+  requestedDate: string;
+  reason: string;
+}
+
+export const SECTION_HEAD_MORE_INQUIRY:
+  SectionHeadMoreInquiry[] = [
+    {
+      id: "sh-inquiry-1",
+      employeeName: "Sachin",
+      initials: "SA",
+      workDate: "11 Dec 2026",
+      requestedDate: "12 Dec 2026",
+      reason:
+        "Please provide additional details about the maintenance activities completed during the day.",
+    },
+    {
+      id: "sh-inquiry-2",
+      employeeName: "Michael",
+      initials: "MI",
+      workDate: "10 Dec 2026",
+      requestedDate: "11 Dec 2026",
+      reason:
+        "Please clarify the completed tasks and update the work submission with the required information.",
+    },
+  ];
+
+/* EXISTING PERFORMANCE FIXTURES */
 
 export type PerformancePeriod =
   | "week"
@@ -273,6 +364,8 @@ export const SECTION_HEAD_PERFORMANCE: Record<
     ],
   },
 };
+
+/* LEAVE REQUESTS */
 
 export interface SectionHeadLeaveItem
   extends RequestorLeaveItem {

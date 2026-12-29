@@ -955,8 +955,7 @@ function OrgChartCanvasInner({
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         // Viewport Virtualization & 60fps Optimization (Part 5)
-        onlyRenderVisibleElements={true}
-        nodesDraggable={!isLocked}
+onlyRenderVisibleElements={false}        nodesDraggable={!isLocked}
         nodeDragThreshold={4}
         panActivationKeyCode="Space"
         onNodeDragStart={handleNodeDragStart}

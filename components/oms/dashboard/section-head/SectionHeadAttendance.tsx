@@ -1,8 +1,10 @@
 "use client";
 
 import {
-  CalendarDays,
+  UserCheck,
   Clock,
+  CalendarDays,
+  UserX,
 } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
@@ -22,220 +24,197 @@ export function SectionHeadAttendance({
   late,
   onLeave,
   absent,
-  shortHours,
 }: SectionHeadAttendanceProps) {
-  const total =
-    present + late + onLeave + absent;
-
-  const totalPresent = present + late;
-
-  const attendancePercentage =
-    total > 0
-      ? Math.round(
-          (totalPresent / total) * 100,
-        )
-      : 0;
+  const total = present + late + onLeave + absent;
 
   const statistics = [
     {
-      label: "On time",
+      label: "Present",
       value: present,
-      color: "#438b72",
+      color: "#83c5b4",
+      icon: UserCheck,
+      cardClass:
+        "border-emerald-100 bg-emerald-50/70 dark:border-emerald-900/40 dark:bg-emerald-950/20",
+      textClass:
+        "text-emerald-700 dark:text-emerald-400",
     },
     {
       label: "Late",
       value: late,
       color: "#d6a34d",
+      icon: Clock,
+      cardClass:
+        "border-amber-100 bg-amber-50/70 dark:border-amber-900/40 dark:bg-amber-950/20",
+      textClass:
+        "text-amber-700 dark:text-amber-400",
     },
     {
       label: "On Leave",
       value: onLeave,
       color: "#9ba9c1",
+      icon: CalendarDays,
+      cardClass:
+        "border-blue-100 bg-blue-50/70 dark:border-blue-900/40 dark:bg-blue-950/20",
+      textClass:
+        "text-blue-700 dark:text-blue-400",
     },
     {
       label: "Absent",
       value: absent,
       color: "#c66c6c",
+      icon: UserX,
+      cardClass:
+        "border-red-100 bg-red-50/70 dark:border-red-900/40 dark:bg-red-950/20",
+      textClass:
+        "text-red-700 dark:text-red-400",
     },
   ];
 
   let offset = 0;
 
-  const segments = statistics.map(
-    (statistic) => {
-      const percentage =
-        total > 0
-          ? (statistic.value / total) * 100
-          : 0;
+  const segments = statistics.map((statistic) => {
+    const percentage =
+      total > 0
+        ? (statistic.value / total) * 100
+        : 0;
 
-      const segment = {
-        ...statistic,
-        percentage,
-        offset,
-      };
+    const segment = {
+      ...statistic,
+      percentage,
+      offset,
+    };
 
-      offset += percentage;
+    offset += percentage;
 
-      return segment;
-    },
-  );
+    return segment;
+  });
 
   return (
     <Card
       surface="default"
       padding="sm"
-      className="h-full min-w-0 gap-3 rounded-xl border-border/70 bg-card shadow-none hover:shadow-none"
+      className="w-full min-w-0 gap-3 rounded-xl border-border/70 bg-card shadow-none hover:shadow-none"
     >
 
       {/* HEADER */}
 
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
 
-        <div>
-          <h2 className="text-sm font-semibold tracking-tight">
-            Attendance Today
-          </h2>
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          Attendance Today
+        </h2>
 
-          <p className="mt-1 text-xs text-muted-foreground">
-            Outsourced workforce
-          </p>
-        </div>
-
-        <CalendarDays
-          className="size-4 text-muted-foreground"
-          aria-hidden="true"
-        />
+        <span className="text-[11px] text-muted-foreground">
+          Outsourced workforce
+        </span>
 
       </div>
 
-      {/* ATTENDANCE GAUGE */}
+      {/* ATTENDANCE CONTENT */}
 
-      <div className="flex flex-1 items-center justify-center">
+      <div className="flex min-w-0 flex-col items-center gap-3 sm:flex-row sm:gap-4">
 
-        <svg
-          viewBox="0 0 240 120"
-          className={`${styles.gauge} h-[125px] w-full max-w-[280px]`}
-          role="img"
-          aria-label={`${attendancePercentage}% attendance. ${totalPresent} of ${total} employees present. ${present} on time, ${late} late, ${onLeave} on leave and ${absent} absent.`}
-        >
+        {/* DONUT CHART */}
 
-          <path
-            d="M25 104 A95 95 0 0 1 215 104"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="17"
-            pathLength="100"
-            className="text-muted"
-          />
+        <div className="flex w-[100px] shrink-0 items-center justify-center sm:w-[110px]">
 
-          {segments
-            .filter(
-              (segment) => segment.value > 0,
-            )
-            .map((segment) => (
-              <path
-                key={segment.label}
-                d="M25 104 A95 95 0 0 1 215 104"
-                fill="none"
-                stroke={segment.color}
-                strokeWidth="17"
-                pathLength="100"
-                strokeDasharray={`${Math.max(
-                  0,
-                  segment.percentage -
-                    Math.min(
-                      0.65,
-                      segment.percentage * 0.15,
-                    ),
-                )} 100`}
-                strokeDashoffset={
-                  -segment.offset
-                }
-              >
-                <title>
-                  {segment.label}: {segment.value}
-                </title>
-              </path>
-            ))}
-
-          <text
-            x="120"
-            y="79"
-            textAnchor="middle"
-            className="fill-foreground text-[32px] font-semibold tabular-nums"
-          >
-            {attendancePercentage}%
-          </text>
-
-          <text
-            x="120"
-            y="98"
-            textAnchor="middle"
-            className="fill-muted-foreground text-[11px]"
-          >
-            {totalPresent} of {total} present
-          </text>
-
-        </svg>
-
-      </div>
-
-      {/* ATTENDANCE BREAKDOWN */}
-
-      <div className="grid grid-cols-2 gap-x-5 gap-y-3">
-
-        {statistics.map((statistic) => (
-          <div
-            key={statistic.label}
-            className="flex items-center gap-2"
+          <svg
+            viewBox="0 0 120 120"
+            className={`${styles.gauge} block h-auto w-full`}
+            role="img"
+            aria-label={`${total} employees: ${present} present on time, ${late} late, ${onLeave} on leave and ${absent} absent.`}
           >
 
-            <span
-              className="size-2 shrink-0 rounded-full"
-              style={{
-                backgroundColor: statistic.color,
-              }}
+            <circle
+              cx="60"
+              cy="60"
+              r="46"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="12"
+              className="text-muted"
             />
 
-            <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-              {statistic.label}
-            </span>
+            {segments
+              .filter((segment) => segment.value > 0)
+              .map((segment) => (
+                <circle
+                  key={segment.label}
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke={segment.color}
+                  strokeWidth="12"
+                  pathLength="100"
+                  strokeDasharray={`${segment.percentage} 100`}
+                  strokeDashoffset={-segment.offset}
+                  transform="rotate(-90 60 60)"
+                >
+                  <title>
+                    {segment.label}: {segment.value}
+                  </title>
+                </circle>
+              ))}
 
-            <span className="text-sm font-semibold text-foreground tabular-nums">
-              {statistic.value}
-            </span>
+            <text
+              x="60"
+              y="59"
+              textAnchor="middle"
+              className="fill-foreground text-[27px] font-semibold tabular-nums"
+            >
+              {total}
+            </text>
 
-          </div>
-        ))}
+            <text
+              x="60"
+              y="74"
+              textAnchor="middle"
+              className="fill-muted-foreground text-[10px]"
+            >
+              Employees
+            </text>
 
-      </div>
-
-      {/* SHORT WORKING HOURS */}
-
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 pt-3">
-
-        <div className="flex items-center gap-2">
-
-          <Clock
-            className="size-4 shrink-0 text-amber-600"
-            aria-hidden="true"
-          />
-
-          <span className="text-xs font-medium text-muted-foreground">
-            Short working hours
-          </span>
+          </svg>
 
         </div>
 
-        <span
-          className={`text-lg font-semibold tabular-nums ${
-            shortHours > 0
-              ? "text-amber-700 dark:text-amber-400"
-              : "text-foreground"
-          }`}
-        >
-          {shortHours}
-        </span>
+        {/* ATTENDANCE STATISTIC CARDS */}
+
+        <div className="grid w-full min-w-0 flex-1 grid-cols-2 gap-2 xl:grid-cols-4">
+
+          {statistics.map((statistic) => {
+            const Icon = statistic.icon;
+
+            return (
+              <div
+                key={statistic.label}
+                className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 transition-colors duration-200 ${statistic.cardClass}`}
+              >
+
+                <Icon
+                  strokeWidth={1.8}
+                  className={`size-4 ${statistic.textClass}`}
+                  aria-hidden="true"
+                />
+
+                <span
+                  className={`text-2xl font-semibold leading-none tabular-nums ${statistic.textClass}`}
+                >
+                  {statistic.value}
+                </span>
+
+                <span
+                  className={`text-center text-[11px] font-medium ${statistic.textClass}`}
+                >
+                  {statistic.label}
+                </span>
+
+              </div>
+            );
+          })}
+
+        </div>
 
       </div>
 

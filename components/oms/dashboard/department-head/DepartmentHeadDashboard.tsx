@@ -29,6 +29,10 @@ import {
 } from "./DepartmentHeadSections";
 
 import {
+  DepartmentHeadEmployeeContracts,
+} from "./DepartmentHeadEmployeeContracts";
+
+import {
   DepartmentHeadManagementAttention,
 } from "./DepartmentHeadManagementAttention";
 
@@ -60,6 +64,8 @@ const BREADCRUMBS = [
   },
 ];
 
+const WORKFORCE_HREF = "/app/workforce";
+
 export default function DepartmentHeadDashboard() {
   const [selectedSection, setSelectedSection] =
     useState("all");
@@ -86,9 +92,9 @@ export default function DepartmentHeadDashboard() {
     selectedSection === "all"
       ? sections
       : sections.filter(
-        (section) =>
-          section.id === selectedSection,
-      );
+          (section) =>
+            section.id === selectedSection,
+        );
 
   const filteredSectionIds = new Set(
     filteredSections.map(
@@ -112,7 +118,7 @@ export default function DepartmentHeadDashboard() {
     selectedSection === "all"
       ? "Entire department"
       : filteredSections[0]?.name ??
-      "Selected section";
+        "Selected section";
 
   const statuses = [
     {
@@ -143,7 +149,7 @@ export default function DepartmentHeadDashboard() {
   ];
 
   return (
-    <main className="mx-auto flex w-full  flex-col gap-4 px-4 pb-5 sm:px-6">
+    <main className="mx-auto flex w-full min-w-0 flex-col gap-4 px-4 pb-5 sm:px-6">
 
       <PageBarBreadcrumbs
         crumbs={BREADCRUMBS}
@@ -184,22 +190,46 @@ export default function DepartmentHeadDashboard() {
         summary={departmentSummary}
       />
 
-      {/* DEPARTMENT KPI CARDS */}
+      {/* MAIN DASHBOARD GRID — 80:40 */}
 
-      <DepartmentHeadOverview
-        summary={departmentSummary}
-      />
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[2fr_1fr]">
 
-      {/* SECTION OVERVIEW CAROUSEL */}
+        {/* LEFT COLUMN — KPI AND SECTION OVERVIEW */}
 
-      <div
-        className={`${styles.enter} ${styles.delayOne} min-w-0`}
-      >
+        <div className="flex min-w-0 flex-col gap-4">
 
-        <DepartmentHeadSections
-          sections={sections}
-          requests={requests}
-        />
+          {/* DEPARTMENT KPI CARDS */}
+
+          <DepartmentHeadOverview
+            summary={departmentSummary}
+          />
+
+          {/* SECTION OVERVIEW CAROUSEL */}
+
+          <div
+            className={`${styles.enter} ${styles.delayOne} flex min-w-0 flex-1 flex-col [&>*]:flex-1`}
+          >
+
+            <DepartmentHeadSections
+              sections={sections}
+              requests={requests}
+            />
+
+          </div>
+
+        </div>
+
+        {/* RIGHT COLUMN — EMPLOYEE CONTRACTS */}
+
+        <div
+          className={`${styles.enter} ${styles.delayOne} flex min-w-0 flex-col`}
+        >
+
+          <DepartmentHeadEmployeeContracts
+            workforceHref={WORKFORCE_HREF}
+          />
+
+        </div>
 
       </div>
 
