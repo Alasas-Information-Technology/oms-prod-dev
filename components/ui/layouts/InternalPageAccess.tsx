@@ -9,6 +9,7 @@ const menuPages = new Set([
   "/app/approvals", "/app/requests", "/app/selection", "/app/sourcing",
   "/app/employees", "/app/vendors", "/app/settings", "/app/administration/users",
   "/app/administration/organization", "/app/administration/security",
+  "/app/administration/festival-themes",
 ]);
 
 export function InternalPageAccess({ children }: { children: React.ReactNode }) {

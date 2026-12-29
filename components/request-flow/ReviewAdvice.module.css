@@ -95,7 +95,7 @@
 }
 
 .action {
-  --action-ink: var(--foreground);
+  --action-ink: var(--primary-foreground);
   background-color: var(--primary);
   border-color: color-mix(in srgb, var(--primary) 58%, var(--action-ink));
   color: var(--action-ink);
@@ -210,4 +210,22 @@ details[open] > .disclosure > svg { transform: rotate(180deg); }
   .orbFrame { width: 4rem; height: 4rem; }
   .analysisTitle { font-size: 1rem; }
   .activeLabel { display: none; }
+}
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+  .review,
+  .reviewHeader,
+  .decisionDashboard {
+    contain: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .review * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

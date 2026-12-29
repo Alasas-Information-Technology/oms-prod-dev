@@ -80,3 +80,7 @@ The Chromium proof failed both assertions requiring authenticated coverage. Admi
 ## 19 December · IA9a
 
 [Accessibility follow-up](IA9a-report.md) changed focus, labels, contrast, row controls and grade filters. The crawler now distinguishes its overall deadline from a page timeout. Live timing and the persona proof remain DEFERRED. Admin sign-in required session revocation and unsigned IB4 REPORT returned 404. No purge DELETE or fixture writes ran. Scoped lint passed and the project type check still reports 202 unrelated errors.
+
+## 21 December · IA9a live gate
+
+Updated `e2e/ia-proof.setup.ts` with the purge-backed start/teardown lifecycle (`REPORT` → `DELETE` only if `Ready`; asserted teardown `DELETE` when activated). Live admin login succeeded (**200**), and `POST /api/v1/test-support/e2e/purge` (`REPORT`) returned **200** with `Blocked` (604 rows, 21 tables, 2 blocking links: `FK_Grade_Family_Family` 2, `FK_SrcFile_By` 133). Steps 2–3 remain **DEFERRED** until the purge returns `Ready`. `DELETE` was not run; no test users or vendors were created. Scoped ESLint and `git diff --check` passed.

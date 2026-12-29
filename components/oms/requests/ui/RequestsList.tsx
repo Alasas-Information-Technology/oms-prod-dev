@@ -681,7 +681,7 @@ export function RequestsList({
         </div>
       </header>
 
-{/* header card */}
+      {/* header card */}
       <div className="w-full overflow-hidden bg-secondary dark:bg-card dark:border dark:border-border/80 rounded-2xl flex flex-col items-end lg:flex-row justify-between lg:items-stretch">
         <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} className="w-full" />
         <div className="w-full lg:w-min flex gap-2 justify-end items-center bg-secondary-dark dark:bg-surface-2 dark:border-t dark:lg:border-t-0 dark:lg:border-l dark:border-border/80 rounded-bl-2xl lg:rounded-bl-none lg:rounded-tr-2xl rounded-br-2xl md:px-6 p-4">
@@ -704,8 +704,8 @@ export function RequestsList({
             onClick={() => router.push("/app/requests/new")}
 
           >
-            <Plus aria-hidden="true" className="size-4 text-secondary dark:text-secondary!" />
-            <span className="hidden lg:inline text-secondary dark:text-secondary!">Add Requisition</span>
+            <Plus aria-hidden="true" className="size-4" />
+            <span className="hidden lg:inline">Add Requisition</span>
             <span className="lg:hidden text-secondary dark:text-secondary!">Add New</span>
           </Button>
         </div>

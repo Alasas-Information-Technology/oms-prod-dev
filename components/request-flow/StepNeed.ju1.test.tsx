@@ -241,9 +241,10 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
     const onBudgetChange = vi.fn();
     render(
       <StepBudget
-        resources={2}
-        profile={{ salaryGradeId: 'SG1', profileCode: null, profileName: 'Test profile' }}
-        options={{
+        data={{
+          resources: 2,
+          profile: { salaryGradeId: 'SG1', profileCode: null, profileName: 'Test profile' },
+          options: {
             months: 3,
             fullCostMonths: 3,
             reserveMonths: 3,
@@ -261,8 +262,10 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
             ],
             fiscalYear: 'FY2026',
             lines: [],
-        }}
-        savedBudget={{
+          },
+          optionsLoading: false,
+          optionsError: null,
+          savedBudget: {
             fundingType: 'UNBUDGETED',
             additionalBudgetReason: 'Project expansion',
             cost: {
@@ -286,9 +289,13 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
             lines: [],
             covered: false,
             shortfallMinor: 10800000,
+          },
+          draftBudget: null,
         }}
-        draftBudget={null}
-        onBudgetChange={onBudgetChange}
+        actions={{
+          onBudgetChange,
+          onRetryOptions: vi.fn(),
+        }}
       />,
     );
 

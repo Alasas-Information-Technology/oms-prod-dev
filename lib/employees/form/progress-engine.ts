@@ -51,6 +51,14 @@ export function getFieldValue(
     const rawVal = extras.fields[key];
     if (isFilled(rawVal)) return rawVal;
 
+    const hasStructuredName =
+      "firstName" in extras.fields ||
+      "middleName" in extras.fields ||
+      "lastName" in extras.fields;
+    if (hasStructuredName) {
+      return rawVal ?? "";
+    }
+
     const parts = (employee.fullName || "").trim().split(/\s+/).filter(Boolean);
     if (key === "firstName") return parts[0] || "";
     if (key === "lastName") return parts.length > 1 ? parts.slice(1).join(" ") : "";

@@ -1,9 +1,21 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useState,
   type CSSProperties,
 } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  fetchDashboard,
+  type HRDashboardData,
+} from "@/lib/api/dashboards";
+import {
+  DashboardErrorState,
+  DashboardFreshness,
+  DashboardLoadingSkeleton,
+} from "../DashboardDataBanner";
 
 import {
   Users,
@@ -28,6 +40,7 @@ import {
 
 import { Card } from "@/components/ui/card";
 
+import { YearReviewStrip } from "@/components/festival/YearReviewStrip";
 import {
   HRWelcomeBanner,
 } from "./HRWelcomeBanner";
@@ -42,19 +55,28 @@ import {
 } from "../requestor/RequestorRequisitionFunnel";
 
 import {
-  HR_WORKFORCE,
-  HR_EMPLOYEE_LIFECYCLE,
-  HR_PENDING_REQUISITIONS,
-  HR_RETURNED_REQUISITIONS,
-  HR_REQUISITION_LIFECYCLE,
-  HR_OTHER_APPROVAL_STAGES,
   HR_ROUTE_LABELS,
-  HR_DECISIONS,
   getHRPendingSummary,
   getHRDecisionSummary,
   type HRRoute,
   type HRRouteFilter,
 } from "@/lib/fixtures/hr-dashboard.fixtures";
+
+interface HRDashboardContextValue {
+  data: HRDashboardData;
+  pendingSummary: ReturnType<typeof getHRPendingSummary>;
+  decisionSummary: ReturnType<typeof getHRDecisionSummary>;
+}
+
+const HRDashboardContext = createContext<HRDashboardContextValue | null>(null);
+
+function useHRData(): HRDashboardContextValue {
+  const ctx = useContext(HRDashboardContext);
+  if (!ctx) {
+    throw new Error("useHRData must be used inside HRDashboard");
+  }
+  return ctx;
+}
 
 import styles from "./HRDashboard.module.css";
 
@@ -64,14 +86,6 @@ const BREADCRUMBS = [
     isCurrent: true,
   },
 ];
-
-const pendingSummary = getHRPendingSummary(
-  HR_PENDING_REQUISITIONS,
-);
-
-const decisionSummary = getHRDecisionSummary(
-  HR_DECISIONS,
-);
 
 const ROUTE_CONFIG: {
   id: HRRoute;
@@ -293,6 +307,8 @@ function CardHeading({
 =================================================== */
 
 function HROverview() {
+  const { data, pendingSummary } = useHRData();
+  const HR_WORKFORCE = data.workforce;
   const cards = [
     {
       title: "Internal Workforce",
@@ -382,6 +398,9 @@ function HROverview() {
 =================================================== */
 
 function HRRequisitionOverview() {
+  const { data } = useHRData();
+  const HR_OTHER_APPROVAL_STAGES = data.otherApprovalStages;
+  const HR_REQUISITION_LIFECYCLE = data.requisitionLifecycle;
   const otherApprovalCount =
     HR_OTHER_APPROVAL_STAGES.reduce(
       (total, stage) =>
@@ -508,6 +527,9 @@ function HRListRow({
 =================================================== */
 
 function HRAttentionRequired() {
+  const { data, pendingSummary } = useHRData();
+  const HR_RETURNED_REQUISITIONS = data.returnedRequisitions;
+  const HR_EMPLOYEE_LIFECYCLE = data.lifecycle;
   const items: AttentionItem[] = [
     {
       title: "Past Review SLA",
@@ -581,6 +603,8 @@ function HRManpowerDemand({
     route: HRRouteFilter,
   ) => void;
 }) {
+  const { data, pendingSummary } = useHRData();
+  const HR_PENDING_REQUISITIONS = data.pendingRequisitions;
   const routes = ROUTE_CONFIG.map(
     (config) => {
       const requests =
@@ -803,6 +827,7 @@ function HRManpowerDemand({
 =================================================== */
 
 function HRDecisionSummary() {
+  const { decisionSummary } = useHRData();
   const segments = [
     {
       label: "Approved",
@@ -952,6 +977,8 @@ function HRDecisionSummary() {
 =================================================== */
 
 function HRWorkforceDistribution() {
+  const { data } = useHRData();
+  const HR_WORKFORCE = data.workforce;
   const internal =
     HR_WORKFORCE.internal;
 
@@ -1089,6 +1116,8 @@ function HRWorkforceDistribution() {
 =================================================== */
 
 function HREmiratisation() {
+  const { data } = useHRData();
+  const HR_WORKFORCE = data.workforce;
   const eligible =
     HR_WORKFORCE.eligibleEmployees;
 
@@ -1203,6 +1232,8 @@ function HREmiratisation() {
 =================================================== */
 
 function HREmployeeLifecycle() {
+  const { data } = useHRData();
+  const HR_EMPLOYEE_LIFECYCLE = data.lifecycle;
   const items: AttentionItem[] = [
     {
       title: "Upcoming Joiners",
@@ -1262,124 +1293,132 @@ function HREmployeeLifecycle() {
    MAIN HR DASHBOARD
 =================================================== */
 
-export default function HRDashboard() {
-  const [
-    selectedRoute,
-    setSelectedRoute,
-  ] = useState<HRRouteFilter>("all");
+export default function HRDashboard({ hideBanner = false }: { hideBanner?: boolean } = {}) {
+  const [selectedRoute, setSelectedRoute] = useState<HRRouteFilter>("all");
+  const [activeView, setActiveView] = useState<HRActivityView>("pending");
 
-  const [
-    activeView,
-    setActiveView,
-  ] = useState<HRActivityView>(
-    "pending",
-  );
+  const query = useQuery({
+    queryKey: ["dashboard", "hr"],
+    queryFn: ({ signal }) => fetchDashboard<HRDashboardData>("hr", signal),
+    staleTime: 60_000,
+  });
 
-  function handleRouteSelection(
-    route: HRRouteFilter,
-  ) {
+  function handleRouteSelection(route: HRRouteFilter) {
     setSelectedRoute(route);
     setActiveView("pending");
   }
 
+  if (query.isPending) {
+    return (
+      <main
+        className={`${styles.dashboard} mx-auto flex w-full flex-col gap-3 px-4 pb-5 sm:px-6`}
+      >
+        <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
+        <DashboardLoadingSkeleton />
+      </main>
+    );
+  }
+
+  if (query.isError) {
+    return (
+      <main
+        className={`${styles.dashboard} mx-auto flex w-full flex-col gap-3 px-4 pb-5 sm:px-6`}
+      >
+        <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
+        <DashboardErrorState
+          message={query.error.message}
+          onRetry={() => query.refetch()}
+        />
+      </main>
+    );
+  }
+
+  const data = query.data;
+  const pendingSummary = getHRPendingSummary(data.pendingRequisitions);
+  const decisionSummary = getHRDecisionSummary(data.decisions);
+
   return (
-    <main
-      className={`${styles.dashboard} mx-auto flex w-full  flex-col gap-3 px-4 pb-5 sm:px-6`}
+    <HRDashboardContext.Provider
+      value={{ data, pendingSummary, decisionSummary }}
     >
-      <PageBarBreadcrumbs
-        crumbs={BREADCRUMBS}
-      />
-
-      {/* PAGE HEADER */}
-
-      <div
-        className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
+      <main
+        className={`${styles.dashboard} mx-auto flex w-full flex-col gap-3 px-4 pb-5 sm:px-6`}
       >
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight text-[#282c52]">
-            My Dashboard
-          </h2>
+        <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
 
-          <p className={`mt-1 ${styles.muted}`}>
-            Human Resources workspace
-          </p>
+        {!hideBanner && (
+          <div
+            className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
+          >
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight text-[#282c52]">
+                My Dashboard
+              </h2>
+              <p className={`mt-1 ${styles.muted}`}>
+                Human Resources workspace
+              </p>
+            </div>
+
+            <DashboardFreshness
+              updatedAt={data.updatedAt}
+              isFetching={query.isFetching}
+              onRefresh={() => query.refetch()}
+              className={styles.muted}
+            />
+          </div>
+        )}
+
+        {!hideBanner && <HRWelcomeBanner summary={pendingSummary} profile={data.profile} />}
+
+        {!hideBanner && <YearReviewStrip />}
+
+        <HROverview />
+
+        <section
+          className={`${styles.primaryGrid} ${styles.enter} ${styles.delayOne}`}
+        >
+          <HRRequisitionOverview />
+          <HRAttentionRequired />
+        </section>
+
+        <section
+          className={`${styles.secondaryGrid} ${styles.enter} ${styles.delayTwo}`}
+        >
+          <HRManpowerDemand
+            selectedRoute={selectedRoute}
+            onRouteSelect={handleRouteSelection}
+          />
+          <HRDecisionSummary />
+        </section>
+
+        <section
+          className={`${styles.workforceGrid} ${styles.enter} ${styles.delayThree}`}
+        >
+          <HRWorkforceDistribution />
+          <HREmiratisation />
+          <HREmployeeLifecycle />
+        </section>
+
+        <section className={`${styles.enter} ${styles.delayFour} min-w-0`}>
+          <HRActivityCentre
+            key={`${selectedRoute}-${activeView}`}
+            route={selectedRoute}
+            onRouteChange={setSelectedRoute}
+            activeView={activeView}
+            onViewChange={setActiveView}
+            pendingRequisitions={data.pendingRequisitions}
+            returnedRequisitions={data.returnedRequisitions}
+            decisions={data.decisions}
+            leaveApprovals={data.leaveApprovals}
+            myLeaves={data.myLeaves}
+          />
+        </section>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#dfe3e9] pt-2">
+          <span className={styles.muted}>DIEZ Outsource Management System</span>
+          <span className={styles.muted}>HR Dashboard</span>
         </div>
-
-        <span className={styles.muted}>
-          Demo data
-        </span>
-      </div>
-
-      {/* WELCOME BANNER */}
-
-      <HRWelcomeBanner
-        summary={pendingSummary}
-      />
-
-      {/* FOUR KPI CARDS */}
-
-      <HROverview />
-
-      {/* ROW 1 — UNCHANGED */}
-
-      <section
-        className={`${styles.primaryGrid} ${styles.enter} ${styles.delayOne}`}
-      >
-        <HRRequisitionOverview />
-
-        <HRAttentionRequired />
-      </section>
-
-      {/* ROW 2 — TWO CARDS */}
-
-      <section
-        className={`${styles.secondaryGrid} ${styles.enter} ${styles.delayTwo}`}
-      >
-        <HRManpowerDemand
-          selectedRoute={selectedRoute}
-          onRouteSelect={handleRouteSelection}
-        />
-
-        <HRDecisionSummary />
-      </section>
-
-      {/* ROW 3 — THREE CARDS */}
-
-      <section
-        className={`${styles.workforceGrid} ${styles.enter} ${styles.delayThree}`}
-      >
-        <HRWorkforceDistribution />
-
-        <HREmiratisation />
-
-        <HREmployeeLifecycle />
-      </section>
-
-      {/* ROW 4 — ACTIVITY CENTRE UNCHANGED */}
-
-      <section
-        className={`${styles.enter} ${styles.delayFour} min-w-0`}
-      >
-        <HRActivityCentre
-          key={`${selectedRoute}-${activeView}`}
-          route={selectedRoute}
-          onRouteChange={setSelectedRoute}
-          activeView={activeView}
-          onViewChange={setActiveView}
-        />
-      </section>
-
-      {/* FOOTER */}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#dfe3e9] pt-2">
-        <span className={styles.muted}>
-          DIEZ Outsource Management System
-        </span>
-
-        <span className={styles.muted}>
-          HR Dashboard
-        </span>
-      </div>
-    </main>
+      </main>
+    </HRDashboardContext.Provider>
   );
 }

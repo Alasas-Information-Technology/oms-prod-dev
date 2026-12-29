@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import axios from "axios";
 import { toast } from "sonner";
 import {
   AlertOctagon,
@@ -29,6 +28,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { SecurityDashboardDto } from "@/lib/types/security.types";
+import api from "@/lib/api/axios";
 
 interface Props {
   summary: SecurityDashboardDto | null;
@@ -38,6 +38,7 @@ export function DangerZoneCard({ summary }: Props) {
   const [isRevoking, setIsRevoking] = React.useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
   const [confirmText, setConfirmText] = React.useState("");
+  const activeCount = summary?.activeSessions;
 
   const handleForceLogoutAll = async () => {
     if (confirmText !== "TERMINATE-ALL") {
@@ -47,20 +48,27 @@ export function DangerZoneCard({ summary }: Props) {
 
     try {
       setIsRevoking(true);
-      await axios.post("/api/internal/security/sessions/revoke-all");
-      toast.success("Emergency action complete: All active sessions have been terminated.");
+      await api.post("/security/sessions/revoke-all");
+      toast.success("All active sessions have been revoked.");
       setIsConfirmOpen(false);
       setConfirmText("");
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Failed to force logout all users.");
+    } catch (error: unknown) {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response: { data: { message: string } } }).response.data.message
+          : "Failed to revoke active sessions.";
+      toast.error(message);
     } finally {
       setIsRevoking(false);
     }
   };
 
-  const handleGenerateSnapshot = () => {
+  const handleExportMetrics = () => {
     if (!summary) {
-      toast.error("Security dashboard metrics are still initializing.");
+      toast.error("Security dashboard metrics are still loading.");
       return;
     }
 
@@ -68,62 +76,57 @@ export function DangerZoneCard({ summary }: Props) {
       exportedAt: new Date().toISOString(),
       governanceScope: "DIEZ Enterprise Security Administration",
       metrics: summary,
-      systemStatus: "ONLINE",
     };
 
-    const dataStr =
-      "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
-    const downloadAnchorNode = document.createElement("a");
-    downloadAnchorNode.setAttribute("href", dataStr);
-    downloadAnchorNode.setAttribute(
-      "download",
-      `diez-security-snapshot-${new Date().toISOString().slice(0, 10)}.json`
-    );
-    document.body.appendChild(downloadAnchorNode);
-    downloadAnchorNode.click();
-    downloadAnchorNode.remove();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = `diez-security-metrics-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
 
-    toast.success("Security configuration and audit snapshot downloaded.");
+    toast.success("Security metrics JSON exported.");
   };
 
   return (
     <>
-      <Card className="rounded-md border-red-200 dark:border-red-900/50 bg-red-50/30 dark:bg-red-950/10 shadow-xs">
-        <CardHeader className="pb-4 border-b border-red-200/60 dark:border-red-900/40">
-          <div className="flex items-center justify-between">
+      <Card className="rounded-xl border border-destructive/30 bg-destructive/5 shadow-none">
+        <CardHeader className="pb-4 border-b border-destructive/20">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="size-8 rounded-lg bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center">
+              <div className="size-8 shrink-0 rounded-lg bg-destructive/15 text-destructive flex items-center justify-center">
                 <AlertOctagon className="size-4" />
               </div>
               <div>
-                <CardTitle className="text-base font-semibold font-display text-red-700 dark:text-red-400">
-                  Emergency Security Operations Vault
+                <CardTitle className="text-base font-semibold font-display text-destructive">
+                  Emergency actions
                 </CardTitle>
-                <CardDescription className="text-xs text-red-600/80 dark:text-red-400/80">
-                  High-impact administrative interventions that instantly terminate active user access.
+                <CardDescription className="text-xs text-muted-foreground">
+                  High-impact actions that immediately end active user access.
                 </CardDescription>
               </div>
             </div>
             <Badge
               variant="outline"
-              className="text-[15px] font-semibold bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30"
+              className="text-xs font-medium bg-destructive/10 text-destructive border-destructive/30"
             >
-              Strict Isolation
+              Destructive
             </Badge>
           </div>
         </CardHeader>
 
         <CardContent className="pt-6 space-y-4">
-          {/* Action 1: Mass Session Revocation */}
-          <div className="p-4 rounded-md border border-red-200 dark:border-red-900/60 bg-background/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 rounded-lg border border-destructive/30 bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <LogOut className="size-3.5 text-red-600" />
-                <span>Global Emergency Session Revocation</span>
+              <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <LogOut className="size-4 text-destructive" aria-hidden="true" />
+                <span>Revoke all active sessions</span>
               </span>
-              <p className="text-[15px] text-muted-foreground leading-relaxed">
-                Immediately invalidates all active user and service sessions across the entire DIEZ
-                network, forcing all users to re-authenticate with primary credentials.
+              <p className="text-xs text-muted-foreground leading-relaxed max-w-[65ch]">
+                Invalidates all active user and service sessions immediately, including your own. Everyone will need to sign in again.
               </p>
             </div>
 
@@ -137,21 +140,19 @@ export function DangerZoneCard({ summary }: Props) {
               }}
               className="rounded-md text-xs h-9 font-semibold shrink-0 cursor-pointer"
             >
-              <ShieldAlert className="size-3.5 mr-1.5" />
-              <span>Force Logout All</span>
+              <ShieldAlert className="size-3.5 mr-1.5" aria-hidden="true" />
+              <span>Force logout all</span>
             </Button>
           </div>
 
-          {/* Action 2: Audit Snapshot Generator */}
-          <div className="p-4 rounded-md border border-border/70 bg-background/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 rounded-lg border border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <FileJson className="size-3.5 text-primary" />
-                <span>Generate Cryptographic Audit Snapshot</span>
+              <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                <FileJson className="size-4 text-primary" aria-hidden="true" />
+                <span>Export metrics snapshot (JSON)</span>
               </span>
-              <p className="text-[15px] text-muted-foreground leading-relaxed">
-                Export current live security telemetry, active policy matrices, and threat counters to
-                a timestamped JSON artifact for internal governance review.
+              <p className="text-xs text-muted-foreground leading-relaxed max-w-[65ch]">
+                Downloads current live security counters as a plain JSON file. Does not include policy configuration or cryptographic signatures.
               </p>
             </div>
 
@@ -159,47 +160,53 @@ export function DangerZoneCard({ summary }: Props) {
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleGenerateSnapshot}
-              className="rounded-md text-xs font-semibold shrink-0 cursor-pointer"
+              onClick={handleExportMetrics}
+              disabled={!summary}
+              className="rounded-md text-xs h-9 font-semibold shrink-0 cursor-pointer"
             >
-              <Download className="size-3.5 mr-1.5 text-muted-foreground" />
-              <span>Export Snapshot</span>
+              <Download className="size-3.5 mr-1.5 text-muted-foreground" aria-hidden="true" />
+              <span>Export metrics JSON</span>
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* ── Emergency Confirmation Modal ── */}
       <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-        <DialogContent className="sm:max-w-md rounded-md p-6">
+        <DialogContent className="sm:max-w-md rounded-xl p-6">
           <DialogHeader className="space-y-2">
-            <div className="size-10 rounded-md bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center">
-              <AlertOctagon className="size-5" />
+            <div className="size-10 rounded-lg bg-destructive/15 text-destructive flex items-center justify-center">
+              <AlertOctagon className="size-5" aria-hidden="true" />
             </div>
-            <DialogTitle className="text-lg font-bold font-display text-red-600 dark:text-red-400">
-              Confirm Mass Session Revocation
+            <DialogTitle className="text-lg font-bold font-display text-destructive">
+              Confirm mass session revocation
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              This destructive command terminates all active sessions in the database immediately.
-              All logged-in staff and vendors will be signed out at their next request.
+            <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
+              This will immediately revoke{" "}
+              <strong className="text-foreground tabular-nums">
+                {typeof activeCount === "number" ? `${activeCount} active ${activeCount === 1 ? "session" : "sessions"}` : "all active sessions"}
+              </strong>
+              , including your own current session. All signed-in staff and vendors will be prompted to sign in again on their next request.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 py-2">
-            <label className="text-xs font-semibold text-foreground block">
-              Type <span className="text-red-600 font-bold">TERMINATE-ALL</span> below to authorize:
+          <div className="space-y-2 py-2">
+            <label htmlFor="confirm-terminate-all" className="text-xs font-semibold text-foreground block">
+              Type <span className="text-destructive font-bold">TERMINATE-ALL</span> to authorize:
             </label>
             <Input
+              id="confirm-terminate-all"
               type="text"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder="TERMINATE-ALL"
-              className="text-xs h-10 rounded-md"
+              autoComplete="off"
+              className="text-sm h-10 rounded-md font-mono"
             />
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
+              type="button"
               variant="outline"
               size="sm"
               onClick={() => setIsConfirmOpen(false)}
@@ -208,13 +215,14 @@ export function DangerZoneCard({ summary }: Props) {
               Cancel
             </Button>
             <Button
+              type="button"
               variant="destructive"
               size="sm"
               disabled={confirmText !== "TERMINATE-ALL" || isRevoking}
               onClick={handleForceLogoutAll}
-              className="rounded-md text-xs font-semibold"
+              className="rounded-md text-xs h-9 font-semibold"
             >
-              {isRevoking ? "Revoking Sessions..." : "Authorize Mass Revocation"}
+              {isRevoking ? "Revoking sessions…" : "Revoke all sessions"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -26,14 +26,24 @@ export function validateWizardBudget({
   reason,
 }: WizardBudgetValidation) {
   const problems: { key: string; message: string }[] = [];
+  const availableGradeIds = options ? new Set(options.grades.map((grade) => grade.gradeId)) : null;
+  const validGrades = availableGradeIds
+    ? grades.filter((grade) => availableGradeIds.has(grade.gradeId) && grade.resources > 0)
+    : grades.filter((grade) => grade.resources > 0);
   const hasGradeOptions = Boolean(options?.grades?.length);
-  const gradeTotal = grades.reduce((total, grade) => total + grade.resources, 0);
-  let complete = !hasGradeOptions || gradeTotal === resources;
+  const gradeTotal = validGrades.reduce((total, grade) => total + grade.resources, 0);
+  let complete = false;
 
-  if (hasGradeOptions && !grades.length) {
+  if (options && !hasGradeOptions) {
+    problems.push({ key: 'grades', message: 'No grades are available for this selection.' });
+  } else if (options && !validGrades.length) {
     problems.push({ key: 'grades', message: 'Select at least one grade.' });
-  } else if (!complete) {
+  } else if (!options && !validGrades.length) {
+    problems.push({ key: 'grades', message: 'Select at least one grade.' });
+  } else if (gradeTotal !== resources) {
     problems.push({ key: 'grades', message: `Positions across grades must add up to exactly ${resources}.` });
+  } else {
+    complete = true;
   }
 
   if (!fundingType) {
@@ -50,7 +60,7 @@ export function validateWizardBudget({
       return { problems, complete: false };
     }
 
-    const costGrades = grades.map(({ gradeId, resources }) => {
+    const costGrades = validGrades.map(({ gradeId, resources }) => {
       const option = options?.grades?.find((grade) => grade.gradeId === gradeId);
       return {
         gradeId,

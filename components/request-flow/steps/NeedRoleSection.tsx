@@ -110,7 +110,7 @@ export function NeedRoleSection({
                     <SelectTrigger
                       id="job-family-select"
                       data-testid="job-family-select"
-                      className="min-h-11 md:h-10 md:min-h-10 text-sm w-full bg-card"
+                      className="min-h-11 md:h-10 md:min-h-10 text-sm w-full min-w-0 bg-card [&_[data-slot=select-value]]:truncate"
                     >
                       <SelectValue placeholder="Choose the job family for this role." />
                     </SelectTrigger>

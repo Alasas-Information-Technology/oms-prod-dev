@@ -23,3 +23,10 @@ Resolve the admin session conflict and provide distinct DEV logins through the e
 | [VMX build checks](VM-series-summary.md) | This report update | DEFERRED before writes. Vendor paths match backend controllers and both unsigned GETs now return 401. No authenticated read, purge DELETE or scenario run. |
 
 Make a DEV admin session available and confirm IB4 is enabled for the allowlisted build database. The vendor summary records first-login and data contract gaps. No existing admin session was ended.
+
+## 21 December follow-up
+
+| Task | Result |
+| --- | --- |
+| [IA9a](IA9a-report.md) | `e2e/ia-proof.setup.ts` wired to purge-backed lifecycle (ESLint PASS). Live admin login **200**; IB4 `REPORT` **200** `Blocked` (604 rows, 2 blocking links). Steps 2–3 **DEFERRED**. |
+| [VMX rerun](VM-series-summary.md) | Authenticated `GET /vendors` and `GET /vendors/:id/documents` both **200**; `GET /auth/password-policy` **404**. All 7 steps **DEFERRED** on purge `Blocked` + confirmed contract gaps (`currentPassword` required, `password-policy` missing). |

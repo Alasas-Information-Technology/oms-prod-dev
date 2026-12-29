@@ -187,7 +187,7 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
         {/* Card Body */}
         {identityDoc ? (
           /* FILLED STATE */
-          <div className="flex-1 flex flex-col justify-between space-y-4">
+          <div className="flex-1 flex flex-col justify-between space-y-4 items-stretch">
             <div className="space-y-3">
               {/* Document Number and Expiry Status */}
               <div className="flex items-start justify-between gap-3">
@@ -239,8 +239,8 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                     identityDoc.dateSource === "EXTRACTED"
                       ? "verified"
                       : identityDoc.dateSource === "EXTRACTED_EDITED"
-                      ? "changed"
-                      : "none"
+                        ? "changed"
+                        : "none"
                   }
                 />
                 <span className="text-muted-foreground font-medium">
@@ -431,8 +431,8 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
                     passportDoc.dateSource === "EXTRACTED"
                       ? "verified"
                       : passportDoc.dateSource === "EXTRACTED_EDITED"
-                      ? "changed"
-                      : "none"
+                        ? "changed"
+                        : "none"
                   }
                 />
                 <span className="text-muted-foreground font-medium">

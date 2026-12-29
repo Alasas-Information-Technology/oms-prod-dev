@@ -33,6 +33,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import Loader from "../ui/loader";
+import { getAppDisplayName } from "@/lib/intake/labels";
 
 const schema = z.object({
   Username: z.string().min(1, "Work email is required"),
@@ -97,7 +98,7 @@ export function LoginForm({
       window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
     } catch (error) {
       setShowRevokeConfirm(false);
-      const code = (error as {code?:string})?.code;
+      const code = (error as { code?: string })?.code;
       if (code === "PASSWORD_CHANGE_REQUIRED") return window.location.replace("/choose-password");
       if (code === "TEMPORARY_PASSWORD_EXPIRED") return setError("Your temporary password has expired. Ask DIEZ for a new one.");
       setError("Invalid work email or password. Please check your credentials.");
@@ -111,7 +112,7 @@ export function LoginForm({
       <Card className="relative overflow-hidden border-border/50 shadow-sm! px-4 py-6 sm:px-6 sm:py-10">
         <CardHeader className="mb-3 flex flex-col gap-0 sm:mb-6">
           <CardDescription className="text-muted-foreground text-md">
-            Welcome to DIEZ OMS
+            Welcome to {getAppDisplayName()}
           </CardDescription>
           <h1 className="text-2xl font-extrabold">Sign In with your account</h1>
         </CardHeader>
@@ -158,7 +159,7 @@ export function LoginForm({
                 </div>
 
                 <Field>
-                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent bg-foreground text-background hover:bg-foreground/90">
+                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent">
                     {isSubmitting ? <span className="flex items-center"><Loader variant="morph" className="mr-2" size={18} label="Logging in..." />Logging in...</span> : "Login"}
                   </Button>
                 </Field>

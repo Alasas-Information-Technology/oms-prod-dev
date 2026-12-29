@@ -29,3 +29,17 @@ Compared the frontend vendors proxy and the backend VendorsController with VM0, 
 Unsigned IB4 REPORT returned 404. No authenticated REPORT, DELETE, setup, fixtures, generated files, screenshots or teardown ran. All seven steps remain DEFERRED at this gate. No invitation or upload fallback was exercised.
 
 Build review also found integration work for the next live run. The existing proof still uses separate logins and an invitation-first flow. It needs the disposable persona setup, marker-safe purge lifecycle, direct administrator setup, invitation fallback and runtime PDF generation. The change-password controller requires both current and new password fields. The frontend currently sends only the new field and depends on a policy endpoint absent from the auth controller. VMB1 returns accreditationStatus and isActive, while the UI expects accreditationText and active. Resolve these contract gaps before accepting a live run.
+
+## 21 December · VMX live check & rerun gate
+
+**DEFERRED before writes.** Live authenticated checks with the admin login (`confirmRevokeOldest: true`) against `http://localhost:4000/api/v1`:
+
+| Check | HTTP | Finding |
+| --- | ---: | --- |
+| `GET /api/v1/vendors` | 200 | 20 items returned (`vendorId`, `code`, `name`, `accreditationStatus`, `accreditationReason`, `isActive`, `tradeLicenseExpiry`, `licenceSource`, `acceptedMandatory`, `totalMandatory`, `portalUsers`, `activeAdmins`, `departments`, `noAdmin`). |
+| `GET /api/v1/vendors/:id/documents` | 200 | Authenticated read succeeded. |
+| `GET /api/v1/auth/password-policy` | 404 | Route missing in backend `AuthCoreController` (contract gap confirmed). |
+| `POST /api/v1/test-support/e2e/purge` (`REPORT`) | 200 | `Blocked: test data is linked to real data (see the grids)` (604 rows, 21 tables, 2 blocking links: `FK_Grade_Family_Family` 2, `FK_SrcFile_By` 133). |
+
+- Backend `AuthCoreService.changePassword` (`auth-core.service.ts:457`) still requires `currentPassword` unconditionally; `lib/api/vendors.ts:76` sends only `{ newPassword }`.
+- All 7 VMX end-to-end steps remain **DEFERRED** until the purge returns `Ready` and the contract gaps above are resolved. No `DELETE` ran, no synthetic PDFs or `ZZ_E2E` rows were created.

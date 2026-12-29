@@ -756,7 +756,7 @@ export function NewRequisitionShell({
                   currentStep === 3 && !continueDisabled
                     ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
                     : !continueDisabled
-                      ? "bg-primary text-white hover:bg-primary-light"
+                      ? "bg-primary text-primary-foreground hover:bg-primary-light"
                       : ""
                 )}
               >

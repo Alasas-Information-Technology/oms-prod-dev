@@ -22,7 +22,7 @@ function StandardJdCard({ standard }: { standard: NonNullable<WizardJobDescripti
         <span className="text-[13px] font-medium text-foreground">Standard job description</span>
         <span className="text-xs lg:text-[13px] text-muted-foreground">Standard · v{standard.versionNo}</span>
       </div>
-      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">{shownText}</p>
+      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">{shownText}</p>
       {isLong && (
         <Button
           type="button"
@@ -64,6 +64,8 @@ export function NeedDescriptionSection({
   onJdAdditionalChange,
   onRetryJd,
 }: NeedDescriptionSectionProps) {
+  const isDescriptionRequired = Boolean(jd && !jd.standard && jd.additionalMinChars > 0);
+
   return (
     <Accordion
       type="single"
@@ -80,7 +82,7 @@ export function NeedDescriptionSection({
               </h2>
             </div>
             <span className='shrink-0 text-xs text-muted-foreground'>
-              Optional notes
+              {isDescriptionRequired ? 'Required' : 'Optional notes'}
             </span>
           </div>
         </AccordionTrigger>

@@ -1,3 +1,4 @@
+import { festivalPageDenial } from './lib/festival/access';
 import { errors, jwtVerify } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -58,7 +59,11 @@ export async function proxy(request: NextRequest) {
         pathname === '/api/authorization/invitations/validate' ||
         pathname === '/api/auth/login' ||
         pathname === '/api/auth/refresh' ||
-        pathname === '/api/auth/logout'
+        pathname === '/api/auth/logout' ||
+        pathname.startsWith('/intake/') ||
+        pathname === '/api/v1/public/festival/active' ||
+        pathname.startsWith('/api/intake/link/') ||
+        pathname.startsWith('/api/intake/vendor/')
     ) {
         return NextResponse.next();
     }
@@ -111,6 +116,9 @@ export async function proxy(request: NextRequest) {
                 ? NextResponse.json({code: "PASSWORD_CHANGE_REQUIRED"}, {status: 403})
                 : NextResponse.redirect(new URL("/choose-password", request.url));
         }
+
+        const festivalDenial = festivalPageDenial(pathname, permissions);
+        if (festivalDenial) return festivalDenial;
 
         // If logged in and accessing login page, redirect to main application portal
         if (pathname === '/login') {

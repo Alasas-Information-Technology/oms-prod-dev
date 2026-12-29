@@ -4,6 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { usePageBar } from "./page-bar-context";
 import { Breadcrumb, BreadcrumbItemData } from "@/components/shared/Breadcrumb";
+import { INTAKE_TERMS } from "@/lib/intake/labels";
 
 const ROUTE_NAME_MAP: Record<string, string> = {
   app: "Home",
@@ -28,7 +29,10 @@ const ROUTE_NAME_MAP: Record<string, string> = {
   vendors: "Vendors",
   candidates: "Candidates",
   onboarding: "Onboarding",
+  workforce: "Workforce",
   reports: "Reports",
+  intake: INTAKE_TERMS.menuTitle,
+  rounds: INTAKE_TERMS.Batches,
   profile: "Profile",
   "breadcrumb-demo": "Breadcrumb demo",
   "org-primitives-demo": "Org primitives demo",

@@ -1,4 +1,4 @@
-import { request, type FullConfig } from "@playwright/test";
+import { expect, request, type FullConfig } from "@playwright/test";
 import { mkdtemp, rm, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,18 +11,125 @@ export async function routes() {
     .map(path => "/" + path.replace(/\/page\.tsx$/, ""));
 }
 
+const backendBase = () =>
+  (process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1").replace(/\/$/, "");
+
+interface PurgeResponse {
+  success?: boolean;
+  data?: {
+    mode?: string;
+    status?: string;
+    counts?: {
+      rowsFound?: number;
+      tables?: number;
+      tablesWithRealRowsCaught?: number;
+      blockingLinks?: number;
+      rowsRemoved?: number;
+    };
+    links?: Array<{ fkName?: string; childTable?: string; rowsFound?: number; blocking?: boolean }>;
+  };
+}
+
+async function runPurge(
+  token: string,
+  mode: "REPORT" | "DELETE",
+): Promise<{ status: number; body: PurgeResponse }> {
+  const api = await request.newContext({ timeout: 30000 });
+  try {
+    const res = await api.post(`${backendBase()}/test-support/e2e/purge`, {
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      data: { mode },
+    });
+    const body = (await res.json().catch(() => ({}))) as PurgeResponse;
+    return { status: res.status(), body };
+  } finally {
+    await api.dispose().catch(() => {});
+  }
+}
+
 export default async function setup(config: FullConfig) {
   const dir = await mkdtemp(join(tmpdir(), "ia-proof-"));
   const sessions: Array<() => Promise<void>> = [];
-  // The user API forbids deletion. Never create persistent accounts for a proof.
+  let adminToken: string | undefined;
+  let purgeActive = false;
+
   const clean = async () => {
     try {
       for (const close of sessions.reverse()) await close();
+      if (purgeActive && adminToken) {
+        const teardown = await runPurge(adminToken, "DELETE");
+        console.log("IA teardown purge:", teardown.status, teardown.body.data?.status, JSON.stringify(teardown.body.data?.counts ?? {}));
+        expect(teardown.status).toBe(200);
+        expect(teardown.body.data?.counts?.blockingLinks ?? 0).toBe(0);
+      } else {
+        console.log("IA cleanup ran. Temporary state removed. Purge DELETE skipped (not activated).");
+      }
     } finally {
       await rm(dir, { recursive: true, force: true });
-      console.log("IA cleanup ran. Temporary state removed. No users or vendors created or removed.");
     }
   };
+
+  // Gate: verify IB4 purge endpoint REPORT before creating any ZZ_E2E personas.
+  const adminUser = process.env.E2E_ADMIN_USER;
+  const adminPassword = process.env.E2E_ADMIN_PASSWORD;
+  if (adminUser && adminPassword) {
+    const authApi = await request.newContext({ timeout: 15000 });
+    try {
+      const loginRes = await authApi.post(`${backendBase()}/auth/login`, {
+        data: { username: adminUser, password: adminPassword, confirmRevokeOldest: true },
+      });
+      if (!loginRes.ok()) {
+        console.log("IA purge gate DEFERRED: admin login", loginRes.status());
+        process.env.IA_PURGE_STATUS = `DEFERRED_LOGIN_${loginRes.status()}`;
+        return clean;
+      }
+      const loginJson = (await loginRes.json().catch(() => ({}))) as {
+        accessToken?: string;
+        token?: string;
+        data?: { accessToken?: string; token?: string };
+      };
+      adminToken = loginJson.accessToken || loginJson.token || loginJson.data?.accessToken || loginJson.data?.token;
+      if (!adminToken) {
+        console.log("IA purge gate DEFERRED: no token returned");
+        process.env.IA_PURGE_STATUS = "DEFERRED_NO_TOKEN";
+        return clean;
+      }
+
+      const report = await runPurge(adminToken, "REPORT");
+      const reportStatus = report.body.data?.status ?? "";
+      console.log(
+        "IA purge REPORT:",
+        report.status,
+        reportStatus,
+        JSON.stringify(report.body.data?.counts ?? {}),
+      );
+      if (report.status !== 200 || !reportStatus.toLowerCase().startsWith("ready")) {
+        process.env.IA_PURGE_STATUS = reportStatus || `HTTP_${report.status}`;
+        const blockers = (report.body.data?.links ?? [])
+          .filter(l => l.blocking)
+          .map(l => `${l.fkName} (${l.childTable}: ${l.rowsFound})`);
+        if (blockers.length) console.log("IA purge blockers:", blockers.join("; "));
+        console.log("IA persona provisioning stopped because purge REPORT is not Ready.");
+        return clean;
+      }
+
+      const del = await runPurge(adminToken, "DELETE");
+      console.log("IA start purge DELETE:", del.status, del.body.data?.status, JSON.stringify(del.body.data?.counts ?? {}));
+      if (del.status !== 200) {
+        process.env.IA_PURGE_STATUS = `DELETE_FAILED_${del.status}`;
+        return clean;
+      }
+      purgeActive = true;
+      process.env.IA_PURGE_STATUS = "READY";
+    } finally {
+      await authApi.dispose().catch(() => {});
+    }
+  } else {
+    console.log("IA purge gate DEFERRED: E2E_ADMIN_USER/E2E_ADMIN_PASSWORD not set");
+    process.env.IA_PURGE_STATUS = "DEFERRED_MISSING_ENV";
+    return clean;
+  }
+
   const inventory = await routes();
   const used = new Set<string>();
   const expected: Record<string, string> = { DEPARTMENT_HEAD: "HOD", PANEL: "PANEL_INTERVIEWER", OUTSOURCED: "EMPLOYEE" };
@@ -92,7 +199,6 @@ export default async function setup(config: FullConfig) {
         }
       } catch {
         console.log(role, "Setup failed");
-
       }
     }
     return clean;

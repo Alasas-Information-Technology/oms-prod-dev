@@ -149,7 +149,7 @@ export function WizardToolbar({
     <footer
       role="region"
       aria-label="Requisition wizard navigation"
-      className="w-full sticky bottom-0 z-40"
+      className="w-full sticky bottom-0 z-40 print:hidden"
     >
       <div className="mx-auto grid w-full max-w-360 border-t border-border gap-2 bg-card px-2 sm:px-3 lg:px-8 py-2 lg:py-4 shadow-sm  lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-5">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -164,9 +164,7 @@ export function WizardToolbar({
             title={copied ? "Copied!" : "Copy requisition code"}
             aria-label={copied ? "Copied code" : "Copy requisition code"}
           >
-            <span data-testid="requisition-code-badge">
-              {requisitionNo || (draftId ? `DRAFT-${draftId.slice(0, 8)}` : "DRAFT")}
-            </span>
+            <span data-testid="requisition-code-badge">{requisitionNo || (draftId ? `DRAFT-${draftId.slice(0, 8)}` : "DRAFT")}</span>
             {copied ? (
               <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             ) : (
@@ -372,7 +370,7 @@ export function WizardToolbar({
           </p>
         )}
 
-        <div className="order-2 flex min-w-0 items-center justify-end gap-2.5 sm:flex-wrap lg:col-start-2">
+        <div className="order-2 flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-2.5 lg:col-start-2">
           {onDiscard && (
             <Button
               type="button"

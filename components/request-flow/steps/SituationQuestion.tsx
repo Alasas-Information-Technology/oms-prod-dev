@@ -8,6 +8,7 @@ export function SituationQuestion(answer: ChoiceAnswerProps) {
       {...answer}
       questionKey="situation"
       gridClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
+      groupClassName='bg-accent/5 p-3 rounded-2xl border border-accent/20'
       optionClassName="flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-left"
       headerAside={<span className="text-xs text-muted-foreground">What is driving this request?</span>}
       renderOption={(option, { selected }) => (

@@ -17,7 +17,11 @@ export default function ChoosePassword() {
           const form = e.currentTarget;
           busy(true);
           try {
-            await choosePassword(String(new FormData(form).get("password")));
+            const data = new FormData(form);
+            await choosePassword(
+              String(data.get("currentPassword") ?? ""),
+              String(data.get("password") ?? ""),
+            );
             window.location.replace("/login");
           } catch (err) {
             show(failure(err));
@@ -27,6 +31,19 @@ export default function ChoosePassword() {
           }
         }}
       >
+        <div className="grid gap-1.5">
+          <label htmlFor="current-password" className="text-sm font-medium">
+            Temporary password
+          </label>
+          <input
+            id="current-password"
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            required
+            className="min-h-11 rounded-md border border-[var(--field-border,#8F8A80)] bg-background px-3 text-sm"
+          />
+        </div>
         <PasswordFields temporary={false} />
         {error && <p role="alert">{error}</p>}
         <Button disabled={saving} className="min-h-12 text-secondary">

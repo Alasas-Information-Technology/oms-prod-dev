@@ -68,6 +68,11 @@ interface HRActivityCentreProps {
   onViewChange: (
     value: HRActivityView,
   ) => void;
+  pendingRequisitions?: typeof HR_PENDING_REQUISITIONS;
+  returnedRequisitions?: typeof HR_RETURNED_REQUISITIONS;
+  decisions?: typeof HR_DECISIONS;
+  leaveApprovals?: typeof HR_LEAVE_APPROVALS;
+  myLeaves?: typeof HR_MY_LEAVES;
 }
 
 const MAX_ROWS = 3;
@@ -212,38 +217,43 @@ export function HRActivityCentre({
   onRouteChange,
   activeView,
   onViewChange,
+  pendingRequisitions = HR_PENDING_REQUISITIONS,
+  returnedRequisitions = HR_RETURNED_REQUISITIONS,
+  decisions: allDecisions = HR_DECISIONS,
+  leaveApprovals = HR_LEAVE_APPROVALS,
+  myLeaves = HR_MY_LEAVES,
 }: HRActivityCentreProps) {
   const [expandedId, setExpandedId] =
     useState<string | null>(null);
 
   const pending =
-    HR_PENDING_REQUISITIONS.filter(
+    pendingRequisitions.filter(
       (request) =>
         matchesRoute(request, route),
     );
 
   const returned =
-    HR_RETURNED_REQUISITIONS.filter(
+    returnedRequisitions.filter(
       (request) =>
         matchesRoute(request, route),
     );
 
-  const decisions = HR_DECISIONS.filter(
+  const decisions = allDecisions.filter(
     (request) =>
       matchesRoute(request, route),
   );
 
   const availableRoutes = ROUTES.filter(
     (item) =>
-      HR_PENDING_REQUISITIONS.some(
+      pendingRequisitions.some(
         (request) =>
           request.route === item,
       ) ||
-      HR_RETURNED_REQUISITIONS.some(
+      returnedRequisitions.some(
         (request) =>
           request.route === item,
       ) ||
-      HR_DECISIONS.some(
+      allDecisions.some(
         (request) =>
           request.route === item,
       ),
@@ -268,8 +278,8 @@ export function HRActivityCentre({
         : activeView === "history"
           ? decisions.length
           : activeView === "leave-approvals"
-            ? HR_LEAVE_APPROVALS.length
-            : HR_MY_LEAVES.length;
+            ? leaveApprovals.length
+            : myLeaves.length;
 
   function changeRoute(
     value: string,
@@ -427,7 +437,7 @@ export function HRActivityCentre({
 
               {view.id === "leave-approvals" && (
                 <span className="rounded-md bg-[#eef0f5] px-1.5 py-0.5 text-[10px] font-semibold text-[#282c52] tabular-nums">
-                  {HR_LEAVE_APPROVALS.length}
+                  {leaveApprovals.length}
                 </span>
               )}
 
@@ -859,7 +869,7 @@ export function HRActivityCentre({
 
         {activeView ===
           "leave-approvals" && (
-          HR_LEAVE_APPROVALS.length === 0 ? (
+          leaveApprovals.length === 0 ? (
             <EmptyState message="No leave requests awaiting your approval." />
           ) : (
             <Table
@@ -877,7 +887,7 @@ export function HRActivityCentre({
 
               <TableBody>
 
-                {HR_LEAVE_APPROVALS
+                {leaveApprovals
                   .slice(0, MAX_ROWS)
                   .map((request) => (
                     <TableRow key={request.id}>
@@ -925,7 +935,7 @@ export function HRActivityCentre({
         {/* MY LEAVE */}
 
         {activeView === "leave" && (
-          HR_MY_LEAVES.length === 0 ? (
+          myLeaves.length === 0 ? (
             <EmptyState message="No personal leave records available." />
           ) : (
             <Table
@@ -943,7 +953,7 @@ export function HRActivityCentre({
 
               <TableBody>
 
-                {HR_MY_LEAVES
+                {myLeaves
                   .slice(0, MAX_ROWS)
                   .map((request) => (
                     <TableRow key={request.id}>

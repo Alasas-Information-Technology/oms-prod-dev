@@ -13,7 +13,10 @@ import {
   Compass,
   BriefcaseBusiness,
   Search,
+  Sparkles,
 } from "lucide-react";
+
+import { INTAKE_TERMS } from "@/lib/intake/labels";
 
 export interface NavSubItem {
   id?: string;
@@ -71,7 +74,7 @@ export interface NavUserContext {
  * Normalized helper to test permissions with wildcard support.
  */
 export function userHasPermission(
-  permissions: string[],
+  permissions: string[] | undefined,
   perm: string
 ): boolean {
   if (!permissions || !Array.isArray(permissions)) {
@@ -194,6 +197,7 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
   ]);
   group("workforce", "Workforce", [
     (can("EMPLOYEE_VIEW") || can("EMPLOYEE_VIEW_ALL")) && { id: "nav-employees", title: "Employees", url: "/app/employees", icon: Users },
+    can("INTAKE_MANAGE") && { id: "nav-employee-intake", title: INTAKE_TERMS.menuTitle, url: "/app/workforce/intake", icon: FileText },
     !!context.canViewTeam && { id: "nav-work-reports", title: "Work reports", url: "/app/work-reports", icon: Clock3 },
   ]);
   group("vendors", "Vendors", [
@@ -212,6 +216,21 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
       { id: "sub-salary-grade", title: "Grades and salaries", url: "/app/administration/grades", icon: ShieldCheck },
     (securityActivity.some(can) || can("SECURITY.ADMIN") || can("IDENTITY_INTEGRITY_VIEW")) &&
       { id: "sub-security-dashboard", title: "Security", url: "/app/administration/security", icon: ShieldCheck },
+    can("FESTIVAL_THEME_MANAGE") &&
+      { id: "sub-festival-themes", title: "Festival themes", url: "/app/administration/festival-themes", icon: Sparkles },
   ]);
+  // Platform menu group is shown ONLY with explicit PLATFORM_DASHBOARD_VIEW.
+  const hasPlatformDashboard = Boolean(
+    context.permissions?.includes("PLATFORM_DASHBOARD_VIEW"),
+  );
+  if (hasPlatformDashboard) {
+    group("platform", "Platform", [
+      { id: "plat-settings", title: "Settings", url: "/app/platform/settings", icon: Settings },
+      { id: "plat-jobs", title: "Scheduled jobs", url: "/app/platform/jobs", icon: Clock3 },
+      { id: "plat-diagnostics", title: "Diagnostics", url: "/app/platform/diagnostics", icon: ShieldCheck },
+      { id: "plat-accounts", title: "Privileged accounts", url: "/app/platform/accounts", icon: Users },
+      { id: "plat-catalog", title: "Catalogue", url: "/app/platform/catalog", icon: FileText },
+    ]);
+  }
   return groups;
 }

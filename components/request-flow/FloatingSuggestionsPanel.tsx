@@ -80,7 +80,7 @@ export function FloatingSuggestionsPanel({
         <aside
           role="region"
           aria-label="Suggestions pill"
-          className="fixed bottom-28 right-6 z-40"
+          className="fixed bottom-24 right-4 sm:bottom-28 sm:right-6 z-40 print:hidden"
         >
           <Button
             size='icon-xl'
@@ -104,7 +104,7 @@ export function FloatingSuggestionsPanel({
           role="region"
           aria-label="Suggestions"
           data-testid="suggestions-panel"
-          className="fixed inset-x-0 bottom-0 sm:bottom-20 sm:right-6 sm:left-auto sm:w-96 bg-card text-card-foreground border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl z-50 flex flex-col max-h-[85vh] sm:max-h-[600px] overflow-hidden motion-reduce:transition-none"
+          className="fixed inset-x-0 bottom-0 sm:bottom-20 sm:right-6 sm:left-auto sm:w-96 bg-card text-card-foreground border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl z-50 flex flex-col max-h-[85dvh] sm:max-h-[600px] overflow-hidden motion-reduce:transition-none print:hidden"
         >
           {/* Header */}
           <HaloCardHeader className="flex items-center justify-between ">

@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { JobProfileSummary, PresetField } from "@/lib/request-flow/types";
+import { cn } from "../ui/utils";
 
 const presetLabels: Record<PresetField, string> = {
   JOB_LEVEL: "Job level",
@@ -12,14 +13,15 @@ export interface ProfilePresetProps {
   profile?: JobProfileSummary | null;
   onReset?: (field: PresetField) => void;
   resetting?: boolean;
+  className?: string;
 }
 
-export function ProfilePreset({ profile, field, onReset, resetting }: ProfilePresetProps & { field: PresetField }) {
+export function ProfilePreset({ profile, field, onReset, resetting, className }: ProfilePresetProps & { field: PresetField }) {
   if (!profile) return null;
   const changed = profile.changed?.includes(field);
 
   return (
-    <div className="flex flex-wrap justify-between items-center gap-x-2 text-xs text-muted-foreground">
+    <div className={cn("flex flex-wrap justify-between items-center gap-x-2 text-xs text-muted-foreground", className)}>
       <span>{changed ? "Changed from the job profile" : "From the job profile"}</span>
       {changed && onReset && (
         <Button type="button" variant="link" size="sm" className="min-h-8 px-2" aria-label={`Reset ${presetLabels[field]}`} disabled={resetting} onClick={() => onReset(field)}>Reset</Button>

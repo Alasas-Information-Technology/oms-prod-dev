@@ -63,7 +63,7 @@ vi.mock('./RequestVendors', () => ({
   ),
 }));
 vi.mock('./StepReview', () => ({
-  StepReview: ({ loading, onEditStep }: { loading: boolean; onEditStep: (step: number) => void }) => (
+  StepReview: ({ data: { loading }, actions: { onEditStep } }: import("./StepReview").StepReviewProps) => (
     <div>
       <p>{loading ? 'Checking review' : 'Review loaded'}</p>
       <button onClick={() => onEditStep(1)}>Edit need</button>
