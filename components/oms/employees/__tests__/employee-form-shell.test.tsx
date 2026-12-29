@@ -26,7 +26,7 @@ vi.mock("@/lib/api/employees", () => ({
   checkWorkEmail: mocks.checkWorkEmail,
 }));
 
-import { EmployeeFormShell } from "../shell/EmployeeFormShell";
+import { EmployeeFormShell, resolveErrorFieldTarget } from "../shell/EmployeeFormShell";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -174,6 +174,19 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Next: Experience/i }));
     expect(screen.getByText("Section 2 of 5")).toBeInTheDocument();
+    expect(screen.queryByText(/Passout Year/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Add experience/i }));
+    fireEvent.change(screen.getByLabelText(/Company name/i), {
+      target: { value: "DIEZ Operations" },
+    });
+    fireEvent.change(screen.getByLabelText(/Designation \/ Role/i), {
+      target: { value: "Senior Operations Lead" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(screen.getByText("Senior Operations Lead")).toBeInTheDocument();
+    expect(screen.getByText("DIEZ Operations")).toBeInTheDocument();
+    expect(screen.getByText(/End : Present/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Passout Year/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Next: Skills/i }));
     expect(screen.getByText("Section 3 of 5")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Next: Awards/i }));
@@ -194,11 +207,19 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(step3RequiredStrip).toHaveTextContent("0 remaining");
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     expect(screen.getByText("Amina Al-Mansoor")).toBeInTheDocument();
+    expect(screen.getByText("Spouse")).toBeInTheDocument();
+    expect(screen.getByText(/DOB : ----/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Next: Sponsorship/i }));
     expect(screen.getByText("Section 2 of 3")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Sponsor type/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Add sponsorship/i }));
     expect(screen.getByLabelText(/Sponsor type/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Visa \/ Permit number/i), {
+      target: { value: "201/2026/1234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(screen.getByText("Company Sponsored")).toBeInTheDocument();
+    expect(screen.getByText(/Visa \/ Permit : 201\/2026\/1234567/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Next: Religious leave/i }));
     expect(screen.getByText("Section 3 of 3")).toBeInTheDocument();
     expect(screen.getByLabelText(/Religious leave details/i)).toBeInTheDocument();
@@ -273,5 +294,40 @@ describe("EmployeeFormShell new employee layout and Step 1 tabs", () => {
     expect(screen.getByRole("group", { name: "New approval right" })).toBeInTheDocument();
     expect(screen.getByText(/Competent \(3\/5\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save approval settings" })).toBeInTheDocument();
+  });
+
+  it("resolves create-employee errors to the matching step, section, and fieldKey", () => {
+    expect(
+      resolveErrorFieldTarget({ field: "workEmail" }, "Validation failed"),
+    ).toEqual({
+      stepId: 1,
+      sectionId: "contact",
+      fieldKey: "workEmail",
+      label: "Work Email",
+    });
+
+    expect(
+      resolveErrorFieldTarget(
+        new Error("Employee number already exists"),
+        "Employee number already exists",
+      ),
+    ).toEqual({
+      stepId: 1,
+      sectionId: "identity",
+      fieldKey: "employeeId",
+      label: "Employee Number",
+    });
+
+    expect(
+      resolveErrorFieldTarget(
+        new Error("Joining date is required"),
+        "Joining date is required",
+      ),
+    ).toEqual({
+      stepId: 6,
+      sectionId: "employment",
+      fieldKey: "dateOfJoin",
+      label: "Joining Date",
+    });
   });
 });

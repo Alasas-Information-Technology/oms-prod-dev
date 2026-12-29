@@ -41,7 +41,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const isXl = inputSize === "xl" || inputSize === "default";
 
     return (
-      <div className="flex flex-col gap-1 w-full">
+      <div className="relative flex flex-col gap-1 w-full">
         {label && (
           <label
             htmlFor={inputId}
