@@ -39,13 +39,21 @@ export default function PlatformEmailLayout({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Email studio
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Manage senders, layouts, templates, assets, and delivery logs.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Email studio
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Manage senders, layouts, templates, assets, and delivery logs.
+          </p>
+        </div>
+        <Link
+          href="/app/emails"
+          className="inline-flex min-h-11 items-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Open the HR view
+        </Link>
       </div>
 
       <nav aria-label="Email studio sections" className="flex flex-wrap gap-2 border-b border-border pb-3">

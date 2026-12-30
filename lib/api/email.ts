@@ -317,3 +317,146 @@ export const emailApi = {
     return mailFetch<MailMessageRow[]>(`/messages${qs ? `?${qs}` : ""}`);
   },
 };
+
+// ---------- HR Email Studio (/api/email/*) ----------
+
+export interface HrTimingChip {
+  key: string;
+  label: string;
+  unit: string;
+  value: number[];
+  displayText: string;
+  owningSetting: string;
+  owningPermission: string;
+  canEdit: boolean;
+  readOnlyHint: string | null;
+}
+
+export interface HrMapEmailCard {
+  code: string;
+  name: string;
+  description: string | null;
+  who: string;
+  trigger: string;
+  previousCode: string | null;
+  order: number;
+  status: string;
+  isSecurity: boolean;
+  isEnabled: boolean;
+  languages: MailLanguage[];
+  differentVersionCount: number;
+  publishedVersionNo: number | null;
+  timingChip: HrTimingChip | null;
+}
+
+export interface HrMapArea {
+  areaKey: string;
+  areaName: string;
+  emails: HrMapEmailCard[];
+}
+
+export interface HrEmailMap {
+  deliverySummary: {
+    sent24h: number;
+    failed24h: number;
+    message: string;
+  };
+  areas: HrMapArea[];
+  timingChips: HrTimingChip[];
+}
+
+export interface HrVersionChanges {
+  changes: string[];
+  blockers: string[];
+  warnings: string[];
+  statusLabel: string;
+}
+
+export interface HrLogRow extends MailMessageRow {
+  statusLabel: string;
+}
+
+async function hrMailFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/email${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg =
+      (json && (json.message || json.error?.message || json.error)) ||
+      `Request failed (${res.status})`;
+    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+  }
+  return (json?.data ?? json) as T;
+}
+
+export const hrEmailApi = {
+  getMap: () => hrMailFetch<HrEmailMap>("/map"),
+  updateTiming: (chipKey: string, value: number[]) =>
+    hrMailFetch<HrTimingChip>(`/map/timing/${encodeURIComponent(chipKey)}`, {
+      method: "PUT",
+      body: JSON.stringify({ value }),
+    }),
+  autosave: (
+    versionId: string,
+    body: { subject?: string; blocks?: EmailBlock[]; textBody?: string },
+  ) =>
+    hrMailFetch<{ versionId: string; label: string; savedAt: string }>(
+      `/versions/${encodeURIComponent(versionId)}/autosave`,
+      { method: "PATCH", body: JSON.stringify(body) },
+    ),
+  getChanges: (versionId: string) =>
+    hrMailFetch<HrVersionChanges>(`/versions/${encodeURIComponent(versionId)}/changes`),
+  startArabic: (variantId: string) =>
+    hrMailFetch<{
+      versionId: string;
+      language: MailLanguage;
+      blocksCopied: number;
+      markedTranslate: number;
+      blocks: Array<EmailBlock & { translate?: boolean }>;
+    }>(`/variants/${encodeURIComponent(variantId)}/start-arabic`, { method: "POST" }),
+  saveBrand: (body: {
+    logoAssetId?: string | null;
+    primaryColor: string;
+    footerEn: string;
+    footerAr?: string;
+    showAppName?: boolean;
+    changeNote?: string;
+  }) => hrMailFetch<{ layoutVersionId: string; versionNo: number; status: string }>("/brand", {
+    method: "POST",
+    body: JSON.stringify(body),
+  }),
+  listAnnouncements: () =>
+    hrMailFetch<
+      Array<{
+        broadcastId: string;
+        title: string;
+        recipientCount: number | null;
+        status: string;
+        throttlePerMinute: number;
+        scheduledFor: string | null;
+      }>
+    >("/announcements"),
+  createAnnouncement: (body: {
+    title: string;
+    subject: string;
+    blocks?: EmailBlock[];
+    audience: Record<string, unknown>;
+  }) =>
+    hrMailFetch<{ broadcastId: string; recipientCount: number; status: string; generatedCode: string }>(
+      "/announcements",
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  listLog: (params?: { status?: string; recipient?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.status) q.set("status", params.status);
+    if (params?.recipient) q.set("recipient", params.recipient);
+    const qs = q.toString();
+    return hrMailFetch<HrLogRow[]>(`/log${qs ? `?${qs}` : ""}`);
+  },
+};
