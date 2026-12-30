@@ -74,7 +74,7 @@ export default function PlatformEmailTemplatesPage() {
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-4">
           <input
             aria-label="Template code"
-            placeholder="Code (e.g. ZZ_E2E_NEWS)"
+            placeholder="Code (e.g. MONTHLY_UPDATE)"
             value={newCode}
             onChange={(e) => setNewCode(e.target.value)}
             required
