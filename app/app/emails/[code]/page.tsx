@@ -382,6 +382,11 @@ export default function HrEmailEditorPage() {
   const [arBlocks, setArBlocks] = React.useState<HrBlock[]>([]);
   const [arVersionId, setArVersionId] = React.useState<string | null>(null);
 
+  // Audience version form ("a different email for some people")
+  const [diffName, setDiffName] = React.useState("");
+  const [diffGroup, setDiffGroup] = React.useState("");
+  const [diffOpen, setDiffOpen] = React.useState(false);
+
   const autosaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastLoadedRef = React.useRef<boolean>(false);
   const nextIdRef = React.useRef<number>(100);
@@ -913,6 +918,69 @@ export default function HrEmailEditorPage() {
               ))}
             </div>
           </aside>
+        )}
+      </div>
+
+      {/* A different email for some people */}
+      <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-semibold text-foreground">Who gets this email</h3>
+            <p className="text-xs text-muted-foreground">
+              {detail.variants.length} {detail.variants.length === 1 ? "group" : "groups"} configured.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDiffOpen((o) => !o)}
+            className="min-h-9 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted"
+          >
+            Make a different email for some people
+          </button>
+        </div>
+        {diffOpen && (
+          <div className="grid gap-2 rounded-lg border border-border bg-background p-3 sm:grid-cols-3">
+            <input
+              type="text"
+              aria-label="Group label"
+              placeholder="Name (e.g. Priority vendors)"
+              value={diffName}
+              onChange={(e) => setDiffName(e.target.value)}
+              className="min-h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            />
+            <input
+              type="text"
+              aria-label="Vendor group"
+              placeholder="Vendor group ID or name"
+              value={diffGroup}
+              onChange={(e) => setDiffGroup(e.target.value)}
+              className="min-h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                if (!diffName.trim()) return;
+                try {
+                  await emailApi.addVariant(detail.templateId, {
+                    name: diffName.trim(),
+                    audienceKind: "VENDOR_GROUP",
+                    audienceValue: diffGroup.trim() || null,
+                    priority: 50,
+                  });
+                  setDiffName("");
+                  setDiffGroup("");
+                  setDiffOpen(false);
+                  setNotice("Added a different email for that vendor group.");
+                  await load();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Could not add that group.");
+                }
+              }}
+              className="min-h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+            >
+              Add group
+            </button>
+          </div>
         )}
       </div>
 

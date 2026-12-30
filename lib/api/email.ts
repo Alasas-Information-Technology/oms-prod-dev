@@ -205,6 +205,11 @@ export const emailApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  addVariant: (templateId: string, body: { name: string; audienceKind: string; audienceValue?: string | null; priority?: number }) =>
+    mailFetch<{ variantId: string }>(`/templates/${encodeURIComponent(templateId)}/variants`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   saveDraft: (versionId: string, body: { subject?: string; blocks?: EmailBlock[]; html?: string; textBody?: string }) =>
     mailFetch<MailTemplateVersion & { removed?: string[] }>(`/versions/${encodeURIComponent(versionId)}`, {
       method: "PATCH",
