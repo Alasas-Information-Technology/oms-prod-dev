@@ -770,20 +770,16 @@ export default function DepartmentVendorsPage() {
                   <span>Business Units &amp; Sectors</span>
                   <span>{departments.length} total</span>
                 </div>
-                <div className="relative">
-                  <Search
-                    className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                  />
-                  <Input
-                    type="search"
-                    value={deptFilter}
-                    onChange={(e) => setDeptFilter(e.target.value)}
-                    placeholder="Filter departments..."
-                    aria-label="Filter departments"
-                    className="h-8 min-h-6 mx-h-8 rounded-lg ps-8 text-xs"
-                  />
-                </div>
+                <Input
+                  type="search"
+                  inputSize="sm"
+                  value={deptFilter}
+                  onChange={(e) => setDeptFilter(e.target.value)}
+                  placeholder="Filter departments..."
+                  aria-label="Filter departments"
+                  startIcon={<Search className="size-3.5" aria-hidden />}
+                  className="h-8 min-h-8 rounded-lg text-xs"
+                />
               </div>
 
               <nav
