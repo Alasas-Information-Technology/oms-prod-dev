@@ -3,7 +3,17 @@
 import { isAxiosError } from "axios";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, History, Lock, Plus, Search, Users } from "lucide-react";
+import {
+  AlignLeft,
+  Building2,
+  Calendar,
+  History,
+  Lock,
+  Minus,
+  Plus,
+  Search,
+  Users,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -509,20 +519,99 @@ function GroupEditor({ id, userId }: { id: string; userId?: string }) {
                 No changes recorded.
               </p>
             ) : (
-              <ol className="divide-y divide-border">
-                {history.map((entry, i) => (
-                  <li className="break-words py-3 text-xs" key={i}>
-                    <p className="font-semibold text-foreground">
-                      {entry.action === "ADDED" ? "Added" : "Removed"}{" "}
-                      <bdi>{entry.vendorName}</bdi>
-                    </p>
-                    <p className="mt-0.5 text-muted-foreground">
-                      <bdi>{entry.by}</bdi> · {entry.atText}
-                    </p>
-                    <p className="mt-1 text-foreground">{entry.reason}</p>
-                  </li>
+              <div className="space-y-6">
+                {Array.from(
+                  history.reduce((map, entry) => {
+                    const dateKey = entry.atText || "Recent";
+                    const group = map.get(dateKey) ?? [];
+                    group.push(entry);
+                    map.set(dateKey, group);
+                    return map;
+                  }, new Map<string, typeof history>()),
+                ).map(([dateLabel, entries]) => (
+                  <div key={dateLabel} className="space-y-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground">
+                        <Calendar className="size-3.5 text-muted-foreground" aria-hidden />
+                        <span>{dateLabel}</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {entries.length}{" "}
+                        {entries.length === 1 ? "event" : "events"}
+                      </span>
+                    </div>
+
+                    <ol className="relative ml-3 space-y-3 border-l border-border pl-6">
+                      {entries.map((entry, i) => {
+                        const isAdded = entry.action === "ADDED";
+                        return (
+                          <li key={`${dateLabel}-${i}`} className="relative">
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "absolute -left-[37px] top-4 flex size-6 items-center justify-center rounded-full border bg-card",
+                                isAdded
+                                  ? "border-emerald-300 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400"
+                                  : "border-rose-300 text-rose-700 dark:border-rose-800 dark:text-rose-400",
+                              )}
+                            >
+                              {isAdded ? (
+                                <Plus className="size-3" />
+                              ) : (
+                                <Minus className="size-3" />
+                              )}
+                            </span>
+
+                            <div className="rounded-xl border border-border bg-card p-3.5 transition-colors hover:border-primary/40">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                  <span
+                                    className={cn(
+                                      "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                                      isAdded
+                                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300"
+                                        : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300",
+                                    )}
+                                  >
+                                    {isAdded ? "Added" : "Removed"}
+                                  </span>
+                                  <span className="truncate text-sm font-medium text-foreground">
+                                    <bdi>{entry.vendorName}</bdi>
+                                  </span>
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-2">
+                                  <span
+                                    aria-hidden
+                                    className="flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground"
+                                  >
+                                    {getInitials(entry.by)}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    <bdi>{entry.by}</bdi>
+                                  </span>
+                                </div>
+                              </div>
+
+                              {entry.reason && (
+                                <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                                  <AlignLeft
+                                    className="mt-0.5 size-3.5 shrink-0"
+                                    aria-hidden
+                                  />
+                                  <span className="leading-snug [overflow-wrap:anywhere]">
+                                    {entry.reason}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
                 ))}
-              </ol>
+              </div>
             )}
           </div>
         )}
