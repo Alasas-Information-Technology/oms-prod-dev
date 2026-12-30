@@ -11,6 +11,7 @@ const EMAIL_TABS = [
   { href: "/app/platform/email/layouts", label: "Layouts" },
   { href: "/app/platform/email/assets", label: "Assets" },
   { href: "/app/platform/email/senders", label: "Senders" },
+  { href: "/app/platform/email/broadcasts", label: "Broadcasts" },
   { href: "/app/platform/email/log", label: "Delivery log" },
   { href: "/app/platform/email/settings", label: "Settings" },
 ];

@@ -271,6 +271,35 @@ export const emailApi = {
       `/senders/${encodeURIComponent(id)}/dns`,
     ),
   listRoutes: () => mailFetch<MailRouteRow[]>("/routes"),
+  listBroadcasts: () => mailFetch<Array<{
+    broadcastId: string;
+    title: string;
+    templateCode: string;
+    recipientCount: number | null;
+    status: string;
+    throttlePerMinute: number;
+    scheduledFor: string | null;
+  }>>("/broadcasts"),
+  previewAudience: (audience: Record<string, unknown>) =>
+    mailFetch<{ count: number; sample: Array<{ userId: string; name: string; maskedEmail: string }> }>(
+      "/broadcasts/preview-audience",
+      { method: "POST", body: JSON.stringify({ audience }) },
+    ),
+  createBroadcast: (body: { title: string; templateId: string; audience: Record<string, unknown>; throttlePerMinute?: number; scheduledFor?: string | null }) =>
+    mailFetch<{ broadcastId: string; recipientCount: number; status: string }>("/broadcasts", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  sendBroadcast: (id: string, body: { confirmCount: number; throttlePerMinute?: number; scheduledFor?: string | null }) =>
+    mailFetch<{ broadcastId: string; status: string; progress: Record<string, number> }>(
+      `/broadcasts/${encodeURIComponent(id)}/send`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  cancelBroadcast: (id: string) =>
+    mailFetch<{ broadcastId: string; status: string; progress: Record<string, number> }>(
+      `/broadcasts/${encodeURIComponent(id)}/cancel`,
+      { method: "POST" },
+    ),
   setRoute: (category: string, senderId: string) =>
     mailFetch(`/routes/${encodeURIComponent(category)}`, {
       method: "PUT",
