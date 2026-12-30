@@ -692,7 +692,13 @@ function GroupEditor({ id, userId }: { id: string; userId?: string }) {
   );
 }
 
-export default function DepartmentVendorsPage() {
+export default function DepartmentVendorsPage({
+  selectedGroupId,
+  onSelectGroup,
+}: {
+  selectedGroupId?: string;
+  onSelectGroup?: (groupId: string) => void;
+} = {}) {
   const { user } = useAuth();
   const list = useQuery({
     queryKey: [...departmentGroupsKey, user?.userId],
@@ -705,7 +711,11 @@ export default function DepartmentVendorsPage() {
   const [deptFilter, setDeptFilter] = useState("");
 
   const departments = useMemo(() => list.data ?? [], [list.data]);
-  const selected = chosen ?? departments[0]?.orgUnitId;
+  const activeChoice = selectedGroupId ?? chosen;
+  const selected =
+    activeChoice && departments.some((d) => d.orgUnitId === activeChoice)
+      ? activeChoice
+      : departments[0]?.orgUnitId;
 
   const filteredDepartments = useMemo(() => {
     const q = deptFilter.trim().toLowerCase();
@@ -793,7 +803,10 @@ export default function DepartmentVendorsPage() {
                       key={item.orgUnitId}
                       type="button"
                       aria-current={isSelected}
-                      onClick={() => setChosen(item.orgUnitId)}
+                      onClick={() => {
+                        setChosen(item.orgUnitId);
+                        onSelectGroup?.(item.orgUnitId);
+                      }}
                       className={cn(
                         "flex min-h-11 w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-start text-xs transition-colors hover:bg-muted/40",
                         isSelected

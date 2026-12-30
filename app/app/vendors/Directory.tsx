@@ -506,11 +506,12 @@ export default function Directory({
 }: {
   manage: boolean;
   collections?: DirectoryCollection[];
-  onOpenCollections?: () => void;
+  onOpenCollections?: (orgUnitId?: string) => void;
   onTotalChange?: (total: number) => void;
 }) {
   const params = useSearchParams();
   const [picked, setPicked] = useState<Vendor[]>([]);
+  const [collectionSearch, setCollectionSearch] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -634,6 +635,15 @@ export default function Directory({
     if (search.current) search.current.value = "";
     update({ ...empty, page: "" });
   };
+  const filteredCollections = collections.filter((group) => {
+    const q = collectionSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      group.name.toLowerCase().includes(q) ||
+      group.code.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <section
       ref={panel}
@@ -979,20 +989,32 @@ export default function Directory({
             cards ? "max-h-[calc(100vh+520px)]" : "max-h-[calc(100vh-200px)]",
           )}
         >
-          <div className="bg-background lg:sticky lg:top-0 flex items-center justify-between pb-5">
-            <h2 className="text-sm font-semibold text-foreground">
-              Collections
-            </h2>
-            {onOpenCollections && (
-              <button
-                type="button"
-                aria-label="Manage department collections"
-                onClick={onOpenCollections}
-                className="flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Plus className="size-3.5" aria-hidden />
-              </button>
-            )}
+          <div className="bg-background lg:sticky lg:top-0 space-y-2.5 pb-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">
+                Collections
+              </h2>
+              {onOpenCollections && (
+                <button
+                  type="button"
+                  aria-label="Manage department collections"
+                  onClick={() => onOpenCollections()}
+                  className="flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </div>
+            <Input
+              type="search"
+              inputSize="sm"
+              value={collectionSearch}
+              onChange={(e) => setCollectionSearch(e.target.value)}
+              placeholder="Search collections..."
+              aria-label="Search collections"
+              startIcon={<Search className="size-3.5" aria-hidden />}
+              className="h-8 min-h-8 rounded-lg text-xs"
+            />
           </div>
 
           <div className="space-y-2.5">
@@ -1010,22 +1032,28 @@ export default function Directory({
               </span>
             </button>
 
-            {collections.map((group) => (
-              <button
-                key={group.orgUnitId}
-                type="button"
-                onClick={onOpenCollections}
-                className="flex w-full flex-col items-start gap-1 rounded-2xl border border-border bg-card p-3.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/30"
-              >
-                <Building2 className="size-4 text-muted-foreground" aria-hidden />
-                <span className="mt-1 text-xs font-semibold text-foreground">
-                  {group.name}
-                </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {group.vendorCount} {group.vendorCount === 1 ? "vendor" : "vendors"}
-                </span>
-              </button>
-            ))}
+            {filteredCollections.length === 0 ? (
+              <p className="px-1 py-3 text-center text-xs text-muted-foreground">
+                No matching collections.
+              </p>
+            ) : (
+              filteredCollections.map((group) => (
+                <button
+                  key={group.orgUnitId}
+                  type="button"
+                  onClick={() => onOpenCollections?.(group.orgUnitId)}
+                  className="flex w-full flex-col items-start gap-1 rounded-2xl border border-border bg-card p-3.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/30"
+                >
+                  <Building2 className="size-4 text-muted-foreground" aria-hidden />
+                  <span className="mt-1 text-xs font-semibold text-foreground">
+                    {group.name}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {group.vendorCount} {group.vendorCount === 1 ? "vendor" : "vendors"}
+                  </span>
+                </button>
+              ))
+            )}
           </div>
         </aside>
       </div>

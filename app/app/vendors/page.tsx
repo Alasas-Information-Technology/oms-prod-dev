@@ -23,6 +23,9 @@ export default function VendorsPage() {
   const params = useSearchParams();
   const requested = params.get("tab");
   const [vendorTotal, setVendorTotal] = useState<number | null>(null);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>(
+    () => params.get("group") || undefined,
+  );
   const can = (permission: string) =>
     userHasPermission(user?.permissions ?? [], permission);
   const view = can("VENDOR_VIEW");
@@ -85,9 +88,15 @@ export default function VendorsPage() {
     );
   }
 
-  function selectTab(id: string) {
+  function selectTab(id: string, groupId?: string) {
     const url = new URL(window.location.href);
     url.searchParams.set("tab", id);
+    if (groupId) {
+      url.searchParams.set("group", groupId);
+      setSelectedGroupId(groupId);
+    } else if (id !== "groups") {
+      url.searchParams.delete("group");
+    }
     url.hash = "";
     window.history.pushState(null, "", url);
   }
@@ -153,7 +162,7 @@ export default function VendorsPage() {
             <Directory
               manage={manage}
               collections={groups.data ?? []}
-              onOpenCollections={() => selectTab("groups")}
+              onOpenCollections={(groupId) => selectTab("groups", groupId)}
               onTotalChange={setVendorTotal}
             />
           </TabsContent>
@@ -165,7 +174,10 @@ export default function VendorsPage() {
         )}
         {groups.isSuccess && (
           <TabsContent value="groups" className="mt-0 min-w-0 px-5">
-            <DepartmentGroups />
+            <DepartmentGroups
+              selectedGroupId={selectedGroupId}
+              onSelectGroup={setSelectedGroupId}
+            />
           </TabsContent>
         )}
       </Tabs>
