@@ -280,7 +280,7 @@ export default function HrBrandStylesPage() {
   return (
     <div className="space-y-5">
       {/* Unified Header & Style Switcher Card */}
-      <Card padding="sm" surface="bordered" className="gap-4 bg-card shadow-xs">
+      <Card padding="sm" surface="solid" className="gap-4 bg-card! !shadow-none rounded-none sticky! top-0 z-20">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -573,7 +573,7 @@ export default function HrBrandStylesPage() {
         <Card
           padding="none"
           surface="glass"
-          className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-6 xl:col-span-6 self-start !rounded-none"
+          className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-33 xl:col-span-6 self-start !rounded-none"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
