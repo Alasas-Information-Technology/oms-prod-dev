@@ -221,10 +221,6 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
       { id: "sub-festival-themes", title: "Festival themes", url: "/app/administration/festival-themes", icon: Sparkles },
     can("EMAIL_MANAGE") &&
       { id: "nav-emails", title: "Emails", url: "/app/emails", icon: Mail },
-    can("EMAIL_TEMPLATE_EDIT") &&
-      { id: "sub-email-wording", title: "Email wording", url: "/app/administration/email-wording", icon: Mail },
-    can("EMAIL_LOG_VIEW") &&
-      { id: "sub-email-log", title: "Email log", url: "/app/administration/email-log", icon: FileText },
   ]);
   // Platform menu group is shown ONLY with explicit PLATFORM_DASHBOARD_VIEW.
   const hasPlatformDashboard = Boolean(

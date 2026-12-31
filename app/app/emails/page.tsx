@@ -2,19 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, Lock, Mail, Megaphone, Palette } from "lucide-react";
-import {
-  hrEmailApi,
-  type HrEmailMap,
-  type HrTimingChip,
-} from "@/lib/api/email";
+import { Clock, Lock, Megaphone, Palette } from "lucide-react";
+import { hrEmailApi, type HrEmailMap, type HrTimingChip } from "@/lib/api/email";
 
-type MapFilter = "ALL" | "VENDORS" | "STAFF" | "DRAFT";
+type ListFilter = "ALL" | "VENDORS" | "STAFF" | "DRAFT";
 
-export default function HrEmailMapPage() {
+export default function HrAllEmailsPage() {
   const [data, setData] = React.useState<HrEmailMap | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [filter, setFilter] = React.useState<MapFilter>("ALL");
+  const [filter, setFilter] = React.useState<ListFilter>("ALL");
   const [editingChip, setEditingChip] = React.useState<HrTimingChip | null>(null);
   const [chipDraft, setChipDraft] = React.useState("");
   const [chipSaving, setChipSaving] = React.useState(false);
@@ -35,12 +31,6 @@ export default function HrEmailMapPage() {
     }, 0);
     return () => clearTimeout(t);
   }, [load]);
-
-  const openTiming = (chip: HrTimingChip) => {
-    setChipNotice(null);
-    setEditingChip(chip);
-    setChipDraft(chip.value.join(", "));
-  };
 
   const saveTiming = async () => {
     if (!editingChip) return;
@@ -67,7 +57,7 @@ export default function HrEmailMapPage() {
 
   if (error) {
     return (
-      <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+      <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
         {error}
       </div>
     );
@@ -76,7 +66,7 @@ export default function HrEmailMapPage() {
   if (!data) {
     return (
       <div className="py-10 text-sm text-muted-foreground" aria-busy="true">
-        Loading email map…
+        Loading emails…
       </div>
     );
   }
@@ -92,11 +82,10 @@ export default function HrEmailMapPage() {
 
   return (
     <div className="space-y-6">
-      {/* Delivery bar + quick actions */}
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
           <span
-            className={`inline-block h-2.5 w-2.5 rounded-full ${
+            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
               hasFailures ? "bg-amber-500" : "bg-emerald-500"
             }`}
             aria-hidden="true"
@@ -124,19 +113,18 @@ export default function HrEmailMapPage() {
             className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Palette className="h-4 w-4" aria-hidden="true" />
-            Brand and look
+            Brand styles
           </Link>
           <Link
             href="/app/emails/announcements"
             className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Megaphone className="h-4 w-4" aria-hidden="true" />
-            Send an announcement
+            Send announcement
           </Link>
         </div>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter emails">
         {(
           [
@@ -144,7 +132,7 @@ export default function HrEmailMapPage() {
             ["VENDORS", "To vendors"],
             ["STAFF", "To DIEZ staff"],
             ["DRAFT", "Not live yet"],
-          ] as Array<[MapFilter, string]>
+          ] as Array<[ListFilter, string]>
         ).map(([key, label]) => (
           <button
             key={key}
@@ -162,7 +150,6 @@ export default function HrEmailMapPage() {
         ))}
       </div>
 
-      {/* Area sections */}
       <div className="space-y-6">
         {data.areas.map((area) => {
           const emails = area.emails.filter(filterMatch);
@@ -171,119 +158,123 @@ export default function HrEmailMapPage() {
             <section
               key={area.areaKey}
               aria-labelledby={`area-${area.areaKey}`}
-              className="rounded-xl border border-border bg-card p-5"
+              className="rounded-xl border border-border bg-card overflow-hidden"
             >
-              <h2
-                id={`area-${area.areaKey}`}
-                className="mb-4 text-lg font-semibold text-foreground"
-              >
-                {area.areaName}
-              </h2>
+              <div className="border-b border-border bg-muted/30 px-5 py-3.5">
+                <h2
+                  id={`area-${area.areaKey}`}
+                  className="text-base font-semibold text-foreground"
+                >
+                  {area.areaName}
+                </h2>
+              </div>
 
-              <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-stretch">
-                {emails.map((email, idx) => (
-                  <React.Fragment key={email.code}>
-                    <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-                      {idx > 0 && email.previousCode && (
-                        <div className="flex items-center justify-center text-muted-foreground lg:px-1">
-                          <ArrowRight className="h-4 w-4 rotate-90 lg:rotate-0" aria-hidden="true" />
-                        </div>
-                      )}
+              <ul className="divide-y divide-border">
+                {emails.map((email) => (
+                  <li
+                    key={email.code}
+                    className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/app/emails/${encodeURIComponent(email.code)}`}
+                          className="text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                        >
+                          {email.name}
+                        </Link>
+                        {email.isSecurity && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground"
+                            title="Always on for security"
+                          >
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            Security
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            email.status === "Off"
+                              ? "bg-muted text-muted-foreground"
+                              : email.status.startsWith("Live")
+                                ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                                : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          }`}
+                        >
+                          {email.status}
+                        </span>
+                      </div>
 
-                      {email.timingChip && (
-                        <div className="flex flex-col items-start gap-1">
-                          {email.timingChip.canEdit ? (
-                            <button
-                              type="button"
-                              onClick={() => openTiming(email.timingChip!)}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                              {email.timingChip.displayText}
-                            </button>
-                          ) : (
-                            <span
-                              title={email.timingChip.readOnlyHint ?? undefined}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-muted/30 px-3 text-xs text-muted-foreground"
-                            >
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>{email.timingChip.displayText}</span>
-                              {email.timingChip.readOnlyHint && (
-                                <span className="ml-1 text-[11px] italic">
-                                  ({email.timingChip.readOnlyHint})
-                                </span>
-                              )}
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {email.trigger}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                        <span>{email.who}</span>
+                        <span>
+                          {email.languages.length
+                            ? email.languages.map((l) => (l === "ar" ? "Arabic" : "English")).join(", ")
+                            : "English"}
+                        </span>
+                        {email.layoutName && (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-foreground">
+                            Look: {email.layoutName}
+                          </span>
+                        )}
+                        {email.differentVersionCount > 0 && (
+                          <span>
+                            {email.differentVersionCount} custom{" "}
+                            {email.differentVersionCount === 1 ? "group" : "groups"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {email.timingChip &&
+                        (email.timingChip.canEdit ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChipNotice(null);
+                              setEditingChip(email.timingChip);
+                              setChipDraft(email.timingChip!.value.join(", "));
+                            }}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                            {email.timingChip.displayText}
+                          </button>
+                        ) : (
+                          <span
+                            title={email.timingChip.readOnlyHint ?? undefined}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-muted/30 px-3 text-xs text-muted-foreground"
+                          >
+                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{email.timingChip.displayText}</span>
+                            {email.timingChip.readOnlyHint && (
+                              <span className="ms-1 text-[11px] italic">
+                                ({email.timingChip.readOnlyHint})
+                              </span>
+                            )}
+                          </span>
+                        ))}
 
                       <Link
                         href={`/app/emails/${encodeURIComponent(email.code)}`}
-                        className="group flex min-w-0 flex-1 flex-col justify-between gap-3 rounded-lg border border-border bg-background p-4 transition-colors hover:border-primary/60 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-[260px] lg:w-[270px] lg:flex-none"
+                        className="inline-flex min-h-11 items-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <div className="space-y-1.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                              <Mail className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              {email.isSecurity && (
-                                <span
-                                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground"
-                                  title="Always on for security"
-                                >
-                                  <Lock className="h-3 w-3" aria-hidden="true" />
-                                  Security
-                                </span>
-                              )}
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                                  email.status === "Off"
-                                    ? "bg-muted text-muted-foreground"
-                                    : email.status.startsWith("Live")
-                                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                      : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                                }`}
-                              >
-                                {email.status}
-                              </span>
-                            </div>
-                          </div>
-
-                          <h3 className="text-sm font-semibold text-foreground group-hover:text-primary">
-                            {email.name}
-                          </h3>
-                          <p className="text-xs text-muted-foreground">
-                            {email.trigger}
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2 text-[11px] text-muted-foreground">
-                          <span>{email.who}</span>
-                          <span>
-                            {email.languages.length
-                              ? email.languages.map((l) => (l === "ar" ? "Arabic" : "English")).join(", ")
-                              : "English"}
-                          </span>
-                          {email.differentVersionCount > 0 && (
-                            <span>
-                              {email.differentVersionCount} different{" "}
-                              {email.differentVersionCount === 1 ? "email" : "emails"}
-                            </span>
-                          )}
-                        </div>
+                        Edit
                       </Link>
                     </div>
-                  </React.Fragment>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </section>
           );
         })}
       </div>
 
-      {/* Timing chip editor dialog */}
       {editingChip && (
         <div
           role="dialog"
@@ -291,7 +282,7 @@ export default function HrEmailMapPage() {
           aria-labelledby="timing-dialog-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
         >
-          <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 shadow-lg">
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6">
             <h2 id="timing-dialog-title" className="text-lg font-semibold text-foreground">
               {editingChip.label}
             </h2>

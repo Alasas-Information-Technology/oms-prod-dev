@@ -7,11 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const EMAIL_TABS = [
   { href: "/app/platform/email", label: "Overview" },
-  { href: "/app/platform/email/templates", label: "Templates" },
-  { href: "/app/platform/email/layouts", label: "Layouts" },
-  { href: "/app/platform/email/assets", label: "Assets" },
   { href: "/app/platform/email/senders", label: "Senders" },
-  { href: "/app/platform/email/broadcasts", label: "Broadcasts" },
   { href: "/app/platform/email/log", label: "Delivery log" },
   { href: "/app/platform/email/settings", label: "Settings" },
 ];
@@ -45,14 +41,14 @@ export default function PlatformEmailLayout({
             Email studio
           </h1>
           <p className="text-sm text-muted-foreground">
-            Manage senders, layouts, templates, assets, and delivery logs.
+            Manage email sending services, routing, core settings, and delivery logs.
           </p>
         </div>
         <Link
           href="/app/emails"
           className="inline-flex min-h-11 items-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Open the HR view
+          Open HR Emails
         </Link>
       </div>
 

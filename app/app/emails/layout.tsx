@@ -6,10 +6,10 @@ import { notFound, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
 const HR_EMAIL_TABS = [
-  { href: "/app/emails", label: "Email map" },
-  { href: "/app/emails/brand", label: "Brand and look" },
+  { href: "/app/emails", label: "All emails" },
+  { href: "/app/emails/brand", label: "Brand styles" },
   { href: "/app/emails/announcements", label: "Announcements" },
-  { href: "/app/emails/log", label: "Delivery log" },
+  { href: "/app/emails/log", label: "Sent log" },
 ];
 
 export default function HrEmailsLayout({
@@ -40,13 +40,13 @@ export default function HrEmailsLayout({
           Emails
         </h1>
         <p className="text-sm text-muted-foreground">
-          Edit what emails say, how they look, and send announcements.
+          Edit email wording, manage brand styles, and send announcements.
         </p>
       </div>
 
       <nav
         aria-label="Email sections"
-        className="flex flex-wrap gap-2 border-b border-border pb-3"
+        className="flex gap-2 overflow-x-auto border-b border-border pb-3"
       >
         {HR_EMAIL_TABS.map((tab) => {
           const active =
@@ -57,7 +57,7 @@ export default function HrEmailsLayout({
             <Link
               key={tab.href}
               href={tab.href}
-              className={`inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 active
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted/60 text-foreground hover:bg-muted"

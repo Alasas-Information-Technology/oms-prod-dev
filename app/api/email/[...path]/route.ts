@@ -11,7 +11,7 @@ interface RouteParams {
 
 const HR_EMAIL_CONFIG = {
   allowedMethods: ["GET", "POST", "PATCH", "PUT"],
-  allowedPathPrefixes: ["map", "versions", "variants", "brand", "announcements", "log"],
+  allowedPathPrefixes: ["map", "versions", "variants", "brand", "brands", "templates", "announcements", "log"],
 };
 
 function getBackendPath(path: string[]) {

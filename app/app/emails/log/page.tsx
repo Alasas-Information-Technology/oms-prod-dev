@@ -23,7 +23,7 @@ function HrEmailsLogInner() {
         }),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load delivery log.");
+      setError(err instanceof Error ? err.message : "Could not load sent log.");
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ function HrEmailsLogInner() {
 
       {loading ? (
         <div className="py-8 text-sm text-muted-foreground" aria-busy="true">
-          Loading delivery log…
+          Loading sent log…
         </div>
       ) : rows.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
@@ -88,7 +88,7 @@ function HrEmailsLogInner() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-start text-sm">
             <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium">Email</th>
@@ -136,7 +136,7 @@ function HrEmailsLogInner() {
 export default function HrEmailsLogPage() {
   return (
     <React.Suspense
-      fallback={<div className="py-8 text-sm text-muted-foreground">Loading delivery log…</div>}
+      fallback={<div className="py-8 text-sm text-muted-foreground">Loading sent log…</div>}
     >
       <HrEmailsLogInner />
     </React.Suspense>

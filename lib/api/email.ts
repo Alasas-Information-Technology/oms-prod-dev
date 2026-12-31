@@ -349,9 +349,29 @@ export interface HrMapEmailCard {
   isSecurity: boolean;
   isEnabled: boolean;
   languages: MailLanguage[];
+  layoutId: string | null;
+  layoutName: string | null;
   differentVersionCount: number;
   publishedVersionNo: number | null;
   timingChip: HrTimingChip | null;
+}
+
+export interface HrBrandStyle {
+  layoutId: string;
+  code: string;
+  name: string;
+  isDefault: boolean;
+  usageCount: number;
+  versionNo: number;
+  updatedAt: string | null;
+  branding: {
+    logoAssetId: string | null;
+    primaryColor: string;
+    footerEn: string;
+    footerAr: string;
+    showAppName: boolean;
+  };
+  html: string | null;
 }
 
 export interface HrMapArea {
@@ -432,10 +452,40 @@ export const hrEmailApi = {
     footerAr?: string;
     showAppName?: boolean;
     changeNote?: string;
-  }) => hrMailFetch<{ layoutVersionId: string; versionNo: number; status: string }>("/brand", {
+  }) => hrMailFetch<HrBrandStyle>("/brand", {
     method: "POST",
     body: JSON.stringify(body),
   }),
+  listBrands: () => hrMailFetch<HrBrandStyle[]>("/brands"),
+  getBrand: (layoutId: string) => hrMailFetch<HrBrandStyle>(`/brands/${encodeURIComponent(layoutId)}`),
+  createBrand: (body: {
+    name: string;
+    logoAssetId?: string | null;
+    primaryColor: string;
+    footerEn: string;
+    footerAr?: string;
+    showAppName?: boolean;
+    changeNote?: string;
+  }) => hrMailFetch<HrBrandStyle>("/brands", { method: "POST", body: JSON.stringify(body) }),
+  updateBrand: (
+    layoutId: string,
+    body: {
+      name?: string;
+      logoAssetId?: string | null;
+      primaryColor: string;
+      footerEn: string;
+      footerAr?: string;
+      showAppName?: boolean;
+      changeNote?: string;
+    },
+  ) => hrMailFetch<HrBrandStyle>(`/brands/${encodeURIComponent(layoutId)}`, { method: "PUT", body: JSON.stringify(body) }),
+  setDefaultBrand: (layoutId: string) =>
+    hrMailFetch<HrBrandStyle>(`/brands/${encodeURIComponent(layoutId)}/default`, { method: "POST" }),
+  assignTemplateBrand: (code: string, layoutId: string | null) =>
+    hrMailFetch<{ code: string; layoutId: string | null }>(`/templates/${encodeURIComponent(code)}/brand`, {
+      method: "PUT",
+      body: JSON.stringify({ layoutId }),
+    }),
   listAnnouncements: () =>
     hrMailFetch<
       Array<{
