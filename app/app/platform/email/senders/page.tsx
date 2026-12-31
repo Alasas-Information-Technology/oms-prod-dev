@@ -3,12 +3,8 @@
 import * as React from "react";
 import {
   CheckCircle2,
-  Globe,
-  Mail,
+  MoreHorizontal,
   Plus,
-  Send,
-  Server,
-  ShieldCheck,
   X,
   XCircle,
 } from "lucide-react";
@@ -21,55 +17,11 @@ import {
 
 type ProviderKind = "RESEND" | "SMTP" | "GRAPH";
 
-const PROVIDERS: Array<{
-  kind: ProviderKind;
-  label: string;
-  hint: string;
-  defaultEnv: string;
-}> = [
-  {
-    kind: "RESEND",
-    label: "Resend",
-    hint: "HTTPS email API using a server API key",
-    defaultEnv: "RESEND_API_KEY",
-  },
-  {
-    kind: "SMTP",
-    label: "SMTP server",
-    hint: "Standard mail relay (host, port, TLS)",
-    defaultEnv: "MAIL_SMTP_PASSWORD",
-  },
-  {
-    kind: "GRAPH",
-    label: "Microsoft 365",
-    hint: "Microsoft Graph mailbox credentials",
-    defaultEnv: "MAIL_GRAPH_CLIENT_SECRET",
-  },
+const PROVIDERS: Array<{ kind: ProviderKind; label: string; defaultEnv: string }> = [
+  { kind: "RESEND", label: "Resend", defaultEnv: "RESEND_API_KEY" },
+  { kind: "SMTP", label: "SMTP", defaultEnv: "MAIL_SMTP_PASSWORD" },
+  { kind: "GRAPH", label: "Microsoft 365", defaultEnv: "MAIL_GRAPH_CLIENT_SECRET" },
 ];
-
-const PROVIDER_ACCENTS: Record<
-  ProviderKind,
-  { badge: string; dot: string; cardActive: string; iconBg: string }
-> = {
-  RESEND: {
-    badge: "border border-sky-500/25 bg-sky-500/10 text-sky-800 dark:text-sky-200",
-    dot: "bg-sky-600 dark:bg-sky-400",
-    cardActive: "border-sky-500/50 bg-sky-500/10 text-foreground",
-    iconBg: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  },
-  SMTP: {
-    badge: "border border-teal-500/25 bg-teal-500/10 text-teal-800 dark:text-teal-200",
-    dot: "bg-teal-600 dark:bg-teal-400",
-    cardActive: "border-teal-500/50 bg-teal-500/10 text-foreground",
-    iconBg: "bg-teal-500/15 text-teal-700 dark:text-teal-300",
-  },
-  GRAPH: {
-    badge: "border border-indigo-500/25 bg-indigo-500/10 text-indigo-800 dark:text-indigo-200",
-    dot: "bg-indigo-600 dark:bg-indigo-400",
-    cardActive: "border-indigo-500/50 bg-indigo-500/10 text-foreground",
-    iconBg: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-  },
-};
 
 const ROUTE_CATEGORIES: Array<{ code: string; label: string }> = [
   { code: "SECURITY", label: "Security & sign-in codes" },
@@ -79,12 +31,16 @@ const ROUTE_CATEGORIES: Array<{ code: string; label: string }> = [
   { code: "BROADCAST", label: "Announcements" },
 ];
 
+const providerLabel = (k: string) =>
+  k === "RESEND" ? "Resend" : k === "GRAPH" ? "Microsoft 365" : "SMTP";
+
 export default function PlatformEmailSendersPage() {
   const [senders, setSenders] = React.useState<MailSender[]>([]);
   const [routes, setRoutes] = React.useState<MailRouteRow[]>([]);
   const [dns, setDns] = React.useState<MailDnsResult | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = React.useState<string | null>(null);
   const [showAdd, setShowAdd] = React.useState(false);
   const [status, setStatus] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -113,7 +69,7 @@ export default function PlatformEmailSendersPage() {
       setSenders(s);
       setRoutes(r);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load email senders.");
+      setError(err instanceof Error ? err.message : "Could not load senders.");
     } finally {
       setLoading(false);
     }
@@ -156,7 +112,7 @@ export default function PlatformEmailSendersPage() {
             }
           : {}),
       });
-      setStatus(`Added sender "${form.name.trim()}".`);
+      setStatus(`Added ${form.name.trim()}.`);
       setForm({
         ...form,
         name: "",
@@ -180,6 +136,7 @@ export default function PlatformEmailSendersPage() {
 
   const runAction = async (id: string, fn: () => Promise<void>) => {
     setBusyId(id);
+    setOpenMenuId(null);
     setError(null);
     try {
       await fn();
@@ -192,290 +149,190 @@ export default function PlatformEmailSendersPage() {
 
   const defaultSender = senders.find((s) => s.isDefault);
   const routeByCat = new Map(routes.map((r) => [r.category, r]));
-  const providerLabel = (k: string) =>
-    k === "RESEND" ? "Resend" : k === "GRAPH" ? "Microsoft 365" : "SMTP";
 
   return (
-    <div className="space-y-6">
-      {/* Summary bar */}
-      <div
-        className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
-          defaultSender
-            ? "border-primary/25 bg-primary/5"
-            : "border-amber-500/35 bg-amber-500/10"
-        }`}
-      >
-        <div className="flex flex-wrap items-center gap-3 text-sm text-foreground">
-          <span
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-              defaultSender
-                ? "bg-primary/15 text-primary"
-                : "bg-amber-500/20 text-amber-800 dark:text-amber-200"
-            }`}
-            aria-hidden="true"
-          >
-            <Server className="h-5 w-5" />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-block h-2 w-2 rounded-full ${
-                  defaultSender ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-                aria-hidden="true"
-              />
-              <p className="font-semibold text-foreground">
-                {defaultSender
-                  ? `${defaultSender.name} (${providerLabel(defaultSender.kind)})`
-                  : "No default sender configured"}
-              </p>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {defaultSender
-                ? `Sending as ${defaultSender.fromAddress} · ${senders.length} ${senders.length === 1 ? "provider" : "providers"} configured`
-                : "Add a Resend, SMTP, or Microsoft 365 sender to start delivering email."}
-            </p>
-          </div>
+    <div className="max-w-4xl space-y-8">
+      {/* Header row — single primary action */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Senders</h2>
+          <p className="text-sm text-muted-foreground">
+            {senders.length === 0
+              ? "No outgoing email provider configured yet."
+              : `${senders.length} ${senders.length === 1 ? "provider" : "providers"} · secrets read from server environment`}
+          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowAdd((o) => !o)}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {showAdd ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-          {showAdd ? "Close form" : "Add sender"}
+          {showAdd ? "Close" : "Add sender"}
         </button>
       </div>
 
       {status && (
-        <div role="status" aria-live="polite" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200">
+        <p role="status" aria-live="polite" className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
           {status}
-        </div>
+        </p>
       )}
       {error && (
-        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {error}
-        </div>
+        </p>
       )}
 
-      {/* Collapsible add-sender panel */}
+      {/* Progressive-disclosure add form */}
       {showAdd && (
         <form onSubmit={handleAdd} className="space-y-5 rounded-xl border border-border bg-card p-5">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-foreground">New email sender</h2>
-            <p className="text-xs text-muted-foreground">
-              Secrets are never stored in the database—enter only the environment variable name on the server.
-            </p>
-          </div>
-
-          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Email provider">
+          <div className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="Provider">
             {PROVIDERS.map((p) => {
               const active = form.kind === p.kind;
-              const accent = PROVIDER_ACCENTS[p.kind];
               return (
                 <button
                   key={p.kind}
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() =>
-                    setForm({ ...form, kind: p.kind, secretEnvName: p.defaultEnv })
-                  }
-                  className={`flex min-h-11 flex-col items-start gap-0.5 rounded-lg border px-4 py-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    active
-                      ? accent.cardActive
-                      : "border-border bg-background text-foreground hover:bg-muted"
+                  onClick={() => setForm({ ...form, kind: p.kind, secretEnvName: p.defaultEnv })}
+                  className={`min-h-10 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span className="flex items-center gap-2 text-sm font-semibold">
-                    <span className={`inline-block h-2.5 w-2.5 rounded-full ${accent.dot}`} aria-hidden="true" />
-                    {p.label}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{p.hint}</span>
+                  {p.label}
                 </button>
               );
             })}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-1.5">
-              <label htmlFor="s-name" className="block text-xs font-medium text-foreground">
-                Display name
-              </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-1.5 text-sm">
+              <span className="font-medium text-foreground">Name</span>
               <input
-                id="s-name"
                 required
-                placeholder="e.g. DIEZ Resend"
+                placeholder="DIEZ Resend"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
               />
-            </div>
+            </label>
 
-            <div className="space-y-1.5">
-              <label htmlFor="s-from-name" className="block text-xs font-medium text-foreground">
-                From name
-              </label>
+            <label className="space-y-1.5 text-sm">
+              <span className="font-medium text-foreground">From address</span>
               <input
-                id="s-from-name"
-                required
-                value={form.fromName}
-                onChange={(e) => setForm({ ...form, fromName: e.target.value })}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="s-from-addr" className="block text-xs font-medium text-foreground">
-                From email address
-              </label>
-              <input
-                id="s-from-addr"
                 type="email"
                 required
                 placeholder="noreply@diez.ae"
                 value={form.fromAddress}
                 onChange={(e) => setForm({ ...form, fromAddress: e.target.value })}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
               />
-            </div>
+            </label>
 
-            <div className="space-y-1.5">
-              <label htmlFor="s-reply-to" className="block text-xs font-medium text-foreground">
-                Reply-to (optional)
-              </label>
+            <label className="space-y-1.5 text-sm">
+              <span className="font-medium text-foreground">From name</span>
               <input
-                id="s-reply-to"
-                type="email"
-                placeholder="hr@diez.ae"
-                value={form.replyTo}
-                onChange={(e) => setForm({ ...form, replyTo: e.target.value })}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                required
+                value={form.fromName}
+                onChange={(e) => setForm({ ...form, fromName: e.target.value })}
+                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
               />
-            </div>
+            </label>
 
-            <div className="space-y-1.5">
-              <label htmlFor="s-env" className="block text-xs font-medium text-foreground">
-                Server secret variable
-              </label>
+            <label className="space-y-1.5 text-sm">
+              <span className="font-medium text-foreground">Secret variable</span>
               <input
-                id="s-env"
                 required
                 value={form.secretEnvName}
-                onChange={(e) =>
-                  setForm({ ...form, secretEnvName: e.target.value.toUpperCase() })
-                }
+                onChange={(e) => setForm({ ...form, secretEnvName: e.target.value.toUpperCase() })}
                 className="min-h-11 w-full rounded-md border border-input bg-background px-3 font-mono text-xs text-foreground"
               />
-            </div>
+            </label>
 
             {form.kind === "SMTP" && (
               <>
-                <div className="space-y-1.5">
-                  <label htmlFor="s-host" className="block text-xs font-medium text-foreground">
-                    SMTP host
-                  </label>
+                <label className="space-y-1.5 text-sm">
+                  <span className="font-medium text-foreground">Host</span>
                   <input
-                    id="s-host"
                     required
                     placeholder="smtp.office365.com"
                     value={form.smtpHost}
                     onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="s-port" className="block text-xs font-medium text-foreground">
-                    SMTP port
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="space-y-1.5 text-sm">
+                    <span className="font-medium text-foreground">Port</span>
+                    <input
+                      type="number"
+                      required
+                      value={form.smtpPort}
+                      onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })}
+                      className="min-h-11 w-full rounded-md border border-input bg-background px-3 tabular-nums text-foreground"
+                    />
                   </label>
+                  <label className="space-y-1.5 text-sm">
+                    <span className="font-medium text-foreground">Security</span>
+                    <select
+                      value={form.smtpSecurity}
+                      onChange={(e) => setForm({ ...form, smtpSecurity: e.target.value as "NONE" | "STARTTLS" | "TLS" })}
+                      className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
+                    >
+                      <option value="STARTTLS">STARTTLS</option>
+                      <option value="TLS">TLS</option>
+                      <option value="NONE">None</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="space-y-1.5 text-sm sm:col-span-2">
+                  <span className="font-medium text-foreground">Username (optional)</span>
                   <input
-                    id="s-port"
-                    type="number"
-                    required
-                    value={form.smtpPort}
-                    onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })}
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="s-sec" className="block text-xs font-medium text-foreground">
-                    Encryption
-                  </label>
-                  <select
-                    id="s-sec"
-                    value={form.smtpSecurity}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        smtpSecurity: e.target.value as "NONE" | "STARTTLS" | "TLS",
-                      })
-                    }
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-                  >
-                    <option value="STARTTLS">STARTTLS (recommended)</option>
-                    <option value="TLS">TLS / SSL</option>
-                    <option value="NONE">None</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="s-user" className="block text-xs font-medium text-foreground">
-                    SMTP username (optional)
-                  </label>
-                  <input
-                    id="s-user"
                     value={form.smtpUsername}
                     onChange={(e) => setForm({ ...form, smtpUsername: e.target.value })}
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
                   />
-                </div>
+                </label>
               </>
             )}
 
             {form.kind === "GRAPH" && (
               <>
-                <div className="space-y-1.5">
-                  <label htmlFor="s-tenant" className="block text-xs font-medium text-foreground">
-                    Tenant ID
-                  </label>
+                <label className="space-y-1.5 text-sm">
+                  <span className="font-medium text-foreground">Tenant ID</span>
                   <input
-                    id="s-tenant"
                     required
                     value={form.graphTenantId}
                     onChange={(e) => setForm({ ...form, graphTenantId: e.target.value })}
                     className="min-h-11 w-full rounded-md border border-input bg-background px-3 font-mono text-xs text-foreground"
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="s-client" className="block text-xs font-medium text-foreground">
-                    Client ID
-                  </label>
+                </label>
+                <label className="space-y-1.5 text-sm">
+                  <span className="font-medium text-foreground">Client ID</span>
                   <input
-                    id="s-client"
                     required
                     value={form.graphClientId}
                     onChange={(e) => setForm({ ...form, graphClientId: e.target.value })}
                     className="min-h-11 w-full rounded-md border border-input bg-background px-3 font-mono text-xs text-foreground"
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="s-mailbox" className="block text-xs font-medium text-foreground">
-                    Mailbox address
-                  </label>
+                </label>
+                <label className="space-y-1.5 text-sm sm:col-span-2">
+                  <span className="font-medium text-foreground">Mailbox</span>
                   <input
-                    id="s-mailbox"
                     type="email"
                     required
                     value={form.graphMailbox}
                     onChange={(e) => setForm({ ...form, graphMailbox: e.target.value })}
-                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
                   />
-                </div>
+                </label>
               </>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <label className="inline-flex min-h-11 items-center gap-2 text-sm text-foreground">
               <input
                 type="checkbox"
@@ -483,215 +340,177 @@ export default function PlatformEmailSendersPage() {
                 onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
                 className="h-4 w-4"
               />
-              Set as default sender
+              Make default
             </label>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowAdd(false)}
-                className="min-h-11 rounded-md border border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={busyId === "create"}
-                className="min-h-11 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                {busyId === "create" ? "Saving…" : `Add ${providerLabel(form.kind)} sender`}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={busyId === "create"}
+              className="min-h-11 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {busyId === "create" ? "Saving…" : "Save sender"}
+            </button>
           </div>
         </form>
       )}
 
-      {/* Configured senders list */}
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-border bg-muted/30 px-5 py-3.5">
-          <h2 className="text-base font-semibold text-foreground">Configured senders</h2>
-        </div>
-
+      {/* Flat hairline sender list */}
+      <div className="divide-y divide-border border-y border-border">
         {loading ? (
-          <div className="p-6 text-sm text-muted-foreground" aria-busy="true">
+          <p className="py-6 text-sm text-muted-foreground" aria-busy="true">
             Loading senders…
-          </div>
+          </p>
         ) : senders.length === 0 ? (
-          <div className="p-8 text-center">
-            <Mail className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium text-foreground">No senders yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Add Resend, SMTP, or Microsoft 365 to configure outgoing email delivery.
-            </p>
-          </div>
+          <p className="py-8 text-sm text-muted-foreground">
+            Click &ldquo;Add sender&rdquo; to connect Resend, SMTP, or Microsoft 365.
+          </p>
         ) : (
-          <ul className="divide-y divide-border">
-            {senders.map((s) => (
-              <li key={s.senderId} className="space-y-3 px-5 py-4">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${PROVIDER_ACCENTS[s.kind].iconBg}`}
-                        aria-hidden="true"
-                      >
-                        <Mail className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="text-sm font-semibold text-foreground">{s.name}</span>
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${PROVIDER_ACCENTS[s.kind].badge}`}>
-                        {providerLabel(s.kind)}
-                      </span>
-                      {s.isDefault && (
-                        <span className="rounded-full border border-primary/25 bg-primary/15 px-2.5 py-0.5 text-[11px] font-medium text-primary">
-                          Default
-                        </span>
-                      )}
-                      {s.isActive ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-200">
-                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                          Active
-                        </span>
-                      ) : (
-                        <span className="rounded-full border border-amber-500/25 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                          Paused
-                        </span>
-                      )}
-                    </div>
+          senders.map((s) => (
+            <div
+              key={s.senderId}
+              className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground">{s.name}</span>
+                  {s.isDefault ? (
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      Default
+                    </span>
+                  ) : !s.isActive ? (
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                      Paused
+                    </span>
+                  ) : null}
+                </div>
 
-                    <p className="text-xs text-muted-foreground">
-                      From: <span className="text-foreground">{s.fromName} &lt;{s.fromAddress}&gt;</span>
-                      {s.replyTo ? ` · Reply-to: ${s.replyTo}` : ""}
-                      {" · "}Secret: <code className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-foreground">{s.secretEnvName}</code>
-                    </p>
+                <p className="text-xs text-muted-foreground">
+                  {providerLabel(s.kind)} · {s.fromAddress} ·{" "}
+                  <code className="font-mono text-[11px] text-foreground">{s.secretEnvName}</code>
+                </p>
 
-                    {s.kind === "SMTP" && s.smtpHost && (
-                      <p className="text-xs text-muted-foreground">
-                        Server: {s.smtpHost}:{s.smtpPort} ({s.smtpSecurity})
-                      </p>
+                {s.lastTestResult && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {s.lastTestResult === "OK" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <XCircle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
                     )}
-                    {s.kind === "GRAPH" && s.graphMailbox && (
-                      <p className="text-xs text-muted-foreground">
-                        Mailbox: {s.graphMailbox}
-                      </p>
-                    )}
+                    <span>{s.lastTestMessage || s.lastTestResult}</span>
+                  </p>
+                )}
+              </div>
 
-                    {s.lastTestResult && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
-                        {s.lastTestResult === "OK" ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                        ) : (
-                          <XCircle className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-                        )}
-                        <span className="text-muted-foreground">
-                          {s.lastTestMessage || s.lastTestResult}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+              <div className="relative flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={busyId === s.senderId}
+                  onClick={() =>
+                    void runAction(s.senderId, async () => {
+                      const r = await emailApi.testSenderConnection(s.senderId);
+                      setStatus(`${s.name}: ${r.message}`);
+                      await load();
+                    })
+                  }
+                  className="min-h-11 rounded-md border border-border px-3.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                >
+                  Test
+                </button>
 
-                  <div className="flex flex-wrap gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={busyId === s.senderId}
+                  onClick={() =>
+                    void runAction(s.senderId, async () => {
+                      const r = await emailApi.sendSenderTest(s.senderId);
+                      setStatus(r.message);
+                    })
+                  }
+                  className="min-h-11 rounded-md border border-border px-3.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                >
+                  Send test
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={`More actions for ${s.name}`}
+                  aria-expanded={openMenuId === s.senderId}
+                  onClick={() => setOpenMenuId((cur) => (cur === s.senderId ? null : s.senderId))}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border text-foreground hover:bg-muted"
+                >
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                {openMenuId === s.senderId && (
+                  <div
+                    role="menu"
+                    className="absolute end-0 top-12 z-20 min-w-[160px] rounded-lg border border-border bg-card p-1 shadow-md"
+                  >
                     <button
                       type="button"
-                      disabled={busyId === s.senderId}
-                      onClick={() =>
-                        void runAction(s.senderId, async () => {
-                          const r = await emailApi.testSenderConnection(s.senderId);
-                          setStatus(`${s.name}: ${r.result} — ${r.message}`);
-                          await load();
-                        })
-                      }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
-                    >
-                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                      Test connection
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busyId === s.senderId}
-                      onClick={() =>
-                        void runAction(s.senderId, async () => {
-                          const r = await emailApi.sendSenderTest(s.senderId);
-                          setStatus(r.message);
-                        })
-                      }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
-                    >
-                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      Send test
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busyId === s.senderId}
+                      role="menuitem"
                       onClick={() =>
                         void runAction(s.senderId, async () => {
                           setDns(await emailApi.senderDns(s.senderId));
                         })
                       }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                      className="flex min-h-10 w-full items-center rounded px-3 text-start text-xs font-medium text-foreground hover:bg-muted"
                     >
-                      <Globe className="h-3.5 w-3.5" aria-hidden="true" />
                       Check DNS
                     </button>
-
                     {!s.isDefault && (
-                      <button
-                        type="button"
-                        disabled={busyId === s.senderId}
-                        onClick={() =>
-                          void runAction(s.senderId, async () => {
-                            await emailApi.setSenderDefault(s.senderId);
-                            setStatus(`${s.name} is now the default sender.`);
-                            await load();
-                          })
-                        }
-                        className="min-h-11 rounded-md bg-muted px-3 text-xs font-medium text-foreground hover:bg-muted/80 disabled:opacity-50"
-                      >
-                        Set default
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() =>
+                            void runAction(s.senderId, async () => {
+                              await emailApi.setSenderDefault(s.senderId);
+                              setStatus(`${s.name} is now default.`);
+                              await load();
+                            })
+                          }
+                          className="flex min-h-10 w-full items-center rounded px-3 text-start text-xs font-medium text-foreground hover:bg-muted"
+                        >
+                          Set default
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() =>
+                            void runAction(s.senderId, async () => {
+                              await emailApi.setSenderActive(s.senderId, !s.isActive);
+                              await load();
+                            })
+                          }
+                          className="flex min-h-10 w-full items-center rounded px-3 text-start text-xs font-medium text-foreground hover:bg-muted"
+                        >
+                          {s.isActive ? "Pause" : "Resume"}
+                        </button>
+                      </>
                     )}
-
-                    <button
-                      type="button"
-                      disabled={busyId === s.senderId || s.isDefault}
-                      onClick={() =>
-                        void runAction(s.senderId, async () => {
-                          await emailApi.setSenderActive(s.senderId, !s.isActive);
-                          await load();
-                        })
-                      }
-                      title={s.isDefault ? "Set another sender as default before pausing" : undefined}
-                      className="min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
-                    >
-                      {s.isActive ? "Pause" : "Resume"}
-                    </button>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                )}
+              </div>
+            </div>
+          ))
         )}
-      </section>
+      </div>
 
-      {/* DNS checklist */}
+      {/* Inline DNS results (only when requested) */}
       {dns && (
-        <section className="space-y-3 rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-foreground">
-              DNS check for {dns.domain}
-            </h2>
+        <div className="space-y-2 border-b border-border pb-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-foreground">DNS for {dns.domain}</h3>
             <button
               type="button"
               onClick={() => setDns(null)}
               aria-label="Close DNS check"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border text-foreground hover:bg-muted"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded hover:bg-muted"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="flex flex-wrap gap-4 text-sm">
             {(
               [
                 ["SPF", dns.spf.present],
@@ -699,56 +518,38 @@ export default function PlatformEmailSendersPage() {
                 ["DMARC", dns.dmarc.present],
               ] as Array<[string, boolean]>
             ).map(([label, ok]) => (
-              <div
+              <span
                 key={label}
-                className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm ${
-                  ok
-                    ? "border-emerald-500/30 bg-emerald-500/10"
-                    : "border-amber-500/30 bg-amber-500/10"
+                className={`inline-flex items-center gap-1.5 font-medium ${
+                  ok ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"
                 }`}
               >
-                <span className="font-medium text-foreground">{label}</span>
-                <span
-                  className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                    ok
-                      ? "text-emerald-800 dark:text-emerald-200"
-                      : "text-amber-800 dark:text-amber-200"
-                  }`}
-                >
-                  {ok ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  {ok ? "Found" : "Missing"}
-                </span>
-              </div>
+                {ok ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <XCircle className="h-4 w-4" aria-hidden="true" />}
+                {label}: {ok ? "Found" : "Missing"}
+              </span>
             ))}
           </div>
-        </section>
+        </div>
       )}
 
-      {/* Editable category routing */}
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-border bg-muted/30 px-5 py-3.5">
-          <h2 className="text-base font-semibold text-foreground">Routing by email area</h2>
-          <p className="text-xs text-muted-foreground">
-            Choose a specific sender for an area, or leave on default.
+      {/* Routing — flat rows */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Routing</h2>
+          <p className="text-sm text-muted-foreground">
+            Override the default sender for specific email areas.
           </p>
         </div>
 
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border border-y border-border">
           {ROUTE_CATEGORIES.map((cat) => {
             const assigned = routeByCat.get(cat.code);
             return (
               <li
                 key={cat.code}
-                className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
-                  <p className="text-sm font-medium text-foreground">{cat.label}</p>
-                </div>
-
+                <span className="text-sm text-foreground">{cat.label}</span>
                 <select
                   aria-label={`Sender for ${cat.label}`}
                   value={assigned?.senderId ?? ""}
@@ -758,22 +559,22 @@ export default function PlatformEmailSendersPage() {
                     void runAction(`route-${cat.code}`, async () => {
                       if (!nextId) {
                         await emailApi.deleteRoute(cat.code);
-                        setStatus(`${cat.label} now uses the default sender.`);
+                        setStatus(`${cat.label} uses default.`);
                       } else {
                         await emailApi.setRoute(cat.code, nextId);
-                        setStatus(`Updated sender for ${cat.label}.`);
+                        setStatus(`Updated ${cat.label}.`);
                       }
                       await load();
                     });
                   }}
-                  className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground sm:w-64"
+                  className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground sm:w-60"
                 >
                   <option value="">
-                    Use default{defaultSender ? ` (${defaultSender.name})` : ""}
+                    Default{defaultSender ? ` (${defaultSender.name})` : ""}
                   </option>
                   {senders.map((s) => (
                     <option key={s.senderId} value={s.senderId}>
-                      {s.name} ({providerLabel(s.kind)})
+                      {s.name}
                     </option>
                   ))}
                 </select>
