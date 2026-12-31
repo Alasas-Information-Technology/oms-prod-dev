@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertCircle, Clock, Lock } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, AlertTriangle, CheckCircle2, Clock, Lock, Search } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +25,7 @@ export default function HrAllEmailsPage() {
   const [data, setData] = React.useState<HrEmailMap | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [filter, setFilter] = React.useState<ListFilter>("ALL");
+  const [query, setQuery] = React.useState("");
   const [editingChip, setEditingChip] = React.useState<HrTimingChip | null>(null);
   const [chipDraft, setChipDraft] = React.useState("");
   const [chipSaving, setChipSaving] = React.useState(false);
@@ -86,22 +87,47 @@ export default function HrAllEmailsPage() {
   if (!data) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Loading emails">
-        <Skeleton className="h-14 w-full rounded-2xl" />
-        <div className="flex gap-2">
-          <Skeleton className="h-10 w-20 rounded-md" />
-          <Skeleton className="h-10 w-28 rounded-md" />
-          <Skeleton className="h-10 w-28 rounded-md" />
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <div className="flex flex-wrap justify-between gap-3">
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-20 rounded-md" />
+            <Skeleton className="h-9 w-28 rounded-md" />
+            <Skeleton className="h-9 w-28 rounded-md" />
+          </div>
+          <Skeleton className="h-9 w-64 rounded-md" />
         </div>
-        <Skeleton className="h-48 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-40 rounded-xl" />
+          <Skeleton className="h-40 rounded-xl" />
+          <Skeleton className="h-40 rounded-xl" />
+        </div>
       </div>
     );
   }
 
+  const allEmails = data.areas.flatMap((a) => a.emails);
+  const countByFilter = (key: ListFilter) =>
+    allEmails.filter((e) => {
+      if (key === "VENDORS") return e.who === "To vendors";
+      if (key === "STAFF") return e.who === "To DIEZ staff";
+      if (key === "DRAFT") return e.status !== "Live" && !e.status.startsWith("Live");
+      return true;
+    }).length;
+
+  const q = query.trim().toLowerCase();
   const filterMatch = (e: HrEmailMap["areas"][number]["emails"][number]) => {
-    if (filter === "VENDORS") return e.who === "To vendors";
-    if (filter === "STAFF") return e.who === "To DIEZ staff";
-    if (filter === "DRAFT") return e.status !== "Live";
-    return true;
+    const matchesPill =
+      filter === "ALL" ||
+      (filter === "VENDORS" && e.who === "To vendors") ||
+      (filter === "STAFF" && e.who === "To DIEZ staff") ||
+      (filter === "DRAFT" && e.status !== "Live" && !e.status.startsWith("Live"));
+    const matchesQuery =
+      !q ||
+      e.name.toLowerCase().includes(q) ||
+      e.trigger.toLowerCase().includes(q) ||
+      e.who.toLowerCase().includes(q) ||
+      (e.layoutName ?? "").toLowerCase().includes(q);
+    return matchesPill && matchesQuery;
   };
 
   const hasFailures = data.deliverySummary.failed24h > 0;
@@ -112,57 +138,112 @@ export default function HrAllEmailsPage() {
 
   return (
     <div className="space-y-6">
-      <Card padding="sm" className="flex-row flex-wrap items-center gap-2.5 text-sm text-foreground">
-        <span
-          className={`inline-block size-2.5 shrink-0 rounded-full ${
-            hasFailures ? "bg-amber-500" : "bg-emerald-500"
-          }`}
-          aria-hidden="true"
-        />
-        <span>
+      {/* Atlassian Section Message */}
+      <Alert
+        variant={hasFailures ? "warning" : "success"}
+        role="status"
+        className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap"
+      >
+        <div className="flex items-start gap-3">
           {hasFailures ? (
-            <>
-              {data.deliverySummary.sent24h} sent in the last 24 hours.{" "}
-              <Link
-                href="/app/emails/log?status=FAILED"
-                className="rounded font-medium underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-              >
-                {data.deliverySummary.failed24h} couldn&apos;t be delivered: see why
-              </Link>
-            </>
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           ) : (
-            data.deliverySummary.message
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           )}
-        </span>
-      </Card>
+          <div>
+            <AlertTitle className="col-start-auto">
+              {hasFailures ? "Some emails couldn't be delivered" : "Emails are being delivered"}
+            </AlertTitle>
+            <AlertDescription className="col-start-auto mt-0.5 tabular-nums">
+              {hasFailures ? (
+                <>
+                  {data.deliverySummary.sent24h} sent in the last 24 hours.{" "}
+                  <Link
+                    href="/app/emails/log?status=FAILED"
+                    className="font-medium underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  >
+                    {data.deliverySummary.failed24h} couldn&apos;t be delivered: see why
+                  </Link>
+                </>
+              ) : (
+                data.deliverySummary.message
+              )}
+            </AlertDescription>
+          </div>
+        </div>
+        <Badge
+          tone={hasFailures ? "warning" : "success"}
+          className="shrink-0 bg-card uppercase tracking-wide text-[11px] font-bold"
+        >
+          {hasFailures ? "Needs attention" : "Healthy"}
+        </Badge>
+      </Alert>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter emails">
-        {(
-          [
-            ["ALL", "All"],
-            ["VENDORS", "To vendors"],
-            ["STAFF", "To DIEZ staff"],
-            ["DRAFT", "Not live yet"],
-          ] as Array<[ListFilter, string]>
-        ).map(([key, label]) => (
-          <Button
-            key={key}
-            variant={filter === key ? "default" : "outline"}
-            size="lg"
-            className="rounded-full text-sm"
-            aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
-          >
-            {label}
-          </Button>
-        ))}
+      {/* Filter Bar + Search */}
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter email templates">
+          {(
+            [
+              ["ALL", "All"],
+              ["VENDORS", "To vendors"],
+              ["STAFF", "To DIEZ staff"],
+              ["DRAFT", "Not live yet"],
+            ] as Array<[ListFilter, string]>
+          ).map(([key, label]) => {
+            const active = filter === key;
+            return (
+              <Button
+                key={key}
+                variant={active ? "secondary" : "ghost"}
+                size="sm"
+                aria-pressed={active}
+                onClick={() => setFilter(key)}
+                className={
+                  active
+                    ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                    : "text-foreground"
+                }
+              >
+                {label}
+                <span className="tabular-nums opacity-75">({countByFilter(key)})</span>
+              </Button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex-1 sm:w-64">
+            <Input
+              type="text"
+              inputSize="md"
+              startIcon={<Search aria-hidden="true" />}
+              placeholder="Filter templates..."
+              aria-label="Filter email templates"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <span className="whitespace-nowrap text-xs font-medium text-muted-foreground tabular-nums">
+            {totalMatches} {totalMatches === 1 ? "template" : "templates"}
+          </span>
+        </div>
       </div>
 
       {totalMatches === 0 ? (
-        <Card className="flex-row flex-wrap items-center justify-between gap-3 text-sm">
-          <p className="text-muted-foreground">No emails match this filter.</p>
-          <Button variant="outline" onClick={() => setFilter("ALL")}>
-            Show all
+        <Card surface="bordered" className="items-center p-10 text-center">
+          <h2 className="text-sm font-semibold text-foreground">No matching email templates</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Clear your filters or search to view all {allEmails.length} email templates.
+          </p>
+          <Button
+            size="sm"
+            className="mt-3"
+            onClick={() => {
+              setFilter("ALL");
+              setQuery("");
+            }}
+          >
+            Show all templates
           </Button>
         </Card>
       ) : (
@@ -171,36 +252,33 @@ export default function HrAllEmailsPage() {
             const emails = area.emails.filter(filterMatch);
             if (emails.length === 0) return null;
             return (
-              <Card
+              <section
                 key={area.areaKey}
-                padding="none"
-                className="gap-0 overflow-hidden"
                 aria-labelledby={`area-${area.areaKey}`}
+                className="space-y-3.5"
               >
-                <CardHeader className="border-b border-border/70 bg-muted/30 px-5 py-3.5">
-                  <CardTitle id={`area-${area.areaKey}`}>{area.areaName}</CardTitle>
-                </CardHeader>
+                <div className="flex items-center gap-2">
+                  <h2
+                    id={`area-${area.areaKey}`}
+                    className="text-base font-semibold text-foreground"
+                  >
+                    {area.areaName}
+                  </h2>
+                  <Badge tone="neutral" className="rounded-full font-bold tabular-nums text-[11px]">
+                    {emails.length}
+                  </Badge>
+                </div>
 
-                <ul className="divide-y divide-border/70">
+                <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {emails.map((email) => (
-                    <li
+                    <Card
                       key={email.code}
-                      className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:justify-between"
+                      padding="sm"
+                      surface="bordered"
+                      className="h-full justify-between gap-0 bg-card shadow-xs transition-shadow hover:shadow-md"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/app/emails/${encodeURIComponent(email.code)}`}
-                            className="break-words rounded text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                          >
-                            {email.name}
-                          </Link>
-                          {email.isSecurity && (
-                            <Badge tone="neutral">
-                              <Lock aria-hidden="true" />
-                              Always on for security
-                            </Badge>
-                          )}
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <Badge
                             tone={
                               email.status === "Off"
@@ -209,74 +287,95 @@ export default function HrAllEmailsPage() {
                                   ? "success"
                                   : "warning"
                             }
+                            className="text-[11px] font-bold uppercase tracking-wide"
                           >
                             {email.status}
                           </Badge>
-                        </div>
-
-                        <p className="break-words text-xs text-muted-foreground">
-                          {email.trigger}
-                        </p>
-
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                          <span>{email.who}</span>
-                          <span>
-                            {email.languages.length
-                              ? email.languages.map((l) => (l === "ar" ? "Arabic" : "English")).join(", ")
-                              : "English"}
-                          </span>
-                          {email.layoutName && (
-                            <Badge tone="neutral" className="text-[11px] font-normal text-foreground">
-                              Brand style: {email.layoutName}
+                          {email.isSecurity && (
+                            <Badge
+                              tone="neutral"
+                              className="text-[10px] font-bold uppercase tracking-wide"
+                            >
+                              <Lock aria-hidden="true" />
+                              Security
                             </Badge>
                           )}
-                          {email.differentVersionCount > 0 && (
-                            <span>
-                              {email.differentVersionCount} custom{" "}
-                              {email.differentVersionCount === 1 ? "group" : "groups"}
-                            </span>
-                          )}
                         </div>
+
+                        <div>
+                          <Link
+                            href={`/app/emails/${encodeURIComponent(email.code)}`}
+                            className="block break-words rounded text-sm font-semibold leading-snug text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                          >
+                            {email.name}
+                          </Link>
+                          <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
+                            {email.trigger}
+                          </p>
+                        </div>
+
+                        {(email.layoutName || email.differentVersionCount > 0 || email.timingChip) && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {email.layoutName && (
+                              <Badge tone="neutral" className="text-[11px] font-normal text-foreground">
+                                {email.layoutName}
+                              </Badge>
+                            )}
+                            {email.differentVersionCount > 0 && (
+                              <Badge tone="info" className="text-[11px] font-normal">
+                                {email.differentVersionCount} custom{" "}
+                                {email.differentVersionCount === 1 ? "group" : "groups"}
+                              </Badge>
+                            )}
+                            {email.timingChip &&
+                              (email.timingChip.canEdit ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-7 px-2 text-[11px]"
+                                  icon={Clock}
+                                  onClick={() => {
+                                    setChipNotice(null);
+                                    setEditingChip(email.timingChip);
+                                    setChipDraft(email.timingChip!.value.join(", "));
+                                  }}
+                                >
+                                  {email.timingChip.displayText}
+                                </Button>
+                              ) : (
+                                <Badge tone="neutral" className="text-[11px] font-normal">
+                                  <Clock aria-hidden="true" />
+                                  {email.timingChip.displayText}
+                                </Badge>
+                              ))}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        {email.timingChip &&
-                          (email.timingChip.canEdit ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="min-h-11 rounded-full"
-                              icon={Clock}
-                              onClick={() => {
-                                setChipNotice(null);
-                                setEditingChip(email.timingChip);
-                                setChipDraft(email.timingChip!.value.join(", "));
-                              }}
-                            >
-                              {email.timingChip.displayText}
-                            </Button>
-                          ) : (
-                            <Badge tone="neutral" className="min-h-11 rounded-full px-3 font-normal">
-                              <Clock aria-hidden="true" />
-                              <span>{email.timingChip.displayText}</span>
-                              {email.timingChip.readOnlyHint && (
-                                <span className="ms-1 text-[11px] italic">
-                                  ({email.timingChip.readOnlyHint})
-                                </span>
-                              )}
-                            </Badge>
-                          ))}
-
-                        <Button asChild variant="outline" size="lg" className="text-sm">
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                          <span className="truncate font-medium text-foreground/80">
+                            {email.who}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="truncate">
+                            {email.languages.length
+                              ? email.languages
+                                  .map((l) => (l === "ar" ? "Arabic" : "English"))
+                                  .join(", ")
+                              : "English"}
+                          </span>
+                        </div>
+                        <Button asChild variant="ghost" size="sm" className="shrink-0">
                           <Link href={`/app/emails/${encodeURIComponent(email.code)}`}>
                             Edit
                           </Link>
                         </Button>
                       </div>
-                    </li>
+                    </Card>
                   ))}
-                </ul>
-              </Card>
+                </div>
+              </section>
             );
           })}
         </div>

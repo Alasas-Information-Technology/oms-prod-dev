@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { notFound, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -25,6 +26,7 @@ export default function HrEmailsLayout({
   if (isLoading) {
     return (
       <div className="space-y-4 p-2" aria-busy="true" aria-label="Loading emails">
+        <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-4 w-80" />
         <Skeleton className="h-10 w-full max-w-xl" />
@@ -44,22 +46,43 @@ export default function HrEmailsLayout({
         : pathname.startsWith(tab.href),
     )?.href ?? "/app/emails";
 
+  const onAnnouncements = pathname.startsWith("/app/emails/announcements");
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Emails
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Edit email wording, manage brand styles, and send announcements.
-        </p>
+    <div className="mx-auto max-w-[1200px] space-y-6">
+      <div className="space-y-2">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link href="/app/emails" className="hover:text-foreground hover:underline">
+            Emails
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-foreground">
+            {HR_EMAIL_TABS.find((t) => t.href === activeTab)?.label ?? "All emails"}
+          </span>
+        </nav>
+
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              Emails
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Edit email wording, manage brand styles, and send announcements.
+            </p>
+          </div>
+          {!onAnnouncements && (
+            <Button asChild size="md">
+              <Link href="/app/emails/announcements">Send announcement</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <Tabs value={activeTab} className="gap-0">
         <TabsList
           variant="line"
           aria-label="Email sections"
-          className="group/tabs-list"
+          className="group/tabs-list border-b-2 border-border"
         >
           {HR_EMAIL_TABS.map((tab) => {
             const active = activeTab === tab.href;
