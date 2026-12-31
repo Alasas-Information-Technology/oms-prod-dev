@@ -25,7 +25,7 @@ export default function HrEmailsLayout({
 
   if (isLoading) {
     return (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading emails">
+      <div className="w-full min-w-0 space-y-4 p-4 sm:p-6 lg:p-8" aria-busy="true" aria-label="Loading emails">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-4 w-80" />
@@ -49,7 +49,7 @@ export default function HrEmailsLayout({
   const onAnnouncements = pathname.startsWith("/app/emails/announcements");
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="space-y-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Link href="/app/emails" className="hover:text-foreground hover:underline">
