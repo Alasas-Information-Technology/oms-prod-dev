@@ -113,7 +113,11 @@ export default function PlatformEmailSendersPage() {
       setSenders(s);
       setRoutes(r);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load email senders.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not load email senders. Check that the server is running and refresh the page.",
+      );
     } finally {
       setLoading(false);
     }
@@ -172,7 +176,11 @@ export default function PlatformEmailSendersPage() {
       setShowAdd(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add sender.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not save this sender. Check all required fields and try again.",
+      );
     } finally {
       setBusyId(null);
     }
@@ -232,8 +240,8 @@ export default function PlatformEmailSendersPage() {
             </div>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
               {defaultSender
-                ? `Sending as ${defaultSender.fromAddress} · ${senders.length} ${senders.length === 1 ? "provider" : "providers"} configured`
-                : "Add a Resend, SMTP, or Microsoft 365 sender to start delivering email."}
+                ? `All unrouted emails send from ${defaultSender.fromAddress} · ${senders.length} ${senders.length === 1 ? "sender" : "senders"} saved`
+                : "Emails cannot be routed until you add a sender and mark it as default."}
             </p>
           </div>
         </div>
@@ -263,9 +271,9 @@ export default function PlatformEmailSendersPage() {
       {showAdd && (
         <form onSubmit={handleAdd} className="space-y-5 rounded-xl border border-border bg-card p-5">
           <div className="space-y-1">
-            <h2 className="text-base font-semibold text-foreground">New email sender</h2>
+            <h2 className="text-base font-semibold text-foreground">Add an email sender</h2>
             <p className="text-xs text-muted-foreground">
-              Secrets are never stored in the database—enter only the environment variable name on the server.
+              Enter only the server environment variable name that holds the secret—never paste an API key or password here.
             </p>
           </div>
 
@@ -357,17 +365,21 @@ export default function PlatformEmailSendersPage() {
 
             <div className="space-y-1.5">
               <label htmlFor="s-env" className="block text-xs font-medium text-foreground">
-                Server secret variable
+                Server key name
               </label>
               <input
                 id="s-env"
                 required
+                placeholder="RESEND_API_KEY"
                 value={form.secretEnvName}
                 onChange={(e) =>
                   setForm({ ...form, secretEnvName: e.target.value.toUpperCase() })
                 }
                 className="min-h-11 w-full rounded-md border border-input bg-background px-3 font-mono text-xs text-foreground"
               />
+              <p className="text-[11px] text-muted-foreground">
+                Uppercase letters, numbers, and underscores only.
+              </p>
             </div>
 
             {form.kind === "SMTP" && (
@@ -519,9 +531,9 @@ export default function PlatformEmailSendersPage() {
         ) : senders.length === 0 ? (
           <div className="p-8 text-center">
             <Mail className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium text-foreground">No senders yet</p>
+            <p className="mt-2 text-sm font-medium text-foreground">No senders added yet</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Add Resend, SMTP, or Microsoft 365 to configure outgoing email delivery.
+              Click &ldquo;Add sender&rdquo; above to connect Resend, SMTP, or Microsoft 365.
             </p>
           </div>
         ) : (
@@ -601,6 +613,7 @@ export default function PlatformEmailSendersPage() {
                         })
                       }
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                      title="Checks server credentials without sending an email"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       Test connection
@@ -616,9 +629,10 @@ export default function PlatformEmailSendersPage() {
                         })
                       }
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                      title="Sends a test email to your own address only"
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      Send test
+                      Send test to me
                     </button>
 
                     <button
@@ -661,7 +675,7 @@ export default function PlatformEmailSendersPage() {
                           await load();
                         })
                       }
-                      title={s.isDefault ? "Set another sender as default before pausing" : undefined}
+                      title={s.isDefault ? "Choose another default sender before pausing this one." : "Stops sending new emails through this sender without deleting it."}
                       className="min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                     >
                       {s.isActive ? "Pause" : "Resume"}
@@ -733,7 +747,7 @@ export default function PlatformEmailSendersPage() {
         <div className="border-b-2 border-foreground/15 bg-muted/40 px-5 py-4">
           <h2 className="text-lg font-bold tracking-[-0.02em] text-foreground">Routing by email area</h2>
           <p className="text-xs text-muted-foreground">
-            Choose a specific sender for an area, or leave on default.
+            Every area uses your default sender unless you pick a different one below.
           </p>
         </div>
 
