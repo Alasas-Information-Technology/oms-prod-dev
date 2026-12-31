@@ -256,6 +256,11 @@ export const emailApi = {
   listSenders: () => mailFetch<MailSender[]>("/senders"),
   createSender: (body: Record<string, unknown>) =>
     mailFetch<MailSender>("/senders", { method: "POST", body: JSON.stringify(body) }),
+  updateSender: (id: string, body: Record<string, unknown>) =>
+    mailFetch<MailSender>(`/senders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   setSenderDefault: (id: string) =>
     mailFetch<MailSender>(`/senders/${encodeURIComponent(id)}/default`, { method: "POST" }),
   setSenderActive: (id: string, isActive: boolean) =>
