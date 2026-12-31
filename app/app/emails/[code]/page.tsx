@@ -29,6 +29,7 @@ import {
   Copy,
   Eye,
   GripVertical,
+  History,
   Image as ImageIcon,
   Lock,
   Monitor,
@@ -37,6 +38,7 @@ import {
   Smartphone,
   Trash2,
   Undo2,
+  Users,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -555,7 +557,9 @@ export default function HrEmailEditorPage() {
   const [changeNote, setChangeNote] = React.useState("");
   const [goingLive, setGoingLive] = React.useState(false);
 
-  // Audience group form
+  // Audience group & version history modals
+  const [audienceOpen, setAudienceOpen] = React.useState(false);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
   const [diffName, setDiffName] = React.useState("");
   const [diffGroup, setDiffGroup] = React.useState("");
   const [diffOpen, setDiffOpen] = React.useState(false);
@@ -1068,6 +1072,13 @@ export default function HrEmailEditorPage() {
                 </Select>
               </div>
             </div>
+
+            <Button variant="outline" size="sm" icon={Users} onClick={() => setAudienceOpen(true)}>
+              Audience ({detail.variants.length})
+            </Button>
+            <Button variant="outline" size="sm" icon={History} onClick={() => setHistoryOpen(true)}>
+              History ({history.length})
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -1327,7 +1338,7 @@ export default function HrEmailEditorPage() {
           <Card
             padding="none"
             surface="glass"
-            className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-33 xl:col-span-6 !rounded-none"
+            className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-6 xl:col-span-6 self-start !rounded-none"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex items-center gap-2">
@@ -1417,31 +1428,25 @@ export default function HrEmailEditorPage() {
           </Card>
         </div>
 
-        {/* Audience groups & Earlier versions (side-by-side, matching editor grid) */}
-        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-          <Card
-            padding="none"
-            surface="bordered"
-            className="gap-0 overflow-hidden bg-card shadow-xs xl:col-span-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-foreground">Who gets this email</h3>
-                <Badge tone="neutral" className="rounded-full text-[11px] font-bold tabular-nums">
-                  {detail.variants.length}
-                </Badge>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setDiffOpen((o) => !o)}
-              >
-                {diffOpen ? "Cancel" : "Add group"}
-              </Button>
-            </div>
+        {/* Audience groups modal */}
+        <Dialog open={audienceOpen} onOpenChange={setAudienceOpen}>
+          <DialogContent className="max-h-[85vh] sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center justify-between gap-2 pe-6">
+                <span className="flex items-center gap-2">
+                  Who gets this email
+                  <Badge tone="neutral" className="rounded-full text-[11px] font-bold tabular-nums">
+                    {detail.variants.length}
+                  </Badge>
+                </span>
+                <Button variant="outline" size="sm" onClick={() => setDiffOpen((o) => !o)}>
+                  {diffOpen ? "Cancel" : "Add group"}
+                </Button>
+              </DialogTitle>
+            </DialogHeader>
 
             {diffOpen && (
-              <div className="grid gap-2 border-b border-border bg-muted/30 p-4 sm:grid-cols-[1fr_1fr_auto]">
+              <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3 sm:grid-cols-[1fr_1fr_auto]">
                 <Input
                   inputSize="md"
                   aria-label="Group label"
@@ -1483,7 +1488,7 @@ export default function HrEmailEditorPage() {
               </div>
             )}
 
-            <ul className="divide-y divide-border/70">
+            <ul className="divide-y divide-border/70 rounded-lg border border-border">
               {detail.variants.map((v) => (
                 <li key={v.variantId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                   <div className="min-w-0">
@@ -1503,47 +1508,47 @@ export default function HrEmailEditorPage() {
                 </li>
               ))}
             </ul>
-          </Card>
+          </DialogContent>
+        </Dialog>
 
-          <Card
-            padding="none"
-            surface="bordered"
-            className="gap-0 overflow-hidden bg-card shadow-xs xl:col-span-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-foreground">
+        {/* Earlier versions modal */}
+        <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+          <DialogContent className="max-h-[85vh] sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center justify-between gap-2 pe-6">
+                <span className="flex items-center gap-2">
                   Earlier versions ({language === "ar" ? "Arabic" : "English"})
-                </h3>
-                <Badge tone="neutral" className="rounded-full text-[11px] font-bold tabular-nums">
-                  {history.length}
-                </Badge>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  if (!variantId) return;
-                  setError(null);
-                  try {
-                    await emailApi.createDraft(variantId, { language, fromDefault: true });
-                    setNotice("Opened the app's original as changes not live yet.");
-                    await load();
-                  } catch (err) {
-                    setError(err instanceof Error ? err.message : "Could not open the original wording.");
-                  }
-                }}
-              >
-                Reset to original
-              </Button>
-            </div>
+                  <Badge tone="neutral" className="rounded-full text-[11px] font-bold tabular-nums">
+                    {history.length}
+                  </Badge>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    if (!variantId) return;
+                    setError(null);
+                    try {
+                      await emailApi.createDraft(variantId, { language, fromDefault: true });
+                      setHistoryOpen(false);
+                      setNotice("Opened the app's original as changes not live yet.");
+                      await load();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not open the original wording.");
+                    }
+                  }}
+                >
+                  Reset to original
+                </Button>
+              </DialogTitle>
+            </DialogHeader>
 
             {history.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-muted-foreground">
+              <p className="py-4 text-sm text-muted-foreground">
                 No earlier versions yet. Using the app&apos;s original wording.
               </p>
             ) : (
-              <ul className="divide-y divide-border/70">
+              <ul className="divide-y divide-border/70 rounded-lg border border-border">
                 {history.map((h) => {
                   const who = h.publishedByName || h.createdByName;
                   const when = h.publishedAt || h.createdAt;
@@ -1597,7 +1602,10 @@ export default function HrEmailEditorPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setConfirmRollbackId(h.versionId)}
+                          onClick={() => {
+                            setHistoryOpen(false);
+                            setConfirmRollbackId(h.versionId);
+                          }}
                         >
                           Restore
                         </Button>
@@ -1607,8 +1615,8 @@ export default function HrEmailEditorPage() {
                 })}
               </ul>
             )}
-          </Card>
-        </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Confirm disable live email */}
         <AlertDialog open={confirmDisable} onOpenChange={setConfirmDisable} tone="destructive">
