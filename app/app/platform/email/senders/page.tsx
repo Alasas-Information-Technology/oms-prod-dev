@@ -47,6 +47,30 @@ const PROVIDERS: Array<{
   },
 ];
 
+const PROVIDER_ACCENTS: Record<
+  ProviderKind,
+  { badge: string; dot: string; cardActive: string; iconBg: string }
+> = {
+  RESEND: {
+    badge: "border border-sky-500/25 bg-sky-500/10 text-sky-800 dark:text-sky-200",
+    dot: "bg-sky-600 dark:bg-sky-400",
+    cardActive: "border-sky-500/50 bg-sky-500/10 text-foreground",
+    iconBg: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  },
+  SMTP: {
+    badge: "border border-teal-500/25 bg-teal-500/10 text-teal-800 dark:text-teal-200",
+    dot: "bg-teal-600 dark:bg-teal-400",
+    cardActive: "border-teal-500/50 bg-teal-500/10 text-foreground",
+    iconBg: "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+  },
+  GRAPH: {
+    badge: "border border-indigo-500/25 bg-indigo-500/10 text-indigo-800 dark:text-indigo-200",
+    dot: "bg-indigo-600 dark:bg-indigo-400",
+    cardActive: "border-indigo-500/50 bg-indigo-500/10 text-foreground",
+    iconBg: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
+  },
+};
+
 const ROUTE_CATEGORIES: Array<{ code: string; label: string }> = [
   { code: "SECURITY", label: "Security & sign-in codes" },
   { code: "INTAKE", label: "Employee data collection" },
@@ -174,20 +198,38 @@ export default function PlatformEmailSendersPage() {
   return (
     <div className="space-y-6">
       {/* Summary bar */}
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+          defaultSender
+            ? "border-primary/25 bg-primary/5"
+            : "border-amber-500/35 bg-amber-500/10"
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-3 text-sm text-foreground">
           <span
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground"
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+              defaultSender
+                ? "bg-primary/15 text-primary"
+                : "bg-amber-500/20 text-amber-800 dark:text-amber-200"
+            }`}
             aria-hidden="true"
           >
             <Server className="h-5 w-5" />
           </span>
           <div>
-            <p className="font-semibold text-foreground">
-              {defaultSender
-                ? `${defaultSender.name} (${providerLabel(defaultSender.kind)})`
-                : "No default sender configured"}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-block h-2 w-2 rounded-full ${
+                  defaultSender ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+                aria-hidden="true"
+              />
+              <p className="font-semibold text-foreground">
+                {defaultSender
+                  ? `${defaultSender.name} (${providerLabel(defaultSender.kind)})`
+                  : "No default sender configured"}
+              </p>
+            </div>
             <p className="text-xs text-muted-foreground">
               {defaultSender
                 ? `Sending as ${defaultSender.fromAddress} · ${senders.length} ${senders.length === 1 ? "provider" : "providers"} configured`
@@ -230,6 +272,7 @@ export default function PlatformEmailSendersPage() {
           <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Email provider">
             {PROVIDERS.map((p) => {
               const active = form.kind === p.kind;
+              const accent = PROVIDER_ACCENTS[p.kind];
               return (
                 <button
                   key={p.kind}
@@ -241,11 +284,14 @@ export default function PlatformEmailSendersPage() {
                   }
                   className={`flex min-h-11 flex-col items-start gap-0.5 rounded-lg border px-4 py-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     active
-                      ? "border-primary bg-primary/10 text-foreground"
+                      ? accent.cardActive
                       : "border-border bg-background text-foreground hover:bg-muted"
                   }`}
                 >
-                  <span className="text-sm font-semibold">{p.label}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    <span className={`inline-block h-2.5 w-2.5 rounded-full ${accent.dot}`} aria-hidden="true" />
+                    {p.label}
+                  </span>
                   <span className="text-xs text-muted-foreground">{p.hint}</span>
                 </button>
               );
@@ -485,17 +531,28 @@ export default function PlatformEmailSendersPage() {
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${PROVIDER_ACCENTS[s.kind].iconBg}`}
+                        aria-hidden="true"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                      </span>
                       <span className="text-sm font-semibold text-foreground">{s.name}</span>
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${PROVIDER_ACCENTS[s.kind].badge}`}>
                         {providerLabel(s.kind)}
                       </span>
                       {s.isDefault && (
-                        <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-medium text-primary">
+                        <span className="rounded-full border border-primary/25 bg-primary/15 px-2.5 py-0.5 text-[11px] font-medium text-primary">
                           Default
                         </span>
                       )}
-                      {!s.isActive && (
-                        <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                      {s.isActive ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-200">
+                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                          Active
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-amber-500/25 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                           Paused
                         </span>
                       )}
@@ -644,16 +701,25 @@ export default function PlatformEmailSendersPage() {
             ).map(([label, ok]) => (
               <div
                 key={label}
-                className="flex items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-sm"
+                className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm ${
+                  ok
+                    ? "border-emerald-500/30 bg-emerald-500/10"
+                    : "border-amber-500/30 bg-amber-500/10"
+                }`}
               >
                 <span className="font-medium text-foreground">{label}</span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  className={`inline-flex items-center gap-1 text-xs font-semibold ${
                     ok
-                      ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
-                      : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                      ? "text-emerald-800 dark:text-emerald-200"
+                      : "text-amber-800 dark:text-amber-200"
                   }`}
                 >
+                  {ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                   {ok ? "Found" : "Missing"}
                 </span>
               </div>
