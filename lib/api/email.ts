@@ -46,7 +46,7 @@ export interface MailTemplateSummary {
 export interface MailSender {
   senderId: string;
   name: string;
-  kind: "SMTP" | "GRAPH";
+  kind: "SMTP" | "GRAPH" | "RESEND";
   fromName: string;
   fromAddress: string;
   replyTo: string | null;

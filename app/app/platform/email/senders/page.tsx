@@ -11,13 +11,17 @@ export default function PlatformEmailSendersPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [form, setForm] = React.useState({
     name: "",
-    kind: "SMTP" as "SMTP" | "GRAPH",
+    kind: "RESEND" as "RESEND" | "SMTP" | "GRAPH",
     fromName: "DIEZ OMS",
     fromAddress: "",
+    replyTo: "",
     smtpHost: "",
     smtpPort: 587,
     smtpSecurity: "STARTTLS",
-    secretEnvName: "MAIL_SMTP_PASSWORD",
+    graphTenantId: "",
+    graphClientId: "",
+    graphMailbox: "",
+    secretEnvName: "RESEND_API_KEY",
   });
 
   const load = React.useCallback(() => {
@@ -54,12 +58,47 @@ export default function PlatformEmailSendersPage() {
       <form onSubmit={handleAdd} className="rounded-lg border border-border bg-card p-4">
         <h2 className="text-base font-semibold text-foreground">Add sender</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <select
+            aria-label="Provider"
+            value={form.kind}
+            onChange={(e) => {
+              const kind = e.target.value as "RESEND" | "SMTP" | "GRAPH";
+              setForm({
+                ...form,
+                kind,
+                secretEnvName:
+                  kind === "RESEND"
+                    ? "RESEND_API_KEY"
+                    : kind === "GRAPH"
+                      ? "MAIL_GRAPH_CLIENT_SECRET"
+                      : "MAIL_SMTP_PASSWORD",
+              });
+            }}
+            className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+          >
+            <option value="RESEND">Resend (HTTPS API)</option>
+            <option value="SMTP">SMTP server</option>
+            <option value="GRAPH">Microsoft 365 Graph</option>
+          </select>
           <input aria-label="Sender name" placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
           <input aria-label="From address" placeholder="From address" value={form.fromAddress} onChange={(e) => setForm({ ...form, fromAddress: e.target.value })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
           <input aria-label="Secret env var name" placeholder="Secret env var name" value={form.secretEnvName} onChange={(e) => setForm({ ...form, secretEnvName: e.target.value.toUpperCase() })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
-          <input aria-label="SMTP host" placeholder="SMTP host" value={form.smtpHost} onChange={(e) => setForm({ ...form, smtpHost: e.target.value })} className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
-          <input aria-label="SMTP port" type="number" placeholder="Port" value={form.smtpPort} onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })} className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
-          <button type="submit" className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">Add SMTP sender</button>
+          {form.kind === "SMTP" && (
+            <>
+              <input aria-label="SMTP host" placeholder="SMTP host" value={form.smtpHost} onChange={(e) => setForm({ ...form, smtpHost: e.target.value })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
+              <input aria-label="SMTP port" type="number" placeholder="Port" value={form.smtpPort} onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
+            </>
+          )}
+          {form.kind === "GRAPH" && (
+            <>
+              <input aria-label="Graph tenant ID" placeholder="Tenant ID" value={form.graphTenantId} onChange={(e) => setForm({ ...form, graphTenantId: e.target.value })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
+              <input aria-label="Graph client ID" placeholder="Client ID" value={form.graphClientId} onChange={(e) => setForm({ ...form, graphClientId: e.target.value })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
+              <input aria-label="Graph mailbox" placeholder="Mailbox address" value={form.graphMailbox} onChange={(e) => setForm({ ...form, graphMailbox: e.target.value })} required className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground" />
+            </>
+          )}
+          <button type="submit" className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+            Add {form.kind === "RESEND" ? "Resend" : form.kind === "GRAPH" ? "Graph" : "SMTP"} sender
+          </button>
         </div>
       </form>
 
