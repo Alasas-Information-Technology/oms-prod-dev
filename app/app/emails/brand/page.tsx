@@ -11,8 +11,10 @@ const SWATCHES = [
   { name: "Forest green", hex: "#14532d" },
   { name: "Charcoal", hex: "#1f2937" },
   { name: "Burgundy", hex: "#7f1d1d" },
-  { name: "Light grey (hard to read)", hex: "#d1d5db" },
 ];
+
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
 
 function contrastRatio(hexA: string, hexB: string): number {
   const lum = (hex: string) => {
@@ -45,6 +47,7 @@ export default function HrBrandStylesPage() {
   const [brands, setBrands] = React.useState<HrBrandStyle[]>([]);
   const [selectedId, setSelectedId] = React.useState<string | "NEW" | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [dirty, setDirty] = React.useState(false);
 
   const [name, setName] = React.useState("");
   const [primaryColor, setPrimaryColor] = React.useState("#0f2942");
@@ -62,7 +65,10 @@ export default function HrBrandStylesPage() {
   const [message, setMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
-  const hydrateFromBrand = (b: HrBrandStyle) => {
+  const hydrateFromBrand = (b: HrBrandStyle, skipConfirm = false) => {
+    if (!skipConfirm && dirty && !window.confirm("Discard unsaved changes to this brand style?")) {
+      return;
+    }
     setSelectedId(b.layoutId);
     setName(b.name);
     setPrimaryColor(b.branding.primaryColor || "#0f2942");
@@ -73,6 +79,7 @@ export default function HrBrandStylesPage() {
     setLogoPreview(null);
     setLogoName(b.branding.logoAssetId ? "Saved logo" : null);
     setAdvancedHtml(b.html || "");
+    setDirty(false);
     setError(null);
     setMessage(null);
   };
@@ -86,12 +93,13 @@ export default function HrBrandStylesPage() {
         (pickId ? list.find((b) => b.layoutId === pickId) : undefined) ||
         list.find((b) => b.isDefault) ||
         list[0];
-      if (target) hydrateFromBrand(target);
+      if (target) hydrateFromBrand(target, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load brand styles.");
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
@@ -102,6 +110,9 @@ export default function HrBrandStylesPage() {
   }, [load]);
 
   const startNew = () => {
+    if (dirty && !window.confirm("Discard unsaved changes to this brand style?")) {
+      return;
+    }
     setSelectedId("NEW");
     setName("");
     setPrimaryColor("#0f2942");
@@ -112,6 +123,7 @@ export default function HrBrandStylesPage() {
     setLogoPreview(null);
     setLogoName(null);
     setAdvancedHtml("");
+    setDirty(false);
     setError(null);
     setMessage(null);
   };
@@ -144,6 +156,7 @@ export default function HrBrandStylesPage() {
           contentBase64: base64,
         });
         setLogoAssetId(uploaded.assetId);
+        setDirty(true);
         setMessage("Logo uploaded. Save this style to apply it.");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not upload logo.");
@@ -211,8 +224,8 @@ export default function HrBrandStylesPage() {
   const previewHtml = `<!DOCTYPE html><html lang="en" dir="ltr"><body style="margin:0;padding:16px;background:#f8fafc;font-family:Arial,sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
       <tr><td style="background:${safeColor};color:#ffffff;padding:18px 20px;font-size:16px;font-weight:700;">
-        ${logoPreview ? `<img src="${logoPreview}" alt="Logo" style="max-height:36px;vertical-align:middle;margin-right:10px;" />` : ""}
-        ${showAppName ? "DIEZ OMS" : ""}
+        ${logoPreview ? `<img src="${logoPreview}" alt="Logo" style="max-height:36px;vertical-align:middle;margin-inline-end:10px;" />` : ""}
+        ${showAppName ? "RASIKH — DIEZ OMS" : ""}
       </td></tr>
       <tr><td style="padding:24px;color:#0f172a;">
         <h2 style="margin:0 0 12px;font-size:18px;">Sample email heading</h2>
@@ -238,7 +251,6 @@ export default function HrBrandStylesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Named brand styles strip */}
       <div className="flex flex-wrap items-center gap-2">
         {brands.map((b) => (
           <button
@@ -246,7 +258,7 @@ export default function HrBrandStylesPage() {
             type="button"
             aria-pressed={selectedId === b.layoutId}
             onClick={() => hydrateFromBrand(b)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors ${FOCUS} ${
               selectedId === b.layoutId
                 ? "border-primary bg-primary/10 text-foreground"
                 : "border-border bg-card text-foreground hover:bg-muted"
@@ -266,7 +278,7 @@ export default function HrBrandStylesPage() {
         <button
           type="button"
           onClick={startNew}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           New brand style
@@ -274,7 +286,6 @@ export default function HrBrandStylesPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Form */}
         <div className="space-y-5 rounded-xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-foreground">
@@ -285,7 +296,7 @@ export default function HrBrandStylesPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => void makeDefault()}
-                className="min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted"
+                className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
               >
                 Set as default
               </button>
@@ -300,16 +311,19 @@ export default function HrBrandStylesPage() {
               id="brand-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setDirty(true);
+              }}
               placeholder="e.g. Vendor Portal, Security & Sign-in"
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
           </div>
 
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">Logo</p>
             <p className="text-xs text-muted-foreground">PNG, JPEG, or GIF, up to 1 MB.</p>
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
               <Upload className="h-4 w-4" aria-hidden="true" />
               {logoName ? `Change logo (${logoName})` : "Upload logo"}
               <input
@@ -319,6 +333,11 @@ export default function HrBrandStylesPage() {
                 className="sr-only"
               />
             </label>
+            {logoAssetId && !logoPreview && (
+              <p className="text-xs text-muted-foreground">
+                A logo is saved for this style and included in outgoing emails.
+              </p>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -330,8 +349,11 @@ export default function HrBrandStylesPage() {
                   type="button"
                   aria-label={s.name}
                   aria-pressed={primaryColor.toLowerCase() === s.hex.toLowerCase()}
-                  onClick={() => setPrimaryColor(s.hex)}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  onClick={() => {
+                    setPrimaryColor(s.hex);
+                    setDirty(true);
+                  }}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-xs font-medium ${FOCUS} ${
                     primaryColor.toLowerCase() === s.hex.toLowerCase()
                       ? "border-primary ring-2 ring-primary/30"
                       : "border-border"
@@ -354,11 +376,16 @@ export default function HrBrandStylesPage() {
               <input
                 id="brand-hex"
                 type="text"
+                aria-describedby="brand-contrast-status"
                 value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
-                className="min-h-11 w-32 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                onChange={(e) => {
+                  setPrimaryColor(e.target.value);
+                  setDirty(true);
+                }}
+                className={`min-h-11 w-32 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
               <span
+                id="brand-contrast-status"
                 role="status"
                 className={`rounded-full px-3 py-1 text-xs font-medium ${
                   readable
@@ -379,8 +406,11 @@ export default function HrBrandStylesPage() {
             <input
               type="checkbox"
               checked={showAppName}
-              onChange={(e) => setShowAppName(e.target.checked)}
-              className="h-4 w-4"
+              onChange={(e) => {
+                setShowAppName(e.target.checked);
+                setDirty(true);
+              }}
+              className={`h-4 w-4 rounded accent-primary ${FOCUS}`}
             />
             Show app name in header
           </label>
@@ -393,8 +423,11 @@ export default function HrBrandStylesPage() {
               id="footer-en"
               type="text"
               value={footerEn}
-              onChange={(e) => setFooterEn(e.target.value)}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              onChange={(e) => {
+                setFooterEn(e.target.value);
+                setDirty(true);
+              }}
+              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
           </div>
 
@@ -407,8 +440,11 @@ export default function HrBrandStylesPage() {
               type="text"
               dir="rtl"
               value={footerAr}
-              onChange={(e) => setFooterAr(e.target.value)}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              onChange={(e) => {
+                setFooterAr(e.target.value);
+                setDirty(true);
+              }}
+              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
           </div>
 
@@ -427,7 +463,7 @@ export default function HrBrandStylesPage() {
             type="button"
             disabled={!readable || saving}
             onClick={() => void saveStyle()}
-            className="min-h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`min-h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
           >
             {saving
               ? "Saving…"
@@ -436,13 +472,12 @@ export default function HrBrandStylesPage() {
                 : "Save brand style"}
           </button>
 
-          {/* Platform Owner only collapsed escape hatch */}
           {isPlatformOwner && selectedId && selectedId !== "NEW" && (
             <div className="border-t border-border pt-3">
               <button
                 type="button"
                 onClick={() => setAdvancedOpen((o) => !o)}
-                className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                className={`rounded text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground ${FOCUS}`}
               >
                 {advancedOpen ? "Hide advanced wrapper" : "Advanced wrapper (Platform Owner only)"}
               </button>
@@ -453,7 +488,7 @@ export default function HrBrandStylesPage() {
                     aria-label="Advanced wrapper markup"
                     value={advancedHtml}
                     onChange={(e) => setAdvancedHtml(e.target.value)}
-                    className="w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground"
+                    className={`w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground ${FOCUS}`}
                   />
                   <button
                     type="button"
@@ -469,7 +504,7 @@ export default function HrBrandStylesPage() {
                         setError(err instanceof Error ? err.message : "Could not save wrapper.");
                       }
                     }}
-                    className="min-h-11 rounded-md border border-border px-4 text-xs font-medium text-foreground hover:bg-muted"
+                    className={`min-h-11 rounded-md border border-border px-4 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
                   >
                     Save wrapper
                   </button>
@@ -479,7 +514,6 @@ export default function HrBrandStylesPage() {
           )}
         </div>
 
-        {/* Live preview */}
         <div className="space-y-3 rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-foreground">Preview</h2>
@@ -488,7 +522,7 @@ export default function HrBrandStylesPage() {
                 type="button"
                 aria-pressed={device === "desktop"}
                 onClick={() => setDevice("desktop")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${FOCUS} ${
                   device === "desktop"
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border text-foreground"
@@ -501,7 +535,7 @@ export default function HrBrandStylesPage() {
                 type="button"
                 aria-pressed={device === "phone"}
                 onClick={() => setDevice("phone")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${FOCUS} ${
                   device === "phone"
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border text-foreground"

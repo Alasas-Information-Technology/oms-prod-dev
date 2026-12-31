@@ -29,6 +29,17 @@ const STATUS_WORDS: Record<string, string> = {
   CANCELLED: "Stopped",
 };
 
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+
+function toDubaiIso(localDateTime: string): string | null {
+  if (!localDateTime) return null;
+  // Dubai is UTC+04:00 year-round (no DST).
+  const withOffset = localDateTime.length === 16 ? `${localDateTime}:00+04:00` : `${localDateTime}+04:00`;
+  const d = new Date(withOffset);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 export default function HrAnnouncementsPage() {
   const [list, setList] = React.useState<
     Array<{
@@ -40,6 +51,7 @@ export default function HrAnnouncementsPage() {
       scheduledFor: string | null;
     }>
   >([]);
+  const [listError, setListError] = React.useState<string | null>(null);
 
   const [title, setTitle] = React.useState("");
   const [subject, setSubject] = React.useState("");
@@ -63,9 +75,12 @@ export default function HrAnnouncementsPage() {
   } | null>(null);
 
   const loadList = React.useCallback(async () => {
+    setListError(null);
     try {
       setList(await hrEmailApi.listAnnouncements());
-    } catch {}
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : "Could not load earlier announcements.");
+    }
   }, []);
 
   React.useEffect(() => {
@@ -74,6 +89,17 @@ export default function HrAnnouncementsPage() {
     }, 0);
     return () => clearTimeout(t);
   }, [loadList]);
+
+  // Poll announcement list while an active send is in flight.
+  React.useEffect(() => {
+    if (!activeSend || (activeSend.status !== "SENDING" && activeSend.status !== "SCHEDULED")) {
+      return;
+    }
+    const iv = setInterval(() => {
+      void loadList();
+    }, 5000);
+    return () => clearInterval(iv);
+  }, [activeSend, loadList]);
 
   const buildAudience = (): Record<string, unknown> => {
     const vals = audienceFilter
@@ -114,6 +140,11 @@ export default function HrAnnouncementsPage() {
       setError(`Type ${preview.count} to confirm.`);
       return;
     }
+    const scheduleIso = whenMode === "LATER" ? toDubaiIso(scheduledFor) : null;
+    if (whenMode === "LATER" && !scheduleIso) {
+      setError("Pick a valid Dubai date and time before sending.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -129,7 +160,7 @@ export default function HrAnnouncementsPage() {
       const sent = await emailApi.sendBroadcast(created.broadcastId, {
         confirmCount: Number(confirmText),
         throttlePerMinute: 60,
-        scheduledFor: whenMode === "LATER" && scheduledFor ? scheduledFor : null,
+        scheduledFor: scheduleIso,
       });
       setActiveSend({
         broadcastId: created.broadcastId,
@@ -147,6 +178,7 @@ export default function HrAnnouncementsPage() {
   };
 
   const stopSending = async (id: string) => {
+    setError(null);
     try {
       const res = await emailApi.cancelBroadcast(id);
       if (activeSend && activeSend.broadcastId === id) {
@@ -190,7 +222,7 @@ export default function HrAnnouncementsPage() {
               <button
                 type="button"
                 onClick={() => void stopSending(activeSend.broadcastId)}
-                className="min-h-11 rounded-md border border-destructive/50 px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
+                className={`min-h-11 rounded-md border border-destructive/50 px-4 text-sm font-medium text-destructive hover:bg-destructive/10 ${FOCUS}`}
               >
                 Stop sending
               </button>
@@ -213,7 +245,6 @@ export default function HrAnnouncementsPage() {
         </div>
       )}
 
-      {/* Single-page composer */}
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           <h2 className="text-lg font-semibold text-foreground">Send an announcement</h2>
@@ -232,7 +263,7 @@ export default function HrAnnouncementsPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Eid holiday hours"
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
             </div>
 
@@ -246,7 +277,7 @@ export default function HrAnnouncementsPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Office hours during Eid"
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
             </div>
           </div>
@@ -261,7 +292,7 @@ export default function HrAnnouncementsPage() {
               value={bodyText}
               onChange={(e) => setBodyText(e.target.value)}
               placeholder="Write your message here…"
-              className="w-full rounded-md border border-input bg-background p-3 text-sm text-foreground"
+              className={`w-full rounded-md border border-input bg-background p-3 text-sm text-foreground ${FOCUS}`}
             />
           </div>
 
@@ -277,7 +308,7 @@ export default function HrAnnouncementsPage() {
                   setAudienceKind(e.target.value as AudienceOption);
                   setPreview(null);
                 }}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               >
                 {AUDIENCE_LABELS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -295,10 +326,10 @@ export default function HrAnnouncementsPage() {
                 id="ann-when"
                 value={whenMode}
                 onChange={(e) => setWhenMode(e.target.value as "NOW" | "LATER")}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               >
                 <option value="NOW">Send now</option>
-                <option value="LATER">Pick a date and time (Dubai)</option>
+                <option value="LATER">Pick a date and time (Dubai, UTC+4)</option>
               </select>
             </div>
           </div>
@@ -311,28 +342,36 @@ export default function HrAnnouncementsPage() {
               <input
                 id="ann-filter"
                 type="text"
+                aria-describedby="ann-filter-help"
                 value={audienceFilter}
                 onChange={(e) => {
                   setAudienceFilter(e.target.value);
                   setPreview(null);
                 }}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
+              <p id="ann-filter-help" className="text-[11px] text-muted-foreground">
+                Click &ldquo;Count recipients&rdquo; to confirm the exact people matched before sending.
+              </p>
             </div>
           )}
 
           {whenMode === "LATER" && (
             <div className="space-y-1.5">
               <label htmlFor="ann-date" className="block text-sm font-medium text-foreground">
-                Date and time (Dubai)
+                Date and time (Dubai, UTC+4)
               </label>
               <input
                 id="ann-date"
                 type="datetime-local"
+                aria-describedby="ann-date-help"
                 value={scheduledFor}
                 onChange={(e) => setScheduledFor(e.target.value)}
-                className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
+              <p id="ann-date-help" className="text-[11px] text-muted-foreground">
+                Always interpreted in Dubai time (UTC+04:00), regardless of your computer clock.
+              </p>
             </div>
           )}
 
@@ -341,7 +380,6 @@ export default function HrAnnouncementsPage() {
           </p>
         </div>
 
-        {/* Confirm & send panel */}
         <aside className="space-y-4 rounded-xl border border-border bg-card p-5">
           <h2 className="text-base font-semibold text-foreground">Check and send</h2>
 
@@ -349,7 +387,7 @@ export default function HrAnnouncementsPage() {
             type="button"
             disabled={busy}
             onClick={() => void checkAudience()}
-            className="min-h-11 w-full rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted"
+            className={`min-h-11 w-full rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 ${FOCUS}`}
           >
             {busy ? "Counting…" : "Count recipients"}
           </button>
@@ -361,7 +399,7 @@ export default function HrAnnouncementsPage() {
               </p>
               <ul className="space-y-1 text-xs text-muted-foreground">
                 {preview.sample.map((s) => (
-                  <li key={s.userId}>
+                  <li key={s.userId} className="break-all">
                     {s.name} — {s.maskedEmail}
                   </li>
                 ))}
@@ -383,7 +421,7 @@ export default function HrAnnouncementsPage() {
               inputMode="numeric"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
           </div>
 
@@ -391,41 +429,61 @@ export default function HrAnnouncementsPage() {
             type="button"
             disabled={busy || !preview}
             onClick={() => void sendAnnouncement()}
-            className="min-h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className={`min-h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
           >
             {busy ? "Sending…" : "Send announcement"}
           </button>
         </aside>
       </div>
 
-      {/* Previous announcements */}
       <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-        <h2 className="text-base font-semibold text-foreground">Earlier announcements</h2>
-        {list.length === 0 ? (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-foreground">Earlier announcements</h2>
+          <button
+            type="button"
+            onClick={() => void loadList()}
+            className={`min-h-10 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
+          >
+            Refresh
+          </button>
+        </div>
+
+        {listError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <span>{listError}</span>
+            <button
+              type="button"
+              onClick={() => void loadList()}
+              className={`min-h-10 rounded-md border border-destructive/40 bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
+            >
+              Retry
+            </button>
+          </div>
+        ) : list.length === 0 ? (
           <p className="text-sm text-muted-foreground">No announcements sent yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="py-2 pe-4 font-medium">Title</th>
-                  <th className="py-2 pe-4 font-medium">People</th>
-                  <th className="py-2 pe-4 font-medium">Status</th>
-                  <th className="py-2 font-medium">Action</th>
+                  <th scope="col" className="py-2 pe-4 font-medium">Title</th>
+                  <th scope="col" className="py-2 pe-4 font-medium">People</th>
+                  <th scope="col" className="py-2 pe-4 font-medium">Status</th>
+                  <th scope="col" className="py-2 font-medium">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {list.map((a) => (
                   <tr key={a.broadcastId}>
-                    <td className="py-2.5 pe-4 font-medium text-foreground">{a.title}</td>
-                    <td className="py-2.5 pe-4 text-muted-foreground">{a.recipientCount ?? 0}</td>
+                    <td className="break-words py-2.5 pe-4 font-medium text-foreground">{a.title}</td>
+                    <td className="py-2.5 pe-4 text-muted-foreground tabular-nums">{a.recipientCount ?? 0}</td>
                     <td className="py-2.5 pe-4 text-muted-foreground">{STATUS_WORDS[a.status] || a.status}</td>
                     <td className="py-2.5">
                       {(a.status === "SENDING" || a.status === "SCHEDULED") && (
                         <button
                           type="button"
                           onClick={() => void stopSending(a.broadcastId)}
-                          className="min-h-11 rounded border border-destructive/50 px-3 text-xs font-medium text-destructive hover:bg-destructive/10"
+                          className={`min-h-11 rounded border border-destructive/50 px-3 text-xs font-medium text-destructive hover:bg-destructive/10 ${FOCUS}`}
                         >
                           Stop sending
                         </button>

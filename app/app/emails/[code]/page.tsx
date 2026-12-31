@@ -51,6 +51,9 @@ import {
 
 type HrBlock = EmailBlock & { id: string; translate?: boolean };
 
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+
 function withIds(blocks: EmailBlock[]): HrBlock[] {
   return blocks.map((b, i) => ({
     ...b,
@@ -83,6 +86,13 @@ function escapePreviewInline(value: string): string {
   );
 }
 
+function applySampleValues(text: string, vars: MailVariableDef[], showExample: boolean): string {
+  if (!showExample) return text;
+  let out = text;
+  for (const v of vars) out = out.replaceAll(`{{${v.name}}}`, v.sampleValue);
+  return out;
+}
+
 function findMissingRequired(
   subject: string,
   blocks: HrBlock[],
@@ -101,13 +111,6 @@ function findMissingRequired(
     ),
   ].join(" ");
   return vars.filter((v) => v.required && !combined.includes(`{{${v.name}}}`));
-}
-
-function applySampleValues(text: string, vars: MailVariableDef[], showExample: boolean): string {
-  if (!showExample) return text;
-  let out = text;
-  for (const v of vars) out = out.replaceAll(`{{${v.name}}}`, v.sampleValue);
-  return out;
 }
 
 function buildLivePreviewHtml(opts: {
@@ -134,6 +137,15 @@ function buildLivePreviewHtml(opts: {
           return `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">${txt}</p>`;
         case "note":
           return `<div style="margin:0 0 14px;padding:12px 14px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:6px;font-size:13px;color:#475569;">${txt}</div>`;
+        case "details": {
+          const rows = (b.rows ?? [])
+            .map(
+              (r) =>
+                `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">${escapeHtml(r.label)}</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:600;color:#0f172a;">${escapePreviewInline(applySampleValues(r.value, opts.vars, opts.showExample))}</td></tr>`,
+            )
+            .join("");
+          return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;">${rows}</table>`;
+        }
         case "button":
           return `<p style="margin:18px 0;"><span style="display:inline-block;background:${safeColor};color:#ffffff;padding:12px 22px;border-radius:6px;font-size:14px;font-weight:600;">${escapeHtml(b.label || "Open link")}</span></p>`;
         case "pin":
@@ -152,7 +164,7 @@ function buildLivePreviewHtml(opts: {
 
   return `<!DOCTYPE html><html lang="${opts.lang}" dir="${dir}"><body style="margin:0;padding:16px;background:#f8fafc;font-family:Arial,sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
-      <tr><td style="background:${safeColor};color:#ffffff;padding:16px 20px;font-size:16px;font-weight:700;">${showAppName ? "DIEZ OMS" : ""}</td></tr>
+      <tr><td style="background:${safeColor};color:#ffffff;padding:16px 20px;font-size:16px;font-weight:700;">${showAppName ? "RASIKH — DIEZ OMS" : ""}</td></tr>
       <tr><td style="padding:22px 20px;">${body}</td></tr>
       <tr><td style="padding:14px 20px;background:#f1f5f9;color:#475569;font-size:12px;"><div>${footerEn}</div>${footerAr ? `<div dir="rtl" style="margin-top:4px;">${footerAr}</div>` : ""}</td></tr>
     </table>
@@ -171,6 +183,7 @@ function SortableBlock({
   onRemove,
   onTryDeleteChip,
   vars,
+  assets,
   dir,
 }: {
   block: HrBlock;
@@ -182,8 +195,9 @@ function SortableBlock({
   onMove: (delta: number) => void;
   onDuplicate: () => void;
   onRemove: () => void;
-  onTryDeleteChip: (v: MailVariableDef) => void;
+  onTryDeleteChip: (blockIndex: number, v: MailVariableDef) => void;
   vars: MailVariableDef[];
+  assets: MailAssetRow[];
   dir: "ltr" | "rtl";
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
@@ -198,12 +212,24 @@ function SortableBlock({
 
   const displayText = block.text ?? "";
   const matchedChips = vars.filter((v) => displayText.includes(`{{${v.name}}}`));
+  const blockLabel =
+    block.type === "note"
+      ? "Note box"
+      : block.type === "details"
+        ? "Details list"
+        : block.type === "divider"
+          ? "Line"
+          : block.type === "spacer"
+            ? "Space"
+            : block.type;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
       dir={dir}
+      role="group"
+      aria-label={`Block ${index + 1} of ${total}: ${blockLabel}`}
       tabIndex={0}
       onClick={onSelect}
       onKeyDown={(e) => {
@@ -226,20 +252,12 @@ function SortableBlock({
             aria-label={`Drag block ${index + 1}`}
             {...attributes}
             {...listeners}
-            className="inline-flex min-h-11 min-w-11 touch-none cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted"
+            className={`inline-flex min-h-11 min-w-11 touch-none cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted ${FOCUS}`}
           >
             <GripVertical className="h-4 w-4" aria-hidden="true" />
           </button>
           <span className="text-xs font-medium capitalize text-muted-foreground">
-            {block.type === "note"
-              ? "Note box"
-              : block.type === "details"
-                ? "Details list"
-                : block.type === "divider"
-                  ? "Line"
-                  : block.type === "spacer"
-                    ? "Space"
-                    : block.type}
+            {blockLabel}
           </span>
           {block.translate && (
             <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
@@ -258,7 +276,7 @@ function SortableBlock({
                 e.stopPropagation();
                 onMove(-1);
               }}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted disabled:opacity-40"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted disabled:opacity-40 ${FOCUS}`}
             >
               <ArrowUp className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -270,7 +288,7 @@ function SortableBlock({
                 e.stopPropagation();
                 onMove(1);
               }}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted disabled:opacity-40"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted disabled:opacity-40 ${FOCUS}`}
             >
               <ArrowDown className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -281,7 +299,7 @@ function SortableBlock({
                 e.stopPropagation();
                 onDuplicate();
               }}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted ${FOCUS}`}
             >
               <Copy className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -292,7 +310,7 @@ function SortableBlock({
                 e.stopPropagation();
                 onRemove();
               }}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-destructive/40 text-destructive hover:bg-destructive/10"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-destructive/40 text-destructive hover:bg-destructive/10 ${FOCUS}`}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -302,14 +320,51 @@ function SortableBlock({
 
       {(block.type === "heading" || block.type === "text" || block.type === "note") && (
         <textarea
-          aria-label={`${block.type} text`}
+          aria-label={`${blockLabel} text`}
           rows={block.type === "heading" ? 1 : 3}
           value={displayText}
           onChange={(e) => onChange({ ...block, text: e.target.value, translate: false })}
-          className={`w-full rounded-md border border-input bg-background px-3 py-2 text-foreground ${
+          className={`w-full rounded-md border border-input bg-background px-3 py-2 text-foreground ${FOCUS} ${
             block.type === "heading" ? "text-lg font-semibold" : "text-sm"
           }`}
         />
+      )}
+
+      {block.type === "details" && (
+        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3 text-xs">
+          {(block.rows ?? []).length === 0 ? (
+            <p className="text-muted-foreground">No detail rows configured.</p>
+          ) : (
+            (block.rows ?? []).map((r, rIdx) => (
+              <div key={rIdx} className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  aria-label={`Detail label ${rIdx + 1}`}
+                  value={r.label}
+                  onChange={(e) => {
+                    const nextRows = (block.rows ?? []).map((row, idx) =>
+                      idx === rIdx ? { ...row, label: e.target.value } : row,
+                    );
+                    onChange({ ...block, rows: nextRows });
+                  }}
+                  className={`min-h-10 rounded-md border border-input bg-background px-2.5 text-xs text-foreground ${FOCUS}`}
+                />
+                <input
+                  type="text"
+                  aria-label={`Detail value ${rIdx + 1}`}
+                  value={r.value}
+                  onChange={(e) => {
+                    const nextRows = (block.rows ?? []).map((row, idx) =>
+                      idx === rIdx ? { ...row, value: e.target.value } : row,
+                    );
+                    onChange({ ...block, rows: nextRows });
+                  }}
+                  className={`min-h-10 rounded-md border border-input bg-background px-2.5 text-xs text-foreground ${FOCUS}`}
+                />
+              </div>
+            ))
+          )}
+        </div>
       )}
 
       {block.type === "button" && (
@@ -320,13 +375,13 @@ function SortableBlock({
             value={block.label ?? ""}
             onChange={(e) => onChange({ ...block, label: e.target.value, translate: false })}
             placeholder="Button text"
-            className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
           />
           <select
             aria-label="Button link"
             value={block.linkVar ?? ""}
             onChange={(e) => onChange({ ...block, linkVar: e.target.value || undefined })}
-            className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
           >
             <option value="">Choose a link…</option>
             {vars
@@ -341,15 +396,30 @@ function SortableBlock({
       )}
 
       {block.type === "image" && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="flex items-center gap-2">
+            <ImageIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <select
+              aria-label="Uploaded picture"
+              value={block.assetId ?? ""}
+              onChange={(e) => onChange({ ...block, assetId: e.target.value || undefined })}
+              className={`min-h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
+            >
+              <option value="">Choose picture…</option>
+              {assets.map((a) => (
+                <option key={a.assetId} value={a.assetId}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <input
             type="text"
             aria-label="Picture description"
             value={block.alt ?? ""}
             onChange={(e) => onChange({ ...block, alt: e.target.value })}
             placeholder="Describe this picture"
-            className="min-h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+            className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
           />
         </div>
       )}
@@ -361,7 +431,22 @@ function SortableBlock({
       )}
 
       {block.type === "divider" && <hr className="my-2 border-border" />}
-      {block.type === "spacer" && <div className="h-4 rounded bg-muted/30" />}
+      {block.type === "spacer" && (
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-muted-foreground" htmlFor={`sp-${block.id}`}>
+            Height (px)
+          </label>
+          <input
+            id={`sp-${block.id}`}
+            type="number"
+            min={4}
+            max={120}
+            value={block.height ?? 16}
+            onChange={(e) => onChange({ ...block, height: Number(e.target.value) })}
+            className={`min-h-10 w-24 rounded-md border border-input bg-background px-2 text-xs tabular-nums text-foreground ${FOCUS}`}
+          />
+        </div>
+      )}
 
       {matchedChips.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -377,9 +462,9 @@ function SortableBlock({
                 aria-label={`Remove ${chip.label}`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onTryDeleteChip(chip);
+                  onTryDeleteChip(index, chip);
                 }}
-                className="ms-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary/20"
+                className={`ms-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary/20 ${FOCUS}`}
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -411,7 +496,7 @@ export default function HrEmailEditorPage() {
   const [arSubject, setArSubject] = React.useState("");
   const [arBlocks, setArBlocks] = React.useState<HrBlock[]>([]);
 
-  // Undo / redo stacks
+  // Undo / redo stacks (English only; disabled while editing Arabic to prevent silent cross-language edits)
   const [undoStack, setUndoStack] = React.useState<Array<{ subject: string; blocks: HrBlock[] }>>([]);
   const [redoStack, setRedoStack] = React.useState<Array<{ subject: string; blocks: HrBlock[] }>>([]);
 
@@ -419,8 +504,13 @@ export default function HrEmailEditorPage() {
   const [showExample, setShowExample] = React.useState(true);
   const [device, setDevice] = React.useState<"desktop" | "phone">("desktop");
   const [saveLabel, setSaveLabel] = React.useState("");
+  const [saveError, setSaveError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+
+  // Confirm dialogs (disable live email, rollback version)
+  const [confirmDisable, setConfirmDisable] = React.useState(false);
+  const [confirmRollbackId, setConfirmRollbackId] = React.useState<string | null>(null);
 
   // Check-before-live modal
   const [checkOpen, setCheckOpen] = React.useState(false);
@@ -480,12 +570,12 @@ export default function HrEmailEditorPage() {
         setArBlocks(withIds(activeAr.blocksJson ? JSON.parse(activeAr.blocksJson) : []));
       }
 
-      setHistory(await emailApi.history(v.variantId, "en"));
+      setHistory(await emailApi.history(v.variantId, language));
       lastLoadedRef.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load this email.");
     }
-  }, [code]);
+  }, [code, language]);
 
   React.useEffect(() => {
     const t = setTimeout(() => {
@@ -493,6 +583,15 @@ export default function HrEmailEditorPage() {
     }, 0);
     return () => clearTimeout(t);
   }, [load]);
+
+  // Reload history cleanly when switching between English and Arabic.
+  React.useEffect(() => {
+    if (!variantId) return;
+    emailApi
+      .history(variantId, language)
+      .then(setHistory)
+      .catch(() => {});
+  }, [variantId, language]);
 
   const pushHistory = (nextSubj: string, nextBlocks: HrBlock[]) => {
     setUndoStack((s) => [...s.slice(-20), { subject, blocks }]);
@@ -502,6 +601,7 @@ export default function HrEmailEditorPage() {
   };
 
   const undo = React.useCallback(() => {
+    if (language === "ar") return;
     setUndoStack((s) => {
       if (!s.length) return s;
       const prev = s[s.length - 1];
@@ -510,9 +610,10 @@ export default function HrEmailEditorPage() {
       setBlocks(prev.blocks);
       return s.slice(0, -1);
     });
-  }, [subject, blocks]);
+  }, [language, subject, blocks]);
 
   const redo = React.useCallback(() => {
+    if (language === "ar") return;
     setRedoStack((r) => {
       if (!r.length) return r;
       const next = r[r.length - 1];
@@ -521,11 +622,17 @@ export default function HrEmailEditorPage() {
       setBlocks(next.blocks);
       return r.slice(0, -1);
     });
-  }, [subject, blocks]);
+  }, [language, subject, blocks]);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      if (e.key === "Escape") {
+        if (checkOpen) setCheckOpen(false);
+        else if (confirmDisable) setConfirmDisable(false);
+        else if (confirmRollbackId) setConfirmRollbackId(null);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && language === "en") {
         if (e.shiftKey) {
           e.preventDefault();
           redo();
@@ -537,7 +644,7 @@ export default function HrEmailEditorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo]);
+  }, [undo, redo, language, checkOpen, confirmDisable, confirmRollbackId]);
 
   const ensureEnDraft = async (): Promise<string | null> => {
     if (versionId && detail?.versions.find((v) => v.versionId === versionId)?.status === "DRAFT") {
@@ -559,42 +666,50 @@ export default function HrEmailEditorPage() {
     return d.versionId;
   };
 
+  const saveNow = async (lang: MailLanguage, nextSubj: string, nextBlocks: HrBlock[]) => {
+    setSaveError(null);
+    setSaveLabel(lang === "ar" ? "Saving Arabic…" : "Saving…");
+    try {
+      const id = lang === "ar" ? await ensureArDraft() : await ensureEnDraft();
+      if (!id) return;
+      const saved = await hrEmailApi.autosave(id, {
+        subject: nextSubj,
+        blocks: stripIds(nextBlocks),
+      });
+      setSaveLabel(
+        `${lang === "ar" ? "Arabic saved" : saved.label} ${new Date(saved.savedAt).toLocaleTimeString("en-GB", {
+          timeZone: "Asia/Dubai",
+          hour: "2-digit",
+          minute: "2-digit",
+        })}`,
+      );
+    } catch (err) {
+      setSaveLabel("");
+      setSaveError(
+        err instanceof Error
+          ? `Could not save: ${err.message}`
+          : "Could not save your changes. Click Retry save to try again.",
+      );
+    }
+  };
+
   const triggerEnAutosave = (nextSubj: string, nextBlocks: HrBlock[]) => {
     if (!lastLoadedRef.current) return;
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    setSaveError(null);
     setSaveLabel("Saving…");
-    autosaveTimer.current = setTimeout(async () => {
-      try {
-        const id = await ensureEnDraft();
-        if (!id) return;
-        const saved = await hrEmailApi.autosave(id, {
-          subject: nextSubj,
-          blocks: stripIds(nextBlocks),
-        });
-        setSaveLabel(`${saved.label} ${new Date(saved.savedAt).toLocaleTimeString()}`);
-      } catch {
-        setSaveLabel("Save queued");
-      }
+    autosaveTimer.current = setTimeout(() => {
+      void saveNow("en", nextSubj, nextBlocks);
     }, 2200);
   };
 
-  // Real Arabic autosave so edits are never lost.
   const triggerArAutosave = (nextSubj: string, nextBlocks: HrBlock[]) => {
     if (!lastLoadedRef.current) return;
     if (arAutosaveTimer.current) clearTimeout(arAutosaveTimer.current);
+    setSaveError(null);
     setSaveLabel("Saving Arabic…");
-    arAutosaveTimer.current = setTimeout(async () => {
-      try {
-        const id = await ensureArDraft();
-        if (!id) return;
-        const saved = await hrEmailApi.autosave(id, {
-          subject: nextSubj,
-          blocks: stripIds(nextBlocks),
-        });
-        setSaveLabel(`Arabic saved ${new Date(saved.savedAt).toLocaleTimeString()}`);
-      } catch {
-        setSaveLabel("Arabic save queued");
-      }
+    arAutosaveTimer.current = setTimeout(() => {
+      void saveNow("ar", nextSubj, nextBlocks);
     }, 2200);
   };
 
@@ -632,7 +747,7 @@ export default function HrEmailEditorPage() {
       type,
       text: type === "heading" ? "New heading" : type === "text" || type === "note" ? "New text" : undefined,
       label: type === "button" ? "Open link" : undefined,
-      assetId: type === "image" ? assets[0]?.assetId || "logo" : undefined,
+      assetId: type === "image" ? assets[0]?.assetId || undefined : undefined,
       alt: type === "image" ? "Email picture" : undefined,
       height: type === "spacer" ? 16 : undefined,
     };
@@ -650,14 +765,15 @@ export default function HrEmailEditorPage() {
     setNotice(`Added "${v.label}"`);
   };
 
-  const onTryDeleteChip = (chip: MailVariableDef) => {
+  // Fixed: delete from the actual clicked block index, never stale selectedIdx.
+  const onTryDeleteChip = (blockIdx: number, chip: MailVariableDef) => {
     if (chip.required) {
       setError(`The ${chip.label.toLowerCase()} must stay in this email.`);
       return;
     }
-    const target = blocks[selectedIdx];
+    const target = blocks[blockIdx];
     if (!target?.text) return;
-    updateBlock(selectedIdx, {
+    updateBlock(blockIdx, {
       ...target,
       text: target.text.replaceAll(`{{${chip.name}}}`, "").trim(),
     });
@@ -680,9 +796,9 @@ export default function HrEmailEditorPage() {
 
   const openCheck = async () => {
     setError(null);
-    const id = language === "ar" ? await ensureArDraft() : await ensureEnDraft();
-    if (!id) return;
     try {
+      const id = language === "ar" ? await ensureArDraft() : await ensureEnDraft();
+      if (!id) return;
       setChanges(await hrEmailApi.getChanges(id));
       setCheckOpen(true);
     } catch (err) {
@@ -690,28 +806,32 @@ export default function HrEmailEditorPage() {
     }
   };
 
+  // Fixed: fail loudly if pre-publish autosave fails instead of publishing stale text.
   const makeLive = async () => {
     const targetId = language === "ar" ? arVersionId : versionId;
     if (!targetId) return;
     setGoingLive(true);
     setError(null);
     try {
-      // Flush pending draft text immediately before going live.
-      if (language === "ar") {
-        await hrEmailApi.autosave(targetId, { subject: arSubject, blocks: stripIds(arBlocks) }).catch(() => {});
-      } else {
-        await hrEmailApi.autosave(targetId, { subject, blocks: stripIds(blocks) }).catch(() => {});
-      }
+      await hrEmailApi.autosave(targetId, {
+        subject: language === "ar" ? arSubject : subject,
+        blocks: stripIds(language === "ar" ? arBlocks : blocks),
+      });
       await emailApi.publishVersion(
         targetId,
         changeNote.trim() || `Updated ${language === "ar" ? "Arabic" : "English"} wording`,
       );
       setCheckOpen(false);
       setChangeNote("");
+      setSaveError(null);
       setNotice(`Your ${language === "ar" ? "Arabic" : "English"} changes are now live.`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not make this email live.");
+      setError(
+        err instanceof Error
+          ? `Could not make live: ${err.message}`
+          : "Could not save and publish your changes. Nothing went live.",
+      );
     } finally {
       setGoingLive(false);
     }
@@ -732,12 +852,25 @@ export default function HrEmailEditorPage() {
 
   const assignLook = async (layoutId: string) => {
     if (!detail) return;
+    setError(null);
     try {
       await hrEmailApi.assignTemplateBrand(code, layoutId || null);
       setDetail({ ...detail, layoutId: layoutId || null } as MailTemplateDetail);
-      setNotice("Updated email look.");
+      setNotice("Updated brand style for this email.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update email look.");
+      setError(err instanceof Error ? err.message : "Could not update brand style.");
+    }
+  };
+
+  const toggleEnabled = async (nextEnabled: boolean) => {
+    setError(null);
+    try {
+      await emailApi.setTemplateEnabled(code, nextEnabled);
+      setConfirmDisable(false);
+      setNotice(nextEnabled ? "Email turned on." : "Email turned off.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not change email status.");
     }
   };
 
@@ -761,26 +894,27 @@ export default function HrEmailEditorPage() {
     brands.find((b) => b.layoutId === (detail as { layoutId?: string }).layoutId) ||
     brands.find((b) => b.isDefault) ||
     null;
+  const activeSubject = language === "ar" && arVersionId ? arSubject : subject;
+  const activeBlocks = language === "ar" && arVersionId ? arBlocks : blocks;
   const activePreviewHtml = buildLivePreviewHtml({
-    blocks: language === "ar" && arVersionId ? arBlocks : blocks,
+    blocks: activeBlocks,
     vars: detail.variables,
     showExample,
     brand: assignedBrand,
     lang: language,
   });
-  const missingReq = findMissingRequired(subject, blocks, detail.variables);
+  const missingReq = findMissingRequired(activeSubject, activeBlocks, detail.variables);
   const arLive = detail.versions.some((v) => v.language === "ar" && v.status === "PUBLISHED");
 
   return (
     <div className="space-y-5">
-      {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <Link href="/app/emails" className="inline-flex min-h-8 items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <Link href="/app/emails" className={`inline-flex min-h-9 items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground ${FOCUS}`}>
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to all emails
           </Link>
-          <h2 className="text-xl font-semibold text-foreground">{detail.name}</h2>
+          <h2 className="break-words text-xl font-semibold text-foreground">{detail.name}</h2>
           {detail.description && <p className="text-sm text-muted-foreground">{detail.description}</p>}
         </div>
 
@@ -795,9 +929,10 @@ export default function HrEmailEditorPage() {
           <button
             type="button"
             onClick={undo}
-            disabled={!undoStack.length}
+            disabled={language === "ar" || !undoStack.length}
             aria-label="Undo"
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-sm disabled:opacity-40"
+            title={language === "ar" ? "Undo is available in English mode" : undefined}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-sm disabled:opacity-40 ${FOCUS}`}
           >
             <Undo2 className="h-4 w-4" aria-hidden="true" />
             Undo
@@ -805,9 +940,10 @@ export default function HrEmailEditorPage() {
           <button
             type="button"
             onClick={redo}
-            disabled={!redoStack.length}
+            disabled={language === "ar" || !redoStack.length}
             aria-label="Redo"
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-sm disabled:opacity-40"
+            title={language === "ar" ? "Redo is available in English mode" : undefined}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-sm disabled:opacity-40 ${FOCUS}`}
           >
             <Redo2 className="h-4 w-4" aria-hidden="true" />
             Redo
@@ -815,7 +951,7 @@ export default function HrEmailEditorPage() {
           <button
             type="button"
             onClick={() => void sendTest()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             Send me a test
@@ -823,7 +959,7 @@ export default function HrEmailEditorPage() {
           <button
             type="button"
             onClick={() => void openCheck()}
-            className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+            className={`min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 ${FOCUS}`}
           >
             Make {language === "ar" ? "Arabic" : "it"} live
           </button>
@@ -842,24 +978,23 @@ export default function HrEmailEditorPage() {
             <input
               type="checkbox"
               checked={detail.isEnabled}
-              onChange={async () => {
-                await emailApi.setTemplateEnabled(code, !detail.isEnabled);
-                await load();
+              onChange={() => {
+                if (detail.isEnabled) setConfirmDisable(true);
+                else void toggleEnabled(true);
               }}
-              className="h-4 w-4"
+              className={`h-4 w-4 rounded accent-primary ${FOCUS}`}
             />
             {detail.isEnabled ? "Email is on" : "Email is off"}
           </label>
         )}
 
-        {/* Per-email Brand style dropdown */}
         <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-          <span>Look:</span>
+          <span>Brand style:</span>
           <select
             aria-label="Brand style"
             value={(detail as { layoutId?: string }).layoutId ?? ""}
             onChange={(e) => void assignLook(e.target.value)}
-            className="min-h-11 rounded-md border border-input bg-background px-2.5 text-sm text-foreground"
+            className={`min-h-11 rounded-md border border-input bg-background px-2.5 text-sm text-foreground ${FOCUS}`}
           >
             {brands.map((b) => (
               <option key={b.layoutId} value={b.layoutId}>
@@ -870,13 +1005,12 @@ export default function HrEmailEditorPage() {
           </select>
         </label>
 
-        {/* Language switch */}
         <div className="flex gap-1" role="group" aria-label="Language">
           <button
             type="button"
             aria-pressed={language === "en"}
             onClick={() => setLanguage("en")}
-            className={`min-h-11 rounded-md border px-3 text-xs font-medium ${language === "en" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+            className={`min-h-11 rounded-md border px-3 text-xs font-medium ${FOCUS} ${language === "en" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
           >
             English
           </button>
@@ -885,7 +1019,7 @@ export default function HrEmailEditorPage() {
               type="button"
               aria-pressed={language === "ar"}
               onClick={() => setLanguage("ar")}
-              className={`min-h-11 rounded-md border px-3 text-xs font-medium ${language === "ar" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+              className={`min-h-11 rounded-md border px-3 text-xs font-medium ${FOCUS} ${language === "ar" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
             >
               Arabic
             </button>
@@ -893,7 +1027,7 @@ export default function HrEmailEditorPage() {
             <button
               type="button"
               onClick={() => void startArabic()}
-              className="min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+              className={`min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
             >
               Start Arabic
             </button>
@@ -907,6 +1041,44 @@ export default function HrEmailEditorPage() {
         )}
       </div>
 
+      {confirmDisable && (
+        <div
+          role="alertdialog"
+          aria-label="Confirm turning off email"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-foreground"
+        >
+          <span>Turn off <strong>{detail.name}</strong>? New emails of this kind will stop sending.</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDisable(false)}
+              className={`min-h-10 rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted ${FOCUS}`}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void toggleEnabled(false)}
+              className={`min-h-10 rounded-md bg-destructive px-3 text-xs font-medium text-destructive-foreground hover:opacity-90 ${FOCUS}`}
+            >
+              Turn off email
+            </button>
+          </div>
+        </div>
+      )}
+
+      {saveError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <span>{saveError}</span>
+          <button
+            type="button"
+            onClick={() => void saveNow(language, activeSubject, activeBlocks)}
+            className={`min-h-10 rounded-md border border-destructive/40 bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
+          >
+            Retry save
+          </button>
+        </div>
+      )}
       {error && (
         <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {error}
@@ -923,7 +1095,6 @@ export default function HrEmailEditorPage() {
         </div>
       )}
 
-      {/* Editor + Real live sandboxed preview */}
       <div className="grid gap-6 xl:grid-cols-[1fr_440px]">
         <div className="space-y-4 rounded-xl border border-border bg-card p-5">
           {language === "ar" && arVersionId ? (
@@ -940,7 +1111,7 @@ export default function HrEmailEditorPage() {
                     setArSubject(e.target.value);
                     triggerArAutosave(e.target.value, arBlocks);
                   }}
-                  className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                  className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
                 />
               </div>
 
@@ -967,7 +1138,7 @@ export default function HrEmailEditorPage() {
                           setArBlocks(next);
                           triggerArAutosave(arSubject, next);
                         }}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                        className={`w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ${FOCUS}`}
                       />
                     )}
                     {b.type === "button" && (
@@ -982,8 +1153,21 @@ export default function HrEmailEditorPage() {
                           setArBlocks(next);
                           triggerArAutosave(arSubject, next);
                         }}
-                        className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                        className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
                       />
+                    )}
+                    {(b.type === "image" || b.type === "pin" || b.type === "details" || b.type === "divider" || b.type === "spacer") && (
+                      <p className="text-xs text-muted-foreground">
+                        {b.type === "pin"
+                          ? `Verification code box ({{${b.codeVar || "code"}}})`
+                          : b.type === "image"
+                            ? `Picture: ${b.alt || "Email picture"}`
+                            : b.type === "details"
+                              ? `Details list (${(b.rows ?? []).length} rows)`
+                              : b.type === "divider"
+                                ? "Horizontal divider line"
+                                : `Space (${b.height ?? 16}px)`}
+                      </p>
                     )}
                   </div>
                 ))}
@@ -1003,7 +1187,7 @@ export default function HrEmailEditorPage() {
                     pushHistory(e.target.value, blocks);
                     triggerEnAutosave(e.target.value, blocks);
                   }}
-                  className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                  className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
                 />
               </div>
 
@@ -1034,6 +1218,7 @@ export default function HrEmailEditorPage() {
                         }}
                         onTryDeleteChip={onTryDeleteChip}
                         vars={detail.variables}
+                        assets={assets}
                         dir="ltr"
                       />
                     ))}
@@ -1057,7 +1242,7 @@ export default function HrEmailEditorPage() {
                     key={t}
                     type="button"
                     onClick={() => addBlock(t)}
-                    className="min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+                    className={`min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
                   >
                     + {label}
                   </button>
@@ -1065,14 +1250,16 @@ export default function HrEmailEditorPage() {
               </div>
 
               <div className="space-y-2 border-t border-border pt-3">
-                <p className="text-xs font-medium text-muted-foreground">Insert information into selected box:</p>
+                <p className="text-xs font-medium text-muted-foreground">
+                  Insert information into selected box (fields marked * are required):
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {detail.variables.map((v) => (
                     <button
                       key={v.name}
                       type="button"
                       onClick={() => insertChip(v)}
-                      className="inline-flex min-h-10 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20"
+                      className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20 ${FOCUS}`}
                     >
                       <span>{v.label}</span>
                       {v.required && <span className="text-[10px]">*</span>}
@@ -1084,7 +1271,6 @@ export default function HrEmailEditorPage() {
           )}
         </div>
 
-        {/* Live sandboxed preview pane */}
         <aside className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-foreground">Live preview</h3>
@@ -1093,7 +1279,7 @@ export default function HrEmailEditorPage() {
                 type="button"
                 aria-pressed={showExample}
                 onClick={() => setShowExample((s) => !s)}
-                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${showExample ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${FOCUS} ${showExample ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 Example
@@ -1102,7 +1288,7 @@ export default function HrEmailEditorPage() {
                 type="button"
                 aria-pressed={device === "desktop"}
                 onClick={() => setDevice("desktop")}
-                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${device === "desktop" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${FOCUS} ${device === "desktop" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
               >
                 <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
                 Computer
@@ -1111,7 +1297,7 @@ export default function HrEmailEditorPage() {
                 type="button"
                 aria-pressed={device === "phone"}
                 onClick={() => setDevice("phone")}
-                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${device === "phone" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
+                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${FOCUS} ${device === "phone" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
               >
                 <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
                 Phone
@@ -1142,7 +1328,7 @@ export default function HrEmailEditorPage() {
           <button
             type="button"
             onClick={() => setDiffOpen((o) => !o)}
-            className="min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted"
+            className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
           >
             Make a different email for some people
           </button>
@@ -1155,7 +1341,7 @@ export default function HrEmailEditorPage() {
               placeholder="Name (e.g. Priority vendors)"
               value={diffName}
               onChange={(e) => setDiffName(e.target.value)}
-              className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
             <input
               type="text"
@@ -1163,12 +1349,13 @@ export default function HrEmailEditorPage() {
               placeholder="Vendor group ID or name"
               value={diffGroup}
               onChange={(e) => setDiffGroup(e.target.value)}
-              className="min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
             <button
               type="button"
               onClick={async () => {
                 if (!diffName.trim()) return;
+                setError(null);
                 try {
                   await emailApi.addVariant(detail.templateId, {
                     name: diffName.trim(),
@@ -1185,7 +1372,7 @@ export default function HrEmailEditorPage() {
                   setError(err instanceof Error ? err.message : "Could not add that group.");
                 }
               }}
-              className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+              className={`min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground ${FOCUS}`}
             >
               Add group
             </button>
@@ -1196,16 +1383,23 @@ export default function HrEmailEditorPage() {
       {/* Earlier versions */}
       <div className="space-y-3 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-foreground">Earlier versions</h3>
+          <h3 className="text-base font-semibold text-foreground">
+            Earlier versions ({language === "ar" ? "Arabic" : "English"})
+          </h3>
           <button
             type="button"
             onClick={async () => {
               if (!variantId) return;
-              await emailApi.createDraft(variantId, { language: "en", fromDefault: true });
-              setNotice("Opened the app's original as changes not live yet.");
-              await load();
+              setError(null);
+              try {
+                await emailApi.createDraft(variantId, { language, fromDefault: true });
+                setNotice("Opened the app's original as changes not live yet.");
+                await load();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not open the original wording.");
+              }
             }}
-            className="min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted"
+            className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
           >
             Start again from the app&apos;s original
           </button>
@@ -1215,28 +1409,62 @@ export default function HrEmailEditorPage() {
         ) : (
           <ul className="divide-y divide-border text-sm">
             {history.map((h) => (
-              <li key={h.versionId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <div>
-                  <span className="font-medium text-foreground">
-                    {h.status === "PUBLISHED" ? "Live" : h.status === "DRAFT" ? "Changes not live yet" : "Earlier version"}
-                  </span>
-                  {h.publishedByName && (
-                    <span className="ms-2 text-xs text-muted-foreground">by {h.publishedByName}</span>
+              <li key={h.versionId} className="space-y-2 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-medium text-foreground">
+                      {h.status === "PUBLISHED" ? "Live" : h.status === "DRAFT" ? "Changes not live yet" : "Earlier version"}
+                    </span>
+                    {h.publishedByName && (
+                      <span className="ms-2 text-xs text-muted-foreground">by {h.publishedByName}</span>
+                    )}
+                    {h.changeNote && <p className="break-words text-xs text-muted-foreground">{h.changeNote}</p>}
+                  </div>
+                  {h.status === "ARCHIVED" && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRollbackId(h.versionId)}
+                      className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
+                    >
+                      Go back to this one
+                    </button>
                   )}
-                  {h.changeNote && <p className="text-xs text-muted-foreground">{h.changeNote}</p>}
                 </div>
-                {h.status === "ARCHIVED" && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await emailApi.rollbackVersion(h.versionId);
-                      setNotice("Restored earlier version.");
-                      await load();
-                    }}
-                    className="min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted"
+
+                {confirmRollbackId === h.versionId && (
+                  <div
+                    role="alertdialog"
+                    aria-label="Confirm restoring earlier version"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-foreground"
                   >
-                    Go back to this one
-                  </button>
+                    <span>Make this earlier version live right away?</span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRollbackId(null)}
+                        className={`min-h-9 rounded-md border border-border bg-background px-3 font-medium hover:bg-muted ${FOCUS}`}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setError(null);
+                          try {
+                            await emailApi.rollbackVersion(h.versionId);
+                            setConfirmRollbackId(null);
+                            setNotice("Restored earlier version.");
+                            await load();
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : "Could not restore version.");
+                          }
+                        }}
+                        className={`min-h-9 rounded-md bg-primary px-3 font-medium text-primary-foreground hover:opacity-90 ${FOCUS}`}
+                      >
+                        Restore now
+                      </button>
+                    </div>
+                  </div>
                 )}
               </li>
             ))}
@@ -1302,7 +1530,7 @@ export default function HrEmailEditorPage() {
                 value={changeNote}
                 onChange={(e) => setChangeNote(e.target.value)}
                 placeholder="Optional short note"
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
             </div>
 
@@ -1310,7 +1538,7 @@ export default function HrEmailEditorPage() {
               <button
                 type="button"
                 onClick={() => setCheckOpen(false)}
-                className="min-h-11 rounded-md border border-border px-4 text-sm font-medium text-foreground"
+                className={`min-h-11 rounded-md border border-border px-4 text-sm font-medium text-foreground ${FOCUS}`}
               >
                 Keep editing
               </button>
@@ -1318,7 +1546,7 @@ export default function HrEmailEditorPage() {
                 type="button"
                 disabled={goingLive || changes.blockers.length > 0}
                 onClick={() => void makeLive()}
-                className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                className={`min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 ${FOCUS}`}
               >
                 {goingLive ? "Saving…" : "Make it live"}
               </button>
