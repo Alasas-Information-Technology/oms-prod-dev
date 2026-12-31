@@ -51,7 +51,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -275,11 +275,10 @@ function SortableBlock({
           onMove(1);
         }
       }}
-      className={`rounded-lg bg-card p-3.5 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-        selected
-          ? "border-2 border-primary"
-          : "border border-border hover:border-muted-foreground/50"
-      }`}
+      className={`rounded-lg bg-card p-3.5 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${selected
+        ? "border-2 border-primary"
+        : "border border-border hover:border-muted-foreground/50"
+        }`}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -628,7 +627,7 @@ export default function HrEmailEditorPage() {
     emailApi
       .history(variantId, language)
       .then(setHistory)
-      .catch(() => {});
+      .catch(() => { });
   }, [variantId, language]);
 
   const pushHistory = (nextSubj: string, nextBlocks: HrBlock[]) => {
@@ -948,42 +947,38 @@ export default function HrEmailEditorPage() {
   const previewSubjectText = applySampleValues(activeSubject, detail.variables, showExample);
 
   return (
-    <div className="space-y-5">
+    <>
       {/* Contextual Template Header & Controls Bar */}
-      <Card padding="sm" surface="bordered" className="gap-4 bg-card shadow-xs">
+
+      <Card padding="sm" surface="solid" className="gap-4 bg-card! !shadow-none rounded-none sticky! top-0 z-20">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="space-y-1">
+
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/app/emails"
               className="inline-flex items-center gap-1.5 rounded text-xs font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
-              Back to all emails
             </Link>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="break-words text-xl font-semibold tracking-tight text-foreground">
-                {detail.name}
-              </h2>
-              <Badge
-                tone={
-                  !detail.isEnabled
-                    ? "neutral"
-                    : detail.versions.some((v) => v.status === "PUBLISHED")
-                      ? "success"
-                      : "warning"
-                }
-                className="text-[11px] font-bold uppercase tracking-wide"
-              >
-                {!detail.isEnabled
-                  ? "Off"
+            <h2 className="break-words text-xl font-semibold tracking-tight text-foreground">
+              {detail.name}
+            </h2>
+            <Badge
+              tone={
+                !detail.isEnabled
+                  ? "neutral"
                   : detail.versions.some((v) => v.status === "PUBLISHED")
-                    ? "Live"
-                    : "Not live yet"}
-              </Badge>
-            </div>
-            {detail.description && (
-              <p className="text-sm text-muted-foreground">{detail.description}</p>
-            )}
+                    ? "success"
+                    : "warning"
+              }
+              className="text-[11px] font-bold uppercase tracking-wide"
+            >
+              {!detail.isEnabled
+                ? "Off"
+                : detail.versions.some((v) => v.status === "PUBLISHED")
+                  ? "Live"
+                  : "Not live yet"}
+            </Badge>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -1120,573 +1115,637 @@ export default function HrEmailEditorPage() {
         </div>
       </Card>
 
-      {saveError && (
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden="true" />
-          <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
-            <span>{saveError}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void saveNow(language, activeSubject, activeBlocks)}
-            >
-              Retry save
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden="true" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {notice && (
-        <Alert variant="success" role="status">
-          <CheckCircle2 aria-hidden="true" />
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      )}
-      {missingReq.length > 0 && (
-        <Alert variant="warning">
-          <AlertTriangle aria-hidden="true" />
-          <AlertDescription>
-            {missingReq.map((m) => `The ${m.label.toLowerCase()} must stay in this email.`).join(" ")}
-          </AlertDescription>
-        </Alert>
-      )}
+      <div className="space-y-5">
 
-      {/* Two-column workspace: Block Editor (Left) + Sticky Live Preview (Right) */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-        <div className="space-y-3 xl:col-span-6">
-          {language === "ar" && arVersionId ? (
-            <div className="space-y-3" dir="rtl">
-              <Card padding="sm" surface="bordered" className="bg-card shadow-xs">
-                <Input
-                  id="hr-ar-subject"
-                  label="Subject line (Arabic)"
-                  inputSize="md"
-                  value={arSubject}
-                  onChange={(e) => {
-                    setArSubject(e.target.value);
-                    triggerArAutosave(e.target.value, arBlocks);
-                  }}
-                />
-              </Card>
 
-              {arBlocks.map((b, i) => (
-                <Card key={b.id} padding="sm" surface="bordered" className="gap-2 bg-card shadow-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold capitalize text-foreground">{b.type}</span>
-                    {b.translate && <Badge tone="warning">Translate this</Badge>}
-                  </div>
-                  {(b.type === "heading" || b.type === "text" || b.type === "note") && (
-                    <Textarea
-                      aria-label={`Arabic ${b.type} ${i + 1}`}
-                      rows={b.type === "heading" ? 1 : 3}
-                      value={b.text ?? ""}
-                      onChange={(e) => {
-                        const next = arBlocks.map((x, idx) =>
-                          idx === i ? { ...x, text: e.target.value, translate: false } : x,
-                        );
-                        setArBlocks(next);
-                        triggerArAutosave(arSubject, next);
-                      }}
-                      className="min-h-14 text-sm"
-                    />
-                  )}
-                  {b.type === "button" && (
-                    <Input
-                      inputSize="md"
-                      aria-label={`Arabic button ${i + 1}`}
-                      value={b.label ?? ""}
-                      onChange={(e) => {
-                        const next = arBlocks.map((x, idx) =>
-                          idx === i ? { ...x, label: e.target.value, translate: false } : x,
-                        );
-                        setArBlocks(next);
-                        triggerArAutosave(arSubject, next);
-                      }}
-                    />
-                  )}
-                  {(b.type === "image" || b.type === "pin" || b.type === "details" || b.type === "divider" || b.type === "spacer") && (
-                    <p className="text-xs text-muted-foreground">
-                      {b.type === "pin"
-                        ? `Verification code box ({{${b.codeVar || "code"}}})`
-                        : b.type === "image"
-                          ? `Picture: ${b.alt || "Email picture"}`
-                          : b.type === "details"
-                            ? `Details list (${(b.rows ?? []).length} rows)`
-                            : b.type === "divider"
-                              ? "Horizontal divider line"
-                              : `Space (${b.height ?? 16}px)`}
-                    </p>
-                  )}
+        {saveError && (
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden="true" />
+            <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
+              <span>{saveError}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void saveNow(language, activeSubject, activeBlocks)}
+              >
+                Retry save
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {notice && (
+          <Alert variant="success" role="status">
+            <CheckCircle2 aria-hidden="true" />
+            <AlertDescription>{notice}</AlertDescription>
+          </Alert>
+        )}
+        {missingReq.length > 0 && (
+          <Alert variant="warning">
+            <AlertTriangle aria-hidden="true" />
+            <AlertDescription>
+              {missingReq.map((m) => `The ${m.label.toLowerCase()} must stay in this email.`).join(" ")}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Two-column workspace: Block Editor (Left) + Sticky Live Preview (Right) */}
+        <div className="grid grid-cols-1 items-start xl:grid-cols-12 ">
+          <div className="space-y-3 xl:col-span-6 min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
+            {language === "ar" && arVersionId ? (
+              <div className="space-y-3" dir="rtl">
+                <Card padding="sm" surface="bordered" className="bg-card shadow-xs">
+                  <Input
+                    id="hr-ar-subject"
+                    label="Subject line (Arabic)"
+                    inputSize="md"
+                    value={arSubject}
+                    onChange={(e) => {
+                      setArSubject(e.target.value);
+                      triggerArAutosave(e.target.value, arBlocks);
+                    }}
+                  />
                 </Card>
-              ))}
-            </div>
-          ) : (
-            <>
-              <Card padding="sm" surface="bordered" className="gap-2 bg-card shadow-xs">
-                <Label
-                  htmlFor="hr-subject"
-                  className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
-                >
-                  Subject line
-                </Label>
-                <Input
-                  id="hr-subject"
-                  inputSize="md"
-                  className="font-medium"
-                  value={subject}
-                  onChange={(e) => {
-                    pushHistory(e.target.value, blocks);
-                    triggerEnAutosave(e.target.value, blocks);
-                  }}
-                />
-              </Card>
 
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-                  <div className="space-y-3">
-                    {blocks.map((b, i) => (
-                      <SortableBlock
-                        key={b.id}
-                        block={b}
-                        index={i}
-                        total={blocks.length}
-                        selected={selectedIdx === i}
-                        onSelect={() => setSelectedIdx(i)}
-                        onChange={(next) => updateBlock(i, next)}
-                        onMove={(delta) => moveBlock(i, delta)}
-                        onDuplicate={() => {
-                          nextIdRef.current += 1;
-                          const copy = { ...b, id: `b-${nextIdRef.current}` };
-                          const arr = [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)];
-                          pushHistory(subject, arr);
-                          triggerEnAutosave(subject, arr);
+                {arBlocks.map((b, i) => (
+                  <Card key={b.id} padding="sm" surface="bordered" className="gap-2 bg-card shadow-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold capitalize text-foreground">{b.type}</span>
+                      {b.translate && <Badge tone="warning">Translate this</Badge>}
+                    </div>
+                    {(b.type === "heading" || b.type === "text" || b.type === "note") && (
+                      <Textarea
+                        aria-label={`Arabic ${b.type} ${i + 1}`}
+                        rows={b.type === "heading" ? 1 : 3}
+                        value={b.text ?? ""}
+                        onChange={(e) => {
+                          const next = arBlocks.map((x, idx) =>
+                            idx === i ? { ...x, text: e.target.value, translate: false } : x,
+                          );
+                          setArBlocks(next);
+                          triggerArAutosave(arSubject, next);
                         }}
-                        onRemove={() => {
-                          const arr = blocks.filter((_, idx) => idx !== i);
-                          pushHistory(subject, arr);
-                          triggerEnAutosave(subject, arr);
-                        }}
-                        onTryDeleteChip={onTryDeleteChip}
-                        vars={detail.variables}
-                        assets={assets}
-                        dir="ltr"
+                        className="min-h-14 text-sm"
                       />
+                    )}
+                    {b.type === "button" && (
+                      <Input
+                        inputSize="md"
+                        aria-label={`Arabic button ${i + 1}`}
+                        value={b.label ?? ""}
+                        onChange={(e) => {
+                          const next = arBlocks.map((x, idx) =>
+                            idx === i ? { ...x, label: e.target.value, translate: false } : x,
+                          );
+                          setArBlocks(next);
+                          triggerArAutosave(arSubject, next);
+                        }}
+                      />
+                    )}
+                    {(b.type === "image" || b.type === "pin" || b.type === "details" || b.type === "divider" || b.type === "spacer") && (
+                      <p className="text-xs text-muted-foreground">
+                        {b.type === "pin"
+                          ? `Verification code box ({{${b.codeVar || "code"}}})`
+                          : b.type === "image"
+                            ? `Picture: ${b.alt || "Email picture"}`
+                            : b.type === "details"
+                              ? `Details list (${(b.rows ?? []).length} rows)`
+                              : b.type === "divider"
+                                ? "Horizontal divider line"
+                                : `Space (${b.height ?? 16}px)`}
+                      </p>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <>
+                <Card padding="sm" surface="bordered" className="gap-2 bg-card shadow-xs">
+                  <Label
+                    htmlFor="hr-subject"
+                    className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                  >
+                    Subject line
+                  </Label>
+                  <Input
+                    id="hr-subject"
+                    inputSize="md"
+                    className="font-medium"
+                    value={subject}
+                    onChange={(e) => {
+                      pushHistory(e.target.value, blocks);
+                      triggerEnAutosave(e.target.value, blocks);
+                    }}
+                  />
+                </Card>
+
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                  <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                    <div className="space-y-3">
+                      {blocks.map((b, i) => (
+                        <SortableBlock
+                          key={b.id}
+                          block={b}
+                          index={i}
+                          total={blocks.length}
+                          selected={selectedIdx === i}
+                          onSelect={() => setSelectedIdx(i)}
+                          onChange={(next) => updateBlock(i, next)}
+                          onMove={(delta) => moveBlock(i, delta)}
+                          onDuplicate={() => {
+                            nextIdRef.current += 1;
+                            const copy = { ...b, id: `b-${nextIdRef.current}` };
+                            const arr = [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)];
+                            pushHistory(subject, arr);
+                            triggerEnAutosave(subject, arr);
+                          }}
+                          onRemove={() => {
+                            const arr = blocks.filter((_, idx) => idx !== i);
+                            pushHistory(subject, arr);
+                            triggerEnAutosave(subject, arr);
+                          }}
+                          onTryDeleteChip={onTryDeleteChip}
+                          vars={detail.variables}
+                          assets={assets}
+                          dir="ltr"
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-card p-3">
+                  <span className="text-xs font-medium text-muted-foreground">Add content block</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ["heading", "Heading"],
+                        ["text", "Text"],
+                        ["button", "Button"],
+                        ["image", "Picture"],
+                        ["note", "Note box"],
+                        ["divider", "Line"],
+                        ["spacer", "Space"],
+                      ] as Array<[EmailBlock["type"], string]>
+                    ).map(([t, label]) => (
+                      <Button key={t} variant="ghost" size="sm" onClick={() => addBlock(t)}>
+                        + {label}
+                      </Button>
                     ))}
                   </div>
-                </SortableContext>
-              </DndContext>
+                </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-card p-3">
-                <span className="text-xs font-medium text-muted-foreground">Add content block</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      ["heading", "Heading"],
-                      ["text", "Text"],
-                      ["button", "Button"],
-                      ["image", "Picture"],
-                      ["note", "Note box"],
-                      ["divider", "Line"],
-                      ["spacer", "Space"],
-                    ] as Array<[EmailBlock["type"], string]>
-                  ).map(([t, label]) => (
-                    <Button key={t} variant="ghost" size="sm" onClick={() => addBlock(t)}>
-                      + {label}
-                    </Button>
-                  ))}
+                <Card padding="sm" surface="bordered" className="gap-2 bg-card shadow-xs">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Insert information into selected box (fields marked * are required):
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {detail.variables.map((v) => (
+                      <Button
+                        key={v.name}
+                        variant="outline"
+                        size="sm"
+                        className="rounded-full border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
+                        onClick={() => insertChip(v)}
+                      >
+                        <span>{v.label}</span>
+                        {v.required && <span className="text-[10px]">*</span>}
+                      </Button>
+                    ))}
+                  </div>
+                </Card>
+              </>
+            )}
+          </div>
+
+          {/* Sticky Live Preview Column */}
+          <Card
+            padding="none"
+            surface="glass"
+            className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-33 xl:col-span-6 !rounded-none"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-foreground">Live preview</h3>
+                <span
+                  className="size-2 rounded-full bg-emerald-500"
+                  title="Synced with editor"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  variant={showExample ? "secondary" : "outline"}
+                  size="sm"
+                  icon={Eye}
+                  aria-pressed={showExample}
+                  className={
+                    showExample
+                      ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                      : ""
+                  }
+                  onClick={() => setShowExample((s) => !s)}
+                >
+                  Example
+                </Button>
+                <div
+                  className="inline-flex rounded-md border border-border bg-muted/50 p-0.5"
+                  role="group"
+                  aria-label="Preview device"
+                >
+                  <Button
+                    variant={device === "desktop" ? "outline" : "ghost"}
+                    size="sm"
+                    icon={Monitor}
+                    aria-pressed={device === "desktop"}
+                    className={device === "desktop" ? "h-7 bg-card shadow-2xs" : "h-7"}
+                    onClick={() => setDevice("desktop")}
+                  >
+                    Computer
+                  </Button>
+                  <Button
+                    variant={device === "phone" ? "outline" : "ghost"}
+                    size="sm"
+                    icon={Smartphone}
+                    aria-pressed={device === "phone"}
+                    className={device === "phone" ? "h-7 bg-card shadow-2xs" : "h-7"}
+                    onClick={() => setDevice("phone")}
+                  >
+                    Phone
+                  </Button>
                 </div>
               </div>
+            </div>
 
-              <Card padding="sm" surface="bordered" className="gap-2 bg-card shadow-xs">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Insert information into selected box (fields marked * are required):
+            <div className="space-y-1 border-b border-border bg-muted/40 px-5 py-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="w-14 shrink-0 text-muted-foreground">From:</span>
+                <span className="truncate font-medium text-foreground">RASIKH — DIEZ OMS</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-14 shrink-0 text-muted-foreground">Subject:</span>
+                <span className="truncate font-semibold text-foreground">{previewSubjectText}</span>
+              </div>
+            </div>
+
+            <div className="flex justify-center overflow-hidden bg-muted/30 p-4">
+              <iframe
+                title="Live email preview"
+                sandbox=""
+                srcDoc={activePreviewHtml}
+                className={`h-[480px] rounded-lg border border-border bg-white shadow-sm transition-all ${device === "phone" ? "w-[360px]" : "w-full"
+                  }`}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-5 py-3">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-foreground">Quick test</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Uses {showExample ? "example values above" : "raw template placeholders"}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {detail.variables.map((v) => (
-                    <Button
-                      key={v.name}
-                      variant="outline"
-                      size="sm"
-                      className="rounded-full border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
-                      onClick={() => insertChip(v)}
-                    >
-                      <span>{v.label}</span>
-                      {v.required && <span className="text-[10px]">*</span>}
-                    </Button>
-                  ))}
-                </div>
-              </Card>
-            </>
-          )}
+              </div>
+              <Button variant="ghost" size="sm" icon={Send} onClick={() => void sendTest()}>
+                Send test
+              </Button>
+            </div>
+          </Card>
         </div>
 
-        {/* Sticky Live Preview Column */}
-        <Card
-          padding="none"
-          surface="bordered"
-          className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-6 xl:col-span-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-foreground">Live preview</h3>
-              <span
-                className="size-2 rounded-full bg-emerald-500"
-                title="Synced with editor"
-                aria-hidden="true"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+        {/* Audience groups & Earlier versions (side-by-side, matching editor grid) */}
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+          <Card
+            padding="none"
+            surface="bordered"
+            className="gap-0 overflow-hidden bg-card shadow-xs xl:col-span-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-foreground">Who gets this email</h3>
+                <Badge tone="neutral" className="rounded-full text-[11px] font-bold tabular-nums">
+                  {detail.variants.length}
+                </Badge>
+              </div>
               <Button
-                variant={showExample ? "secondary" : "outline"}
+                variant="outline"
                 size="sm"
-                icon={Eye}
-                aria-pressed={showExample}
-                className={
-                  showExample
-                    ? "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
-                    : ""
-                }
-                onClick={() => setShowExample((s) => !s)}
+                onClick={() => setDiffOpen((o) => !o)}
               >
-                Example
+                {diffOpen ? "Cancel" : "Add group"}
               </Button>
-              <div
-                className="inline-flex rounded-md border border-border bg-muted/50 p-0.5"
-                role="group"
-                aria-label="Preview device"
-              >
+            </div>
+
+            {diffOpen && (
+              <div className="grid gap-2 border-b border-border bg-muted/30 p-4 sm:grid-cols-[1fr_1fr_auto]">
+                <Input
+                  inputSize="md"
+                  aria-label="Group label"
+                  placeholder="Name (e.g. Priority vendors)"
+                  value={diffName}
+                  onChange={(e) => setDiffName(e.target.value)}
+                />
+                <Input
+                  inputSize="md"
+                  aria-label="Vendor group"
+                  placeholder="Vendor group ID or name"
+                  value={diffGroup}
+                  onChange={(e) => setDiffGroup(e.target.value)}
+                />
                 <Button
-                  variant={device === "desktop" ? "outline" : "ghost"}
-                  size="sm"
-                  icon={Monitor}
-                  aria-pressed={device === "desktop"}
-                  className={device === "desktop" ? "h-7 bg-card shadow-2xs" : "h-7"}
-                  onClick={() => setDevice("desktop")}
+                  size="md"
+                  onClick={async () => {
+                    if (!diffName.trim()) return;
+                    setError(null);
+                    try {
+                      await emailApi.addVariant(detail.templateId, {
+                        name: diffName.trim(),
+                        audienceKind: "VENDOR_GROUP",
+                        audienceValue: diffGroup.trim() || null,
+                        priority: 50,
+                      });
+                      setDiffName("");
+                      setDiffGroup("");
+                      setDiffOpen(false);
+                      setNotice("Added a different email for that vendor group.");
+                      await load();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not add that group.");
+                    }
+                  }}
                 >
-                  Computer
-                </Button>
-                <Button
-                  variant={device === "phone" ? "outline" : "ghost"}
-                  size="sm"
-                  icon={Smartphone}
-                  aria-pressed={device === "phone"}
-                  className={device === "phone" ? "h-7 bg-card shadow-2xs" : "h-7"}
-                  onClick={() => setDevice("phone")}
-                >
-                  Phone
+                  Save
                 </Button>
               </div>
-            </div>
-          </div>
+            )}
 
-          <div className="space-y-1 border-b border-border bg-muted/40 px-5 py-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="w-14 shrink-0 text-muted-foreground">From:</span>
-              <span className="truncate font-medium text-foreground">RASIKH — DIEZ OMS</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-14 shrink-0 text-muted-foreground">Subject:</span>
-              <span className="truncate font-semibold text-foreground">{previewSubjectText}</span>
-            </div>
-          </div>
-
-          <div className="flex justify-center overflow-hidden bg-muted/30 p-4">
-            <iframe
-              title="Live email preview"
-              sandbox=""
-              srcDoc={activePreviewHtml}
-              className={`h-[480px] rounded-lg border border-border bg-white shadow-sm transition-all ${
-                device === "phone" ? "w-[360px]" : "w-full"
-              }`}
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-5 py-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-foreground">Quick test</p>
-              <p className="text-[11px] text-muted-foreground">
-                Uses {showExample ? "example values above" : "raw template placeholders"}
-              </p>
-            </div>
-            <Button variant="ghost" size="sm" icon={Send} onClick={() => void sendTest()}>
-              Send test
-            </Button>
-          </div>
-        </Card>
-      </div>
-
-      {/* Audience group override */}
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle>Who gets this email</CardTitle>
-            <CardDescription>
-              {detail.variants.length} {detail.variants.length === 1 ? "group" : "groups"} configured.
-            </CardDescription>
-          </div>
-          <Button variant="outline" size="sm" className="min-h-11" onClick={() => setDiffOpen((o) => !o)}>
-            Make a different email for some people
-          </Button>
-        </CardHeader>
-        {diffOpen && (
-          <CardContent>
-            <div className="grid gap-2 rounded-lg border border-border bg-background p-3 sm:grid-cols-3">
-              <Input
-                inputSize="lg"
-                aria-label="Group label"
-                placeholder="Name (e.g. Priority vendors)"
-                value={diffName}
-                onChange={(e) => setDiffName(e.target.value)}
-              />
-              <Input
-                inputSize="lg"
-                aria-label="Vendor group"
-                placeholder="Vendor group ID or name"
-                value={diffGroup}
-                onChange={(e) => setDiffGroup(e.target.value)}
-              />
-              <Button
-                size="lg"
-                className="text-sm"
-                onClick={async () => {
-                  if (!diffName.trim()) return;
-                  setError(null);
-                  try {
-                    await emailApi.addVariant(detail.templateId, {
-                      name: diffName.trim(),
-                      audienceKind: "VENDOR_GROUP",
-                      audienceValue: diffGroup.trim() || null,
-                      priority: 50,
-                    });
-                    setDiffName("");
-                    setDiffGroup("");
-                    setDiffOpen(false);
-                    setNotice("Added a different email for that vendor group.");
-                    await load();
-                  } catch (err) {
-                    setError(err instanceof Error ? err.message : "Could not add that group.");
-                  }
-                }}
-              >
-                Add group
-              </Button>
-            </div>
-          </CardContent>
-        )}
-      </Card>
-
-      {/* Earlier versions */}
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle>
-            Earlier versions ({language === "ar" ? "Arabic" : "English"})
-          </CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            className="min-h-11"
-            onClick={async () => {
-              if (!variantId) return;
-              setError(null);
-              try {
-                await emailApi.createDraft(variantId, { language, fromDefault: true });
-                setNotice("Opened the app's original as changes not live yet.");
-                await load();
-              } catch (err) {
-                setError(err instanceof Error ? err.message : "Could not open the original wording.");
-              }
-            }}
-          >
-            Start again from the app&apos;s original
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No earlier versions yet.</p>
-          ) : (
-            <ul className="divide-y divide-border text-sm">
-              {history.map((h) => (
-                <li key={h.versionId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <Badge
-                      tone={
-                        h.status === "PUBLISHED"
-                          ? "success"
-                          : h.status === "DRAFT"
-                            ? "warning"
-                            : "neutral"
-                      }
-                    >
-                      {h.status === "PUBLISHED"
-                        ? "Live"
-                        : h.status === "DRAFT"
-                          ? "Changes not live yet"
-                          : "Earlier version"}
-                    </Badge>
-                    {h.publishedByName && (
-                      <span className="ms-2 text-xs text-muted-foreground">by {h.publishedByName}</span>
-                    )}
-                    {h.changeNote && (
-                      <p className="mt-1 break-words text-xs text-muted-foreground">{h.changeNote}</p>
-                    )}
+            <ul className="divide-y divide-border/70">
+              {detail.variants.map((v) => (
+                <li key={v.variantId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">{v.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {v.audienceKind === "DEFAULT"
+                        ? "Everyone who receives this email"
+                        : `${v.audienceKind.replaceAll("_", " ").toLowerCase()}${v.audienceValue ? `: ${v.audienceValue}` : ""}`}
+                    </p>
                   </div>
-                  {h.status === "ARCHIVED" && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="min-h-11"
-                      onClick={() => setConfirmRollbackId(h.versionId)}
-                    >
-                      Go back to this one
-                    </Button>
-                  )}
+                  <Badge
+                    tone={v.audienceKind === "DEFAULT" ? "accent" : "neutral"}
+                    className="text-[10px] font-bold uppercase tracking-wide"
+                  >
+                    {v.audienceKind === "DEFAULT" ? "Default" : "Custom"}
+                  </Badge>
                 </li>
               ))}
             </ul>
-          )}
-        </CardContent>
-      </Card>
+          </Card>
 
-      {/* Confirm disable live email */}
-      <AlertDialog open={confirmDisable} onOpenChange={setConfirmDisable} tone="destructive">
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Turn off this email?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Turn off <strong>{detail.name}</strong>? New emails of this kind will stop sending.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-confirm-cancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => void toggleEnabled(false)}
-            >
-              Turn off email
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Confirm rollback version */}
-      <AlertDialog
-        open={Boolean(confirmRollbackId)}
-        onOpenChange={(open) => {
-          if (!open) setConfirmRollbackId(null);
-        }}
-        tone="default"
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Restore this earlier version?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This earlier version will go live right away and replace the current wording.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-confirm-cancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={async () => {
-                if (!confirmRollbackId) return;
-                setError(null);
-                try {
-                  await emailApi.rollbackVersion(confirmRollbackId);
-                  setConfirmRollbackId(null);
-                  setNotice("Restored earlier version.");
-                  await load();
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : "Could not restore version.");
-                }
-              }}
-            >
-              Restore now
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Check before making it live */}
-      <Dialog open={checkOpen} onOpenChange={setCheckOpen}>
-        <DialogContent className="max-h-[90vh] sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              Check before making {language === "ar" ? "Arabic" : "it"} live
-            </DialogTitle>
-          </DialogHeader>
-
-          {changes && (
-            <div className="space-y-4">
-              {changes.blockers.length > 0 && (
-                <Alert variant="destructive">
-                  <AlertCircle aria-hidden="true" />
-                  <AlertDescription>
-                    <p className="font-medium">Fix these first:</p>
-                    <ul className="mt-1 list-disc ps-5">
-                      {changes.blockers.map((b) => (
-                        <li key={b}>{b}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {changes.warnings.length > 0 && (
-                <Alert variant="warning">
-                  <AlertTriangle aria-hidden="true" />
-                  <AlertDescription>
-                    <p className="font-medium">Worth checking:</p>
-                    <ul className="mt-1 list-disc ps-5">
-                      {changes.warnings.map((w) => (
-                        <li key={w}>{w}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-foreground">What changed:</p>
-                {changes.changes.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No changes compared with the live email.</p>
-                ) : (
-                  <ul className="list-disc space-y-1 ps-5 text-xs text-muted-foreground">
-                    {changes.changes.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                )}
+          <Card
+            padding="none"
+            surface="bordered"
+            className="gap-0 overflow-hidden bg-card shadow-xs xl:col-span-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Earlier versions ({language === "ar" ? "Arabic" : "English"})
+                </h3>
+                <Badge tone="neutral" className="rounded-full text-[11px] font-bold tabular-nums">
+                  {history.length}
+                </Badge>
               </div>
-
-              <Input
-                id="change-note-input"
-                label="Why did you change it?"
-                inputSize="lg"
-                value={changeNote}
-                onChange={(e) => setChangeNote(e.target.value)}
-                placeholder="Optional short note"
-              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (!variantId) return;
+                  setError(null);
+                  try {
+                    await emailApi.createDraft(variantId, { language, fromDefault: true });
+                    setNotice("Opened the app's original as changes not live yet.");
+                    await load();
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Could not open the original wording.");
+                  }
+                }}
+              >
+                Reset to original
+              </Button>
             </div>
-          )}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCheckOpen(false)}>
-              Keep editing
-            </Button>
-            <Button
-              loading={goingLive}
-              disabled={!changes || changes.blockers.length > 0}
-              onClick={() => void makeLive()}
-            >
-              {goingLive ? "Saving…" : "Make it live"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+            {history.length === 0 ? (
+              <p className="px-4 py-6 text-sm text-muted-foreground">
+                No earlier versions yet. Using the app&apos;s original wording.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border/70">
+                {history.map((h) => {
+                  const who = h.publishedByName || h.createdByName;
+                  const when = h.publishedAt || h.createdAt;
+                  const formattedWhen = when
+                    ? new Date(when).toLocaleDateString("en-GB", {
+                        timeZone: "Asia/Dubai",
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : null;
+                  return (
+                    <li
+                      key={h.versionId}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge
+                            tone={
+                              h.status === "PUBLISHED"
+                                ? "success"
+                                : h.status === "DRAFT"
+                                  ? "warning"
+                                  : "neutral"
+                            }
+                            className="text-[10px] font-bold uppercase tracking-wide"
+                          >
+                            {h.status === "PUBLISHED"
+                              ? "Live"
+                              : h.status === "DRAFT"
+                                ? "Draft"
+                                : "Archived"}
+                          </Badge>
+                          <span className="text-xs font-medium text-foreground tabular-nums">
+                            v{h.versionNo}
+                          </span>
+                          {(who || formattedWhen) && (
+                            <span className="text-xs text-muted-foreground">
+                              {who ? `by ${who}` : ""}
+                              {who && formattedWhen ? " · " : ""}
+                              {formattedWhen ?? ""}
+                            </span>
+                          )}
+                        </div>
+                        {h.changeNote && (
+                          <p className="break-words text-xs text-muted-foreground">{h.changeNote}</p>
+                        )}
+                      </div>
+                      {h.status === "ARCHIVED" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setConfirmRollbackId(h.versionId)}
+                        >
+                          Restore
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        {/* Confirm disable live email */}
+        <AlertDialog open={confirmDisable} onOpenChange={setConfirmDisable} tone="destructive">
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Turn off this email?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Turn off <strong>{detail.name}</strong>? New emails of this kind will stop sending.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-confirm-cancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => void toggleEnabled(false)}
+              >
+                Turn off email
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Confirm rollback version */}
+        <AlertDialog
+          open={Boolean(confirmRollbackId)}
+          onOpenChange={(open) => {
+            if (!open) setConfirmRollbackId(null);
+          }}
+          tone="default"
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Restore this earlier version?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This earlier version will go live right away and replace the current wording.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-confirm-cancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={async () => {
+                  if (!confirmRollbackId) return;
+                  setError(null);
+                  try {
+                    await emailApi.rollbackVersion(confirmRollbackId);
+                    setConfirmRollbackId(null);
+                    setNotice("Restored earlier version.");
+                    await load();
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Could not restore version.");
+                  }
+                }}
+              >
+                Restore now
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Check before making it live */}
+        <Dialog open={checkOpen} onOpenChange={setCheckOpen}>
+          <DialogContent className="max-h-[90vh] sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>
+                Check before making {language === "ar" ? "Arabic" : "it"} live
+              </DialogTitle>
+            </DialogHeader>
+
+            {changes && (
+              <div className="space-y-4">
+                {changes.blockers.length > 0 && (
+                  <Alert variant="destructive">
+                    <AlertCircle aria-hidden="true" />
+                    <AlertDescription>
+                      <p className="font-medium">Fix these first:</p>
+                      <ul className="mt-1 list-disc ps-5">
+                        {changes.blockers.map((b) => (
+                          <li key={b}>{b}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {changes.warnings.length > 0 && (
+                  <Alert variant="warning">
+                    <AlertTriangle aria-hidden="true" />
+                    <AlertDescription>
+                      <p className="font-medium">Worth checking:</p>
+                      <ul className="mt-1 list-disc ps-5">
+                        {changes.warnings.map((w) => (
+                          <li key={w}>{w}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-foreground">What changed:</p>
+                  {changes.changes.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No changes compared with the live email.</p>
+                  ) : (
+                    <ul className="list-disc space-y-1 ps-5 text-xs text-muted-foreground">
+                      {changes.changes.map((c) => (
+                        <li key={c}>{c}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <Input
+                  id="change-note-input"
+                  label="Why did you change it?"
+                  inputSize="lg"
+                  value={changeNote}
+                  onChange={(e) => setChangeNote(e.target.value)}
+                  placeholder="Optional short note"
+                />
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCheckOpen(false)}>
+                Keep editing
+              </Button>
+              <Button
+                loading={goingLive}
+                disabled={!changes || changes.blockers.length > 0}
+                onClick={() => void makeLive()}
+              >
+                {goingLive ? "Saving…" : "Make it live"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </>
   );
 }
