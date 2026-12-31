@@ -12,12 +12,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader
-} from "@/components/ui/card";
-import {
   Field,
   FieldGroup,
   FieldSeparator
@@ -33,7 +27,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import Loader from "../ui/loader";
-import { getAppDisplayName } from "@/lib/intake/labels";
 
 const schema = z.object({
   Username: z.string().min(1, "Work email is required"),
@@ -108,81 +101,99 @@ export function LoginForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="relative overflow-hidden border-border/50 shadow-sm! px-4 py-6 sm:px-6 sm:py-10">
-        <CardHeader className="mb-3 flex flex-col gap-0 sm:mb-6">
-          <CardDescription className="text-muted-foreground text-md">
-            Welcome to {getAppDisplayName()}
-          </CardDescription>
-          <h1 className="text-2xl font-extrabold">Sign In with your account</h1>
-        </CardHeader>
+    <div className={cn("flex flex-col gap-5", className)} {...props}>
+      <div>
+        <h1 className="text-base font-medium tracking-tight text-foreground sm:text-xl">
+          Welcome Back!
+        </h1>
+        <p className="mt-1 text-xs text-muted-foreground dark:text-slate-400">
+          Sign in to your DIEZ OMS account below
+        </p>
+      </div>
 
-        <CardContent>
-          <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <FieldGroup>
-                <AnimatePresence>
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3, ease: "easeInOut" }}
-                      className="overflow-hidden"
-                    >
-                      <div className="p-3 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-md">
-                        {error}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                <RHFInput
-                  name="Username"
-                  label="Work email"
-                  type="text"
-                  placeholder="name@company.com"
+      <FormProvider {...form}>
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <FieldGroup className="gap-4">
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  className="overflow-hidden"
+                >
+                  <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                    {error}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <Field>
+              <Button
+                variant="outline"
+                size="lg"
+                type="button"
+                className="h-10 w-full gap-2.5 rounded-xl border-border bg-surface text-xs font-semibold text-foreground hover:bg-muted/60 dark:border-white/10 dark:bg-[#111722] dark:hover:bg-[#182030]"
+              >
+                <img
+                  src="/microft-logo.png"
+                  alt="Microsoft"
+                  className="size-4"
                 />
+                Login with Microsoft
+              </Button>
+            </Field>
 
-                <RHFInput
-                  name="Password"
-                  label="Password"
-                  type="password"
-                  placeholder="Enter your password"
-                />
-                <div className="flex justify-end mt-2">
-                  <a
-                    href="mailto:support@diez.ae?subject=Password%20Reset%20Request"
-                    className="text-sm underline-offset-4 hover:underline text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Forgot your password?
-                  </a>
-                </div>
+            <FieldSeparator className="*:data-[slot=field-separator-content]:bg-white dark:*:data-[slot=field-separator-content]:bg-[#0d121a] *:data-[slot=field-separator-content]:text-xs *:data-[slot=field-separator-content]:text-muted-foreground">
+              or
+            </FieldSeparator>
 
-                <Field>
-                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent">
-                    {isSubmitting ? <span className="flex items-center"><Loader variant="morph" className="mr-2" size={18} label="Logging in..." />Logging in...</span> : "Login"}
-                  </Button>
-                </Field>
+            <RHFInput
+              name="Username"
+              label="Work email"
+              type="text"
+              placeholder="name@company.com"
+              className="[&_input]:h-10 [&_input]:rounded-xl [&_input]:text-xs dark:[&_input]:border-white/10 dark:[&_input]:bg-[#111722]"
+            />
 
-                <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
-                  Or continue with
-                </FieldSeparator>
+            <RHFInput
+              name="Password"
+              label="Password"
+              type="password"
+              placeholder="Enter your password"
+              className="[&_input]:h-8 [&_input]:rounded-xl [&_input]:text-xs dark:[&_input]:border-white/10 dark:[&_input]:bg-[#111722]"
+              labelAction={
+                <a
+                  href="mailto:support@diez.ae?subject=Password%20Reset%20Request"
+                  className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline dark:text-[#6fc9c8] dark:hover:text-[#8fd9d8]"
+                >
+                  Forgot your password?
+                </a>
+              }
+            />
 
-                <Field>
-                  <Button variant="outline" size="lg" type="button" className="gap-2">
-                    <img
-                      src="/microft-logo.png"
-                      alt="Microsoft"
-                      className="h-5 w-5"
-                    />
-                    Login with Microsoft
-                  </Button>
-                </Field>
-              </FieldGroup>
-            </form>
-          </FormProvider>
-        </CardContent>
-      </Card>
+            <Field className="pt-1">
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isSubmitting}
+                className="h-10 w-full rounded-xl border-transparent bg-[#262c50] text-xs font-semibold text-white hover:bg-[#1e2342] dark:bg-[#6fc9c8] dark:text-[#091217] dark:hover:bg-[#5ab8b7]"
+              >
+                {isSubmitting ? (
+                  <span className="flex items-center">
+                    <Loader variant="morph" className="mr-2" size={16} label="Logging in..." />
+                    Logging in...
+                  </span>
+                ) : (
+                  "Continue"
+                )}
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </FormProvider>
       {/* <FieldDescription className="px-6 text-center">
         By clicking continue, you agree to our <a href="/#security">Terms of Service</a>{" "}
         and <a href="/#security">Privacy Policy</a>.
