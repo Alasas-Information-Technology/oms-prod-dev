@@ -59,7 +59,7 @@ export default function LoginPage() {
         {/* Two-Column Content */}
         <div className="grid grid-cols-1 md:grid-cols-5 md:divide-x md:divide-border/70 dark:md:divide-white/10">
           {/* Left Column: Illustration & Description */}
-          <div className="flex flex-col col-span-3 items-center justify-center px-6 py-8 sm:px-10 sm:py-10">
+          <div className="hidden md:flex flex-col col-span-3 items-center justify-center px-6 py-8 sm:px-10 sm:py-10">
             <Image
               src="/images/illustrations/login-portal-scene.svg"
               alt="Layered organic architectural portal depicting DIEZ workforce and governance"
