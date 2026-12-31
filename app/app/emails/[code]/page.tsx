@@ -20,9 +20,12 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import {
+  AlertCircle,
+  AlertTriangle,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  CheckCircle2,
   Copy,
   Eye,
   GripVertical,
@@ -34,8 +37,40 @@ import {
   Smartphone,
   Trash2,
   Undo2,
-  X,
 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   emailApi,
   hrEmailApi,
@@ -51,8 +86,7 @@ import {
 
 type HrBlock = EmailBlock & { id: string; translate?: boolean };
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+const NONE_SENTINEL = "__NONE__";
 
 function withIds(blocks: EmailBlock[]): HrBlock[] {
   return blocks.map((b, i) => ({
@@ -241,92 +275,88 @@ function SortableBlock({
           onMove(1);
         }
       }}
-      className={`rounded-lg border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`rounded-lg border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
         selected ? "border-primary bg-primary/5" : "border-border bg-background hover:border-primary/40"
       }`}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-lg"
             aria-label={`Drag block ${index + 1}`}
+            className="touch-none cursor-grab text-muted-foreground"
             {...attributes}
             {...listeners}
-            className={`inline-flex min-h-11 min-w-11 touch-none cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted ${FOCUS}`}
           >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-          </button>
+            <GripVertical aria-hidden="true" />
+          </Button>
           <span className="text-xs font-medium capitalize text-muted-foreground">
             {blockLabel}
           </span>
-          {block.translate && (
-            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
-              Translate this
-            </span>
-          )}
+          {block.translate && <Badge tone="warning">Translate this</Badge>}
         </div>
 
         {selected && (
           <div className="flex items-center gap-1">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon-lg"
               aria-label="Move up"
               disabled={index === 0}
               onClick={(e) => {
                 e.stopPropagation();
                 onMove(-1);
               }}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted disabled:opacity-40 ${FOCUS}`}
             >
-              <ArrowUp className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
+              <ArrowUp aria-hidden="true" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-lg"
               aria-label="Move down"
               disabled={index === total - 1}
               onClick={(e) => {
                 e.stopPropagation();
                 onMove(1);
               }}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted disabled:opacity-40 ${FOCUS}`}
             >
-              <ArrowDown className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
+              <ArrowDown aria-hidden="true" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-lg"
               aria-label="Duplicate block"
               onClick={(e) => {
                 e.stopPropagation();
                 onDuplicate();
               }}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:bg-muted ${FOCUS}`}
             >
-              <Copy className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
+              <Copy aria-hidden="true" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-lg"
               aria-label="Remove block"
+              className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
               onClick={(e) => {
                 e.stopPropagation();
                 onRemove();
               }}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-destructive/40 text-destructive hover:bg-destructive/10 ${FOCUS}`}
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
+              <Trash2 aria-hidden="true" />
+            </Button>
           </div>
         )}
       </div>
 
       {(block.type === "heading" || block.type === "text" || block.type === "note") && (
-        <textarea
+        <Textarea
           aria-label={`${blockLabel} text`}
           rows={block.type === "heading" ? 1 : 3}
           value={displayText}
           onChange={(e) => onChange({ ...block, text: e.target.value, translate: false })}
-          className={`w-full rounded-md border border-input bg-background px-3 py-2 text-foreground ${FOCUS} ${
-            block.type === "heading" ? "text-lg font-semibold" : "text-sm"
-          }`}
+          className={block.type === "heading" ? "min-h-11 text-lg font-semibold" : "min-h-20 text-sm"}
         />
       )}
 
@@ -337,8 +367,8 @@ function SortableBlock({
           ) : (
             (block.rows ?? []).map((r, rIdx) => (
               <div key={rIdx} className="grid gap-2 sm:grid-cols-2">
-                <input
-                  type="text"
+                <Input
+                  inputSize="md"
                   aria-label={`Detail label ${rIdx + 1}`}
                   value={r.label}
                   onChange={(e) => {
@@ -347,10 +377,9 @@ function SortableBlock({
                     );
                     onChange({ ...block, rows: nextRows });
                   }}
-                  className={`min-h-10 rounded-md border border-input bg-background px-2.5 text-xs text-foreground ${FOCUS}`}
                 />
-                <input
-                  type="text"
+                <Input
+                  inputSize="md"
                   aria-label={`Detail value ${rIdx + 1}`}
                   value={r.value}
                   onChange={(e) => {
@@ -359,7 +388,6 @@ function SortableBlock({
                     );
                     onChange({ ...block, rows: nextRows });
                   }}
-                  className={`min-h-10 rounded-md border border-input bg-background px-2.5 text-xs text-foreground ${FOCUS}`}
                 />
               </div>
             ))
@@ -369,57 +397,67 @@ function SortableBlock({
 
       {block.type === "button" && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <input
-            type="text"
+          <Input
+            inputSize="lg"
             aria-label="Button text"
             value={block.label ?? ""}
             onChange={(e) => onChange({ ...block, label: e.target.value, translate: false })}
             placeholder="Button text"
-            className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
           />
-          <select
-            aria-label="Button link"
-            value={block.linkVar ?? ""}
-            onChange={(e) => onChange({ ...block, linkVar: e.target.value || undefined })}
-            className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
+          <Select
+            value={block.linkVar || NONE_SENTINEL}
+            onValueChange={(val) =>
+              onChange({ ...block, linkVar: val === NONE_SENTINEL ? undefined : val })
+            }
           >
-            <option value="">Choose a link…</option>
-            {vars
-              .filter((v) => v.kind === "link")
-              .map((v) => (
-                <option key={v.name} value={v.name}>
-                  {v.label}
-                </option>
-              ))}
-          </select>
+            <SelectTrigger size="lg" aria-label="Button link">
+              <SelectValue placeholder="Choose a link…" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE_SENTINEL}>Choose a link…</SelectItem>
+              {vars
+                .filter((v) => v.kind === "link")
+                .map((v) => (
+                  <SelectItem key={v.name} value={v.name}>
+                    {v.label}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
         </div>
       )}
 
       {block.type === "image" && (
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="flex items-center gap-2">
-            <ImageIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <select
-              aria-label="Uploaded picture"
-              value={block.assetId ?? ""}
-              onChange={(e) => onChange({ ...block, assetId: e.target.value || undefined })}
-              className={`min-h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-            >
-              <option value="">Choose picture…</option>
-              {assets.map((a) => (
-                <option key={a.assetId} value={a.assetId}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+            <ImageIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div className="flex-1">
+              <Select
+                value={block.assetId || NONE_SENTINEL}
+                onValueChange={(val) =>
+                  onChange({ ...block, assetId: val === NONE_SENTINEL ? undefined : val })
+                }
+              >
+                <SelectTrigger size="lg" aria-label="Uploaded picture">
+                  <SelectValue placeholder="Choose picture…" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE_SENTINEL}>Choose picture…</SelectItem>
+                  {assets.map((a) => (
+                    <SelectItem key={a.assetId} value={a.assetId}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <input
-            type="text"
+          <Input
+            inputSize="lg"
             aria-label="Picture description"
             value={block.alt ?? ""}
             onChange={(e) => onChange({ ...block, alt: e.target.value })}
             placeholder="Describe this picture"
-            className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
           />
         </div>
       )}
@@ -433,42 +471,37 @@ function SortableBlock({
       {block.type === "divider" && <hr className="my-2 border-border" />}
       {block.type === "spacer" && (
         <div className="flex items-center gap-2">
-          <label className="text-xs text-muted-foreground" htmlFor={`sp-${block.id}`}>
+          <Label className="text-xs font-normal text-muted-foreground" htmlFor={`sp-${block.id}`}>
             Height (px)
-          </label>
-          <input
-            id={`sp-${block.id}`}
-            type="number"
-            min={4}
-            max={120}
-            value={block.height ?? 16}
-            onChange={(e) => onChange({ ...block, height: Number(e.target.value) })}
-            className={`min-h-10 w-24 rounded-md border border-input bg-background px-2 text-xs tabular-nums text-foreground ${FOCUS}`}
-          />
+          </Label>
+          <div className="w-24">
+            <Input
+              id={`sp-${block.id}`}
+              type="number"
+              inputSize="md"
+              min={4}
+              max={120}
+              value={block.height ?? 16}
+              onChange={(e) => onChange({ ...block, height: Number(e.target.value) })}
+              className="tabular-nums"
+            />
+          </div>
         </div>
       )}
 
       {matchedChips.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {matchedChips.map((chip) => (
-            <span
+            <Badge
               key={chip.name}
-              className="inline-flex min-h-8 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
+              tone="accent"
+              removable
+              onRemove={() => onTryDeleteChip(index, chip)}
+              className="min-h-8 rounded-full px-2.5"
             >
               <span>{chip.label}</span>
               {chip.required && <span className="text-[10px] opacity-75">(required)</span>}
-              <button
-                type="button"
-                aria-label={`Remove ${chip.label}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTryDeleteChip(index, chip);
-                }}
-                className={`ms-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary/20 ${FOCUS}`}
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </span>
+            </Badge>
           ))}
         </div>
       )}
@@ -626,12 +659,6 @@ export default function HrEmailEditorPage() {
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (checkOpen) setCheckOpen(false);
-        else if (confirmDisable) setConfirmDisable(false);
-        else if (confirmRollbackId) setConfirmRollbackId(null);
-        return;
-      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && language === "en") {
         if (e.shiftKey) {
           e.preventDefault();
@@ -644,7 +671,7 @@ export default function HrEmailEditorPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo, language, checkOpen, confirmDisable, confirmRollbackId]);
+  }, [undo, redo, language]);
 
   const ensureEnDraft = async (): Promise<string | null> => {
     if (versionId && detail?.versions.find((v) => v.versionId === versionId)?.status === "DRAFT") {
@@ -876,16 +903,22 @@ export default function HrEmailEditorPage() {
 
   if (error && !detail) {
     return (
-      <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-        {error}
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden="true" />
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
     );
   }
 
   if (!detail) {
     return (
-      <div className="py-10 text-sm text-muted-foreground" aria-busy="true">
-        Loading email…
+      <div className="space-y-4" aria-busy="true" aria-label="Loading email">
+        <Skeleton className="h-12 w-72" />
+        <Skeleton className="h-14 w-full rounded-2xl" />
+        <div className="grid gap-6 xl:grid-cols-[1fr_440px]">
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -905,13 +938,17 @@ export default function HrEmailEditorPage() {
   });
   const missingReq = findMissingRequired(activeSubject, activeBlocks, detail.variables);
   const arLive = detail.versions.some((v) => v.language === "ar" && v.status === "PUBLISHED");
+  const selectedLayoutId = (detail as { layoutId?: string }).layoutId || NONE_SENTINEL;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <Link href="/app/emails" className={`inline-flex min-h-9 items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground ${FOCUS}`}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <Link
+            href="/app/emails"
+            className="inline-flex min-h-9 items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
             Back to all emails
           </Link>
           <h2 className="break-words text-xl font-semibold text-foreground">{detail.name}</h2>
@@ -919,118 +956,124 @@ export default function HrEmailEditorPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span
+          <Badge
             role="status"
             aria-live="polite"
-            className={`rounded-full px-3 py-1 text-xs font-medium ${saveLabel ? "bg-muted text-muted-foreground" : "sr-only"}`}
+            tone="neutral"
+            className={saveLabel ? "rounded-full px-3 py-1" : "sr-only"}
           >
             {saveLabel}
-          </span>
-          <button
-            type="button"
+          </Badge>
+          <Button
+            variant="outline"
+            size="lg"
+            className="text-sm"
+            icon={Undo2}
             onClick={undo}
             disabled={language === "ar" || !undoStack.length}
             aria-label="Undo"
-            title={language === "ar" ? "Undo is available in English mode" : undefined}
-            className={`inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-sm disabled:opacity-40 ${FOCUS}`}
+            tooltip={language === "ar" ? "Undo is available in English mode" : undefined}
           >
-            <Undo2 className="h-4 w-4" aria-hidden="true" />
             Undo
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="text-sm"
+            icon={Redo2}
             onClick={redo}
             disabled={language === "ar" || !redoStack.length}
             aria-label="Redo"
-            title={language === "ar" ? "Redo is available in English mode" : undefined}
-            className={`inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-sm disabled:opacity-40 ${FOCUS}`}
+            tooltip={language === "ar" ? "Redo is available in English mode" : undefined}
           >
-            <Redo2 className="h-4 w-4" aria-hidden="true" />
             Redo
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="text-sm"
+            icon={Send}
             onClick={() => void sendTest()}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
           >
-            <Send className="h-4 w-4" aria-hidden="true" />
             Send me a test
-          </button>
-          <button
-            type="button"
-            onClick={() => void openCheck()}
-            className={`min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 ${FOCUS}`}
-          >
+          </Button>
+          <Button size="lg" className="text-sm" onClick={() => void openCheck()}>
             Make {language === "ar" ? "Arabic" : "it"} live
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Controls bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3 text-sm">
+      <Card padding="sm" className="flex-row flex-wrap items-center gap-3 text-sm">
         {detail.isSecurity ? (
-          <span className="inline-flex min-h-11 items-center gap-1.5 text-muted-foreground">
-            <Lock className="h-4 w-4" aria-hidden="true" />
+          <Badge tone="neutral" className="min-h-9 rounded-full px-3">
+            <Lock aria-hidden="true" />
             Always on for security
-          </span>
+          </Badge>
         ) : (
-          <label className="inline-flex min-h-11 items-center gap-2 text-foreground">
-            <input
-              type="checkbox"
+          <div className="flex min-h-11 items-center gap-2.5">
+            <Switch
+              id="hr-email-enabled"
               checked={detail.isEnabled}
-              onChange={() => {
+              onCheckedChange={() => {
                 if (detail.isEnabled) setConfirmDisable(true);
                 else void toggleEnabled(true);
               }}
-              className={`h-4 w-4 rounded accent-primary ${FOCUS}`}
             />
-            {detail.isEnabled ? "Email is on" : "Email is off"}
-          </label>
+            <Label htmlFor="hr-email-enabled" className="text-sm font-normal">
+              {detail.isEnabled ? "Email is on" : "Email is off"}
+            </Label>
+          </div>
         )}
 
-        <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-          <span>Brand style:</span>
-          <select
-            aria-label="Brand style"
-            value={(detail as { layoutId?: string }).layoutId ?? ""}
-            onChange={(e) => void assignLook(e.target.value)}
-            className={`min-h-11 rounded-md border border-input bg-background px-2.5 text-sm text-foreground ${FOCUS}`}
-          >
-            {brands.map((b) => (
-              <option key={b.layoutId} value={b.layoutId}>
-                {b.name}
-                {b.isDefault ? " (default)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Label htmlFor="hr-brand-style" className="text-xs font-normal text-muted-foreground">
+            Brand style:
+          </Label>
+          <div className="w-52">
+            <Select
+              value={selectedLayoutId}
+              onValueChange={(val) => void assignLook(val === NONE_SENTINEL ? "" : val)}
+            >
+              <SelectTrigger id="hr-brand-style" size="lg" aria-label="Brand style">
+                <SelectValue placeholder="Choose style…" />
+              </SelectTrigger>
+              <SelectContent>
+                {brands.map((b) => (
+                  <SelectItem key={b.layoutId} value={b.layoutId}>
+                    {b.name}
+                    {b.isDefault ? " (default)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
         <div className="flex gap-1" role="group" aria-label="Language">
-          <button
-            type="button"
+          <Button
+            variant={language === "en" ? "default" : "outline"}
+            size="sm"
+            className="min-h-11"
             aria-pressed={language === "en"}
             onClick={() => setLanguage("en")}
-            className={`min-h-11 rounded-md border px-3 text-xs font-medium ${FOCUS} ${language === "en" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
           >
             English
-          </button>
+          </Button>
           {arVersionId ? (
-            <button
-              type="button"
+            <Button
+              variant={language === "ar" ? "default" : "outline"}
+              size="sm"
+              className="min-h-11"
               aria-pressed={language === "ar"}
               onClick={() => setLanguage("ar")}
-              className={`min-h-11 rounded-md border px-3 text-xs font-medium ${FOCUS} ${language === "ar" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
             >
               Arabic
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              onClick={() => void startArabic()}
-              className={`min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-            >
+            <Button variant="outline" size="sm" className="min-h-11" onClick={() => void startArabic()}>
               Start Arabic
-            </button>
+            </Button>
           )}
         </div>
 
@@ -1039,355 +1082,329 @@ export default function HrEmailEditorPage() {
             Arabic readers get English until Arabic is live.
           </span>
         )}
-      </div>
-
-      {confirmDisable && (
-        <div
-          role="alertdialog"
-          aria-label="Confirm turning off email"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-foreground"
-        >
-          <span>Turn off <strong>{detail.name}</strong>? New emails of this kind will stop sending.</span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmDisable(false)}
-              className={`min-h-10 rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted ${FOCUS}`}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => void toggleEnabled(false)}
-              className={`min-h-10 rounded-md bg-destructive px-3 text-xs font-medium text-destructive-foreground hover:opacity-90 ${FOCUS}`}
-            >
-              Turn off email
-            </button>
-          </div>
-        </div>
-      )}
+      </Card>
 
       {saveError && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          <span>{saveError}</span>
-          <button
-            type="button"
-            onClick={() => void saveNow(language, activeSubject, activeBlocks)}
-            className={`min-h-10 rounded-md border border-destructive/40 bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-          >
-            Retry save
-          </button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden="true" />
+          <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
+            <span>{saveError}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void saveNow(language, activeSubject, activeBlocks)}
+            >
+              Retry save
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {error && (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden="true" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {notice && (
-        <div role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-200">
-          {notice}
-        </div>
+        <Alert variant="success" role="status">
+          <CheckCircle2 aria-hidden="true" />
+          <AlertDescription>{notice}</AlertDescription>
+        </Alert>
       )}
       {missingReq.length > 0 && (
-        <div role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
-          {missingReq.map((m) => `The ${m.label.toLowerCase()} must stay in this email.`).join(" ")}
-        </div>
+        <Alert variant="warning">
+          <AlertTriangle aria-hidden="true" />
+          <AlertDescription>
+            {missingReq.map((m) => `The ${m.label.toLowerCase()} must stay in this email.`).join(" ")}
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_440px]">
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          {language === "ar" && arVersionId ? (
-            <div className="space-y-4" dir="rtl">
-              <div className="space-y-1.5">
-                <label htmlFor="hr-ar-subject" className="block text-sm font-medium text-foreground">
-                  Subject line (Arabic)
-                </label>
-                <input
+        <Card>
+          <CardContent className="space-y-4">
+            {language === "ar" && arVersionId ? (
+              <div className="space-y-4" dir="rtl">
+                <Input
                   id="hr-ar-subject"
-                  type="text"
+                  label="Subject line (Arabic)"
+                  inputSize="lg"
                   value={arSubject}
                   onChange={(e) => {
                     setArSubject(e.target.value);
                     triggerArAutosave(e.target.value, arBlocks);
                   }}
-                  className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
                 />
-              </div>
 
-              <div className="space-y-3">
-                {arBlocks.map((b, i) => (
-                  <div key={b.id} className="rounded-lg border border-border bg-background p-3">
-                    <div className="mb-1.5 flex items-center gap-2">
-                      <span className="text-xs capitalize text-muted-foreground">{b.type}</span>
-                      {b.translate && (
-                        <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
-                          Translate this
-                        </span>
+                <div className="space-y-3">
+                  {arBlocks.map((b, i) => (
+                    <div key={b.id} className="rounded-lg border border-border bg-background p-3">
+                      <div className="mb-1.5 flex items-center gap-2">
+                        <span className="text-xs capitalize text-muted-foreground">{b.type}</span>
+                        {b.translate && <Badge tone="warning">Translate this</Badge>}
+                      </div>
+                      {(b.type === "heading" || b.type === "text" || b.type === "note") && (
+                        <Textarea
+                          aria-label={`Arabic ${b.type} ${i + 1}`}
+                          rows={b.type === "heading" ? 1 : 3}
+                          value={b.text ?? ""}
+                          onChange={(e) => {
+                            const next = arBlocks.map((x, idx) =>
+                              idx === i ? { ...x, text: e.target.value, translate: false } : x,
+                            );
+                            setArBlocks(next);
+                            triggerArAutosave(arSubject, next);
+                          }}
+                          className="min-h-14 text-sm"
+                        />
+                      )}
+                      {b.type === "button" && (
+                        <Input
+                          inputSize="lg"
+                          aria-label={`Arabic button ${i + 1}`}
+                          value={b.label ?? ""}
+                          onChange={(e) => {
+                            const next = arBlocks.map((x, idx) =>
+                              idx === i ? { ...x, label: e.target.value, translate: false } : x,
+                            );
+                            setArBlocks(next);
+                            triggerArAutosave(arSubject, next);
+                          }}
+                        />
+                      )}
+                      {(b.type === "image" || b.type === "pin" || b.type === "details" || b.type === "divider" || b.type === "spacer") && (
+                        <p className="text-xs text-muted-foreground">
+                          {b.type === "pin"
+                            ? `Verification code box ({{${b.codeVar || "code"}}})`
+                            : b.type === "image"
+                              ? `Picture: ${b.alt || "Email picture"}`
+                              : b.type === "details"
+                                ? `Details list (${(b.rows ?? []).length} rows)`
+                                : b.type === "divider"
+                                  ? "Horizontal divider line"
+                                  : `Space (${b.height ?? 16}px)`}
+                        </p>
                       )}
                     </div>
-                    {(b.type === "heading" || b.type === "text" || b.type === "note") && (
-                      <textarea
-                        aria-label={`Arabic ${b.type} ${i + 1}`}
-                        rows={b.type === "heading" ? 1 : 3}
-                        value={b.text ?? ""}
-                        onChange={(e) => {
-                          const next = arBlocks.map((x, idx) =>
-                            idx === i ? { ...x, text: e.target.value, translate: false } : x,
-                          );
-                          setArBlocks(next);
-                          triggerArAutosave(arSubject, next);
-                        }}
-                        className={`w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ${FOCUS}`}
-                      />
-                    )}
-                    {b.type === "button" && (
-                      <input
-                        type="text"
-                        aria-label={`Arabic button ${i + 1}`}
-                        value={b.label ?? ""}
-                        onChange={(e) => {
-                          const next = arBlocks.map((x, idx) =>
-                            idx === i ? { ...x, label: e.target.value, translate: false } : x,
-                          );
-                          setArBlocks(next);
-                          triggerArAutosave(arSubject, next);
-                        }}
-                        className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-                      />
-                    )}
-                    {(b.type === "image" || b.type === "pin" || b.type === "details" || b.type === "divider" || b.type === "spacer") && (
-                      <p className="text-xs text-muted-foreground">
-                        {b.type === "pin"
-                          ? `Verification code box ({{${b.codeVar || "code"}}})`
-                          : b.type === "image"
-                            ? `Picture: ${b.alt || "Email picture"}`
-                            : b.type === "details"
-                              ? `Details list (${(b.rows ?? []).length} rows)`
-                              : b.type === "divider"
-                                ? "Horizontal divider line"
-                                : `Space (${b.height ?? 16}px)`}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <label htmlFor="hr-subject" className="block text-sm font-medium text-foreground">
-                  Subject line
-                </label>
-                <input
+            ) : (
+              <>
+                <Input
                   id="hr-subject"
-                  type="text"
+                  label="Subject line"
+                  inputSize="lg"
                   value={subject}
                   onChange={(e) => {
                     pushHistory(e.target.value, blocks);
                     triggerEnAutosave(e.target.value, blocks);
                   }}
-                  className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
                 />
-              </div>
 
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-                  <div className="space-y-3">
-                    {blocks.map((b, i) => (
-                      <SortableBlock
-                        key={b.id}
-                        block={b}
-                        index={i}
-                        total={blocks.length}
-                        selected={selectedIdx === i}
-                        onSelect={() => setSelectedIdx(i)}
-                        onChange={(next) => updateBlock(i, next)}
-                        onMove={(delta) => moveBlock(i, delta)}
-                        onDuplicate={() => {
-                          nextIdRef.current += 1;
-                          const copy = { ...b, id: `b-${nextIdRef.current}` };
-                          const arr = [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)];
-                          pushHistory(subject, arr);
-                          triggerEnAutosave(subject, arr);
-                        }}
-                        onRemove={() => {
-                          const arr = blocks.filter((_, idx) => idx !== i);
-                          pushHistory(subject, arr);
-                          triggerEnAutosave(subject, arr);
-                        }}
-                        onTryDeleteChip={onTryDeleteChip}
-                        vars={detail.variables}
-                        assets={assets}
-                        dir="ltr"
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-              </DndContext>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                  <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                    <div className="space-y-3">
+                      {blocks.map((b, i) => (
+                        <SortableBlock
+                          key={b.id}
+                          block={b}
+                          index={i}
+                          total={blocks.length}
+                          selected={selectedIdx === i}
+                          onSelect={() => setSelectedIdx(i)}
+                          onChange={(next) => updateBlock(i, next)}
+                          onMove={(delta) => moveBlock(i, delta)}
+                          onDuplicate={() => {
+                            nextIdRef.current += 1;
+                            const copy = { ...b, id: `b-${nextIdRef.current}` };
+                            const arr = [...blocks.slice(0, i + 1), copy, ...blocks.slice(i + 1)];
+                            pushHistory(subject, arr);
+                            triggerEnAutosave(subject, arr);
+                          }}
+                          onRemove={() => {
+                            const arr = blocks.filter((_, idx) => idx !== i);
+                            pushHistory(subject, arr);
+                            triggerEnAutosave(subject, arr);
+                          }}
+                          onTryDeleteChip={onTryDeleteChip}
+                          vars={detail.variables}
+                          assets={assets}
+                          dir="ltr"
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
 
-              <div className="flex flex-wrap gap-1.5 border-t border-border pt-3">
-                {(
-                  [
-                    ["heading", "Heading"],
-                    ["text", "Text"],
-                    ["button", "Button"],
-                    ["image", "Picture"],
-                    ["note", "Note box"],
-                    ["divider", "Line"],
-                    ["spacer", "Space"],
-                  ] as Array<[EmailBlock["type"], string]>
-                ).map(([t, label]) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => addBlock(t)}
-                    className={`min-h-11 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-                  >
-                    + {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="space-y-2 border-t border-border pt-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Insert information into selected box (fields marked * are required):
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {detail.variables.map((v) => (
-                    <button
-                      key={v.name}
-                      type="button"
-                      onClick={() => insertChip(v)}
-                      className={`inline-flex min-h-10 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20 ${FOCUS}`}
+                <div className="flex flex-wrap gap-1.5 border-t border-border pt-3">
+                  {(
+                    [
+                      ["heading", "Heading"],
+                      ["text", "Text"],
+                      ["button", "Button"],
+                      ["image", "Picture"],
+                      ["note", "Note box"],
+                      ["divider", "Line"],
+                      ["spacer", "Space"],
+                    ] as Array<[EmailBlock["type"], string]>
+                  ).map(([t, label]) => (
+                    <Button
+                      key={t}
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      onClick={() => addBlock(t)}
                     >
-                      <span>{v.label}</span>
-                      {v.required && <span className="text-[10px]">*</span>}
-                    </button>
+                      + {label}
+                    </Button>
                   ))}
                 </div>
-              </div>
-            </>
-          )}
-        </div>
 
-        <aside className="space-y-3 rounded-xl border border-border bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-foreground">Live preview</h3>
+                <div className="space-y-2 border-t border-border pt-3">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Insert information into selected box (fields marked * are required):
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {detail.variables.map((v) => (
+                      <Button
+                        key={v.name}
+                        variant="outline"
+                        size="sm"
+                        className="min-h-10 rounded-full border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
+                        onClick={() => insertChip(v)}
+                      >
+                        <span>{v.label}</span>
+                        {v.required && <span className="text-[10px]">*</span>}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card padding="sm">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-sm">Live preview</CardTitle>
             <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
+              <Button
+                variant={showExample ? "default" : "outline"}
+                size="sm"
+                className="min-h-10"
+                icon={Eye}
                 aria-pressed={showExample}
                 onClick={() => setShowExample((s) => !s)}
-                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${FOCUS} ${showExample ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
               >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 Example
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant={device === "desktop" ? "default" : "outline"}
+                size="sm"
+                className="min-h-10"
+                icon={Monitor}
                 aria-pressed={device === "desktop"}
                 onClick={() => setDevice("desktop")}
-                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${FOCUS} ${device === "desktop" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
               >
-                <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
                 Computer
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant={device === "phone" ? "default" : "outline"}
+                size="sm"
+                className="min-h-10"
+                icon={Smartphone}
                 aria-pressed={device === "phone"}
                 onClick={() => setDevice("phone")}
-                className={`inline-flex min-h-10 items-center gap-1 rounded border px-2.5 text-xs ${FOCUS} ${device === "phone" ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
               >
-                <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
                 Phone
-              </button>
+              </Button>
             </div>
-          </div>
+          </CardHeader>
 
-          <div className="flex justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-2">
-            <iframe
-              title="Live email preview"
-              sandbox=""
-              srcDoc={activePreviewHtml}
-              className={`h-[480px] rounded bg-white transition-all ${device === "phone" ? "w-[360px]" : "w-full"}`}
-            />
-          </div>
-        </aside>
+          <CardContent>
+            <div className="flex justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-2">
+              <iframe
+                title="Live email preview"
+                sandbox=""
+                srcDoc={activePreviewHtml}
+                className={`h-[480px] rounded bg-white transition-all ${device === "phone" ? "w-[360px]" : "w-full"}`}
+              />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Audience group override */}
-      <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-semibold text-foreground">Who gets this email</h3>
-            <p className="text-xs text-muted-foreground">
+            <CardTitle>Who gets this email</CardTitle>
+            <CardDescription>
               {detail.variants.length} {detail.variants.length === 1 ? "group" : "groups"} configured.
-            </p>
+            </CardDescription>
           </div>
-          <button
-            type="button"
-            onClick={() => setDiffOpen((o) => !o)}
-            className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-          >
+          <Button variant="outline" size="sm" className="min-h-11" onClick={() => setDiffOpen((o) => !o)}>
             Make a different email for some people
-          </button>
-        </div>
+          </Button>
+        </CardHeader>
         {diffOpen && (
-          <div className="grid gap-2 rounded-lg border border-border bg-background p-3 sm:grid-cols-3">
-            <input
-              type="text"
-              aria-label="Group label"
-              placeholder="Name (e.g. Priority vendors)"
-              value={diffName}
-              onChange={(e) => setDiffName(e.target.value)}
-              className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-            />
-            <input
-              type="text"
-              aria-label="Vendor group"
-              placeholder="Vendor group ID or name"
-              value={diffGroup}
-              onChange={(e) => setDiffGroup(e.target.value)}
-              className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-            />
-            <button
-              type="button"
-              onClick={async () => {
-                if (!diffName.trim()) return;
-                setError(null);
-                try {
-                  await emailApi.addVariant(detail.templateId, {
-                    name: diffName.trim(),
-                    audienceKind: "VENDOR_GROUP",
-                    audienceValue: diffGroup.trim() || null,
-                    priority: 50,
-                  });
-                  setDiffName("");
-                  setDiffGroup("");
-                  setDiffOpen(false);
-                  setNotice("Added a different email for that vendor group.");
-                  await load();
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : "Could not add that group.");
-                }
-              }}
-              className={`min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground ${FOCUS}`}
-            >
-              Add group
-            </button>
-          </div>
+          <CardContent>
+            <div className="grid gap-2 rounded-lg border border-border bg-background p-3 sm:grid-cols-3">
+              <Input
+                inputSize="lg"
+                aria-label="Group label"
+                placeholder="Name (e.g. Priority vendors)"
+                value={diffName}
+                onChange={(e) => setDiffName(e.target.value)}
+              />
+              <Input
+                inputSize="lg"
+                aria-label="Vendor group"
+                placeholder="Vendor group ID or name"
+                value={diffGroup}
+                onChange={(e) => setDiffGroup(e.target.value)}
+              />
+              <Button
+                size="lg"
+                className="text-sm"
+                onClick={async () => {
+                  if (!diffName.trim()) return;
+                  setError(null);
+                  try {
+                    await emailApi.addVariant(detail.templateId, {
+                      name: diffName.trim(),
+                      audienceKind: "VENDOR_GROUP",
+                      audienceValue: diffGroup.trim() || null,
+                      priority: 50,
+                    });
+                    setDiffName("");
+                    setDiffGroup("");
+                    setDiffOpen(false);
+                    setNotice("Added a different email for that vendor group.");
+                    await load();
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Could not add that group.");
+                  }
+                }}
+              >
+                Add group
+              </Button>
+            </div>
+          </CardContent>
         )}
-      </div>
+      </Card>
 
       {/* Earlier versions */}
-      <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-foreground">
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle>
             Earlier versions ({language === "ar" ? "Arabic" : "English"})
-          </h3>
-          <button
-            type="button"
+          </CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-11"
             onClick={async () => {
               if (!variantId) return;
               setError(null);
@@ -1399,161 +1416,192 @@ export default function HrEmailEditorPage() {
                 setError(err instanceof Error ? err.message : "Could not open the original wording.");
               }
             }}
-            className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
           >
             Start again from the app&apos;s original
-          </button>
-        </div>
-        {history.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No earlier versions yet.</p>
-        ) : (
-          <ul className="divide-y divide-border text-sm">
-            {history.map((h) => (
-              <li key={h.versionId} className="space-y-2 py-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {history.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No earlier versions yet.</p>
+          ) : (
+            <ul className="divide-y divide-border text-sm">
+              {history.map((h) => (
+                <li key={h.versionId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div>
-                    <span className="font-medium text-foreground">
-                      {h.status === "PUBLISHED" ? "Live" : h.status === "DRAFT" ? "Changes not live yet" : "Earlier version"}
-                    </span>
+                    <Badge
+                      tone={
+                        h.status === "PUBLISHED"
+                          ? "success"
+                          : h.status === "DRAFT"
+                            ? "warning"
+                            : "neutral"
+                      }
+                    >
+                      {h.status === "PUBLISHED"
+                        ? "Live"
+                        : h.status === "DRAFT"
+                          ? "Changes not live yet"
+                          : "Earlier version"}
+                    </Badge>
                     {h.publishedByName && (
                       <span className="ms-2 text-xs text-muted-foreground">by {h.publishedByName}</span>
                     )}
-                    {h.changeNote && <p className="break-words text-xs text-muted-foreground">{h.changeNote}</p>}
+                    {h.changeNote && (
+                      <p className="mt-1 break-words text-xs text-muted-foreground">{h.changeNote}</p>
+                    )}
                   </div>
                   {h.status === "ARCHIVED" && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
                       onClick={() => setConfirmRollbackId(h.versionId)}
-                      className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
                     >
                       Go back to this one
-                    </button>
+                    </Button>
                   )}
-                </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
-                {confirmRollbackId === h.versionId && (
-                  <div
-                    role="alertdialog"
-                    aria-label="Confirm restoring earlier version"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-foreground"
-                  >
-                    <span>Make this earlier version live right away?</span>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmRollbackId(null)}
-                        className={`min-h-9 rounded-md border border-border bg-background px-3 font-medium hover:bg-muted ${FOCUS}`}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setError(null);
-                          try {
-                            await emailApi.rollbackVersion(h.versionId);
-                            setConfirmRollbackId(null);
-                            setNotice("Restored earlier version.");
-                            await load();
-                          } catch (err) {
-                            setError(err instanceof Error ? err.message : "Could not restore version.");
-                          }
-                        }}
-                        className={`min-h-9 rounded-md bg-primary px-3 font-medium text-primary-foreground hover:opacity-90 ${FOCUS}`}
-                      >
-                        Restore now
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {/* Confirm disable live email */}
+      <AlertDialog open={confirmDisable} onOpenChange={setConfirmDisable} tone="destructive">
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Turn off this email?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Turn off <strong>{detail.name}</strong>? New emails of this kind will stop sending.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-confirm-cancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => void toggleEnabled(false)}
+            >
+              Turn off email
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirm rollback version */}
+      <AlertDialog
+        open={Boolean(confirmRollbackId)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRollbackId(null);
+        }}
+        tone="default"
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore this earlier version?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This earlier version will go live right away and replace the current wording.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-confirm-cancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!confirmRollbackId) return;
+                setError(null);
+                try {
+                  await emailApi.rollbackVersion(confirmRollbackId);
+                  setConfirmRollbackId(null);
+                  setNotice("Restored earlier version.");
+                  await load();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Could not restore version.");
+                }
+              }}
+            >
+              Restore now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Check before making it live */}
-      {checkOpen && changes && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="check-live-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6">
-            <h2 id="check-live-title" className="text-lg font-semibold text-foreground">
+      <Dialog open={checkOpen} onOpenChange={setCheckOpen}>
+        <DialogContent className="max-h-[90vh] sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
               Check before making {language === "ar" ? "Arabic" : "it"} live
-            </h2>
+            </DialogTitle>
+          </DialogHeader>
 
-            {changes.blockers.length > 0 && (
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                <p className="font-medium">Fix these first:</p>
-                <ul className="mt-1 list-disc ps-5">
-                  {changes.blockers.map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {changes.warnings.length > 0 && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
-                <p className="font-medium">Worth checking:</p>
-                <ul className="mt-1 list-disc ps-5">
-                  {changes.warnings.map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">What changed:</p>
-              {changes.changes.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No changes compared with the live email.</p>
-              ) : (
-                <ul className="list-disc space-y-1 ps-5 text-xs text-muted-foreground">
-                  {changes.changes.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
+          {changes && (
+            <div className="space-y-4">
+              {changes.blockers.length > 0 && (
+                <Alert variant="destructive">
+                  <AlertCircle aria-hidden="true" />
+                  <AlertDescription>
+                    <p className="font-medium">Fix these first:</p>
+                    <ul className="mt-1 list-disc ps-5">
+                      {changes.blockers.map((b) => (
+                        <li key={b}>{b}</li>
+                      ))}
+                    </ul>
+                  </AlertDescription>
+                </Alert>
               )}
-            </div>
 
-            <div className="space-y-1">
-              <label htmlFor="change-note-input" className="block text-sm font-medium text-foreground">
-                Why did you change it?
-              </label>
-              <input
+              {changes.warnings.length > 0 && (
+                <Alert variant="warning">
+                  <AlertTriangle aria-hidden="true" />
+                  <AlertDescription>
+                    <p className="font-medium">Worth checking:</p>
+                    <ul className="mt-1 list-disc ps-5">
+                      {changes.warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">What changed:</p>
+                {changes.changes.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No changes compared with the live email.</p>
+                ) : (
+                  <ul className="list-disc space-y-1 ps-5 text-xs text-muted-foreground">
+                    {changes.changes.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <Input
                 id="change-note-input"
-                type="text"
+                label="Why did you change it?"
+                inputSize="lg"
                 value={changeNote}
                 onChange={(e) => setChangeNote(e.target.value)}
                 placeholder="Optional short note"
-                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
             </div>
+          )}
 
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setCheckOpen(false)}
-                className={`min-h-11 rounded-md border border-border px-4 text-sm font-medium text-foreground ${FOCUS}`}
-              >
-                Keep editing
-              </button>
-              <button
-                type="button"
-                disabled={goingLive || changes.blockers.length > 0}
-                onClick={() => void makeLive()}
-                className={`min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 ${FOCUS}`}
-              >
-                {goingLive ? "Saving…" : "Make it live"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCheckOpen(false)}>
+              Keep editing
+            </Button>
+            <Button
+              loading={goingLive}
+              disabled={!changes || changes.blockers.length > 0}
+              onClick={() => void makeLive()}
+            >
+              {goingLive ? "Saving…" : "Make it live"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

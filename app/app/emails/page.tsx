@@ -2,13 +2,24 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Clock, Lock } from "lucide-react";
+import { AlertCircle, Clock, Lock } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { hrEmailApi, type HrEmailMap, type HrTimingChip } from "@/lib/api/email";
 
 type ListFilter = "ALL" | "VENDORS" | "STAFF" | "DRAFT";
-
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
 
 export default function HrAllEmailsPage() {
   const [data, setData] = React.useState<HrEmailMap | null>(null);
@@ -35,15 +46,6 @@ export default function HrAllEmailsPage() {
     return () => clearTimeout(t);
   }, [load]);
 
-  React.useEffect(() => {
-    if (!editingChip) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setEditingChip(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [editingChip]);
-
   const saveTiming = async () => {
     if (!editingChip) return;
     const nums = chipDraft
@@ -69,23 +71,28 @@ export default function HrAllEmailsPage() {
 
   if (error) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-        <span>{error}</span>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className={`min-h-10 rounded-md border border-destructive/40 bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-        >
-          Retry
-        </button>
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden="true" />
+        <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={() => void load()}>
+            Retry
+          </Button>
+        </AlertDescription>
+      </Alert>
     );
   }
 
   if (!data) {
     return (
-      <div className="py-10 text-sm text-muted-foreground" aria-busy="true">
-        Loading emails…
+      <div className="space-y-4" aria-busy="true" aria-label="Loading emails">
+        <Skeleton className="h-14 w-full rounded-2xl" />
+        <div className="flex gap-2">
+          <Skeleton className="h-10 w-20 rounded-md" />
+          <Skeleton className="h-10 w-28 rounded-md" />
+          <Skeleton className="h-10 w-28 rounded-md" />
+        </div>
+        <Skeleton className="h-48 w-full rounded-2xl" />
       </div>
     );
   }
@@ -105,10 +112,9 @@ export default function HrAllEmailsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Delivery health bar (single focused job, no duplicate tab CTAs) */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-4 py-3.5 text-sm text-foreground">
+      <Card padding="sm" className="flex-row flex-wrap items-center gap-2.5 text-sm text-foreground">
         <span
-          className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
+          className={`inline-block size-2.5 shrink-0 rounded-full ${
             hasFailures ? "bg-amber-500" : "bg-emerald-500"
           }`}
           aria-hidden="true"
@@ -119,7 +125,7 @@ export default function HrAllEmailsPage() {
               {data.deliverySummary.sent24h} sent in the last 24 hours.{" "}
               <Link
                 href="/app/emails/log?status=FAILED"
-                className={`rounded font-medium underline underline-offset-4 hover:text-primary ${FOCUS}`}
+                className="rounded font-medium underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 {data.deliverySummary.failed24h} couldn&apos;t be delivered: see why
               </Link>
@@ -128,7 +134,7 @@ export default function HrAllEmailsPage() {
             data.deliverySummary.message
           )}
         </span>
-      </div>
+      </Card>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter emails">
         {(
@@ -139,54 +145,43 @@ export default function HrAllEmailsPage() {
             ["DRAFT", "Not live yet"],
           ] as Array<[ListFilter, string]>
         ).map(([key, label]) => (
-          <button
+          <Button
             key={key}
-            type="button"
+            variant={filter === key ? "default" : "outline"}
+            size="lg"
+            className="rounded-full text-sm"
             aria-pressed={filter === key}
             onClick={() => setFilter(key)}
-            className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${FOCUS} ${
-              filter === key
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background text-foreground hover:bg-muted"
-            }`}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {totalMatches === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-6 text-sm">
+        <Card className="flex-row flex-wrap items-center justify-between gap-3 text-sm">
           <p className="text-muted-foreground">No emails match this filter.</p>
-          <button
-            type="button"
-            onClick={() => setFilter("ALL")}
-            className={`min-h-11 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
-          >
+          <Button variant="outline" onClick={() => setFilter("ALL")}>
             Show all
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <div className="space-y-6">
           {data.areas.map((area) => {
             const emails = area.emails.filter(filterMatch);
             if (emails.length === 0) return null;
             return (
-              <section
+              <Card
                 key={area.areaKey}
+                padding="none"
+                className="gap-0 overflow-hidden"
                 aria-labelledby={`area-${area.areaKey}`}
-                className="overflow-hidden rounded-xl border border-border bg-card"
               >
-                <div className="border-b border-border bg-muted/30 px-5 py-3.5">
-                  <h2
-                    id={`area-${area.areaKey}`}
-                    className="text-base font-semibold text-foreground"
-                  >
-                    {area.areaName}
-                  </h2>
-                </div>
+                <CardHeader className="border-b border-border/70 bg-muted/30 px-5 py-3.5">
+                  <CardTitle id={`area-${area.areaKey}`}>{area.areaName}</CardTitle>
+                </CardHeader>
 
-                <ul className="divide-y divide-border">
+                <ul className="divide-y divide-border/70">
                   {emails.map((email) => (
                     <li
                       key={email.code}
@@ -196,27 +191,27 @@ export default function HrAllEmailsPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/app/emails/${encodeURIComponent(email.code)}`}
-                            className={`break-words rounded text-sm font-semibold text-foreground hover:text-primary ${FOCUS}`}
+                            className="break-words rounded text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                           >
                             {email.name}
                           </Link>
                           {email.isSecurity && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
-                              <Lock className="h-3 w-3" aria-hidden="true" />
+                            <Badge tone="neutral">
+                              <Lock aria-hidden="true" />
                               Always on for security
-                            </span>
+                            </Badge>
                           )}
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                          <Badge
+                            tone={
                               email.status === "Off"
-                                ? "bg-muted text-muted-foreground"
+                                ? "neutral"
                                 : email.status.startsWith("Live")
-                                  ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
-                                  : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                            }`}
+                                  ? "success"
+                                  : "warning"
+                            }
                           >
                             {email.status}
-                          </span>
+                          </Badge>
                         </div>
 
                         <p className="break-words text-xs text-muted-foreground">
@@ -231,9 +226,9 @@ export default function HrAllEmailsPage() {
                               : "English"}
                           </span>
                           {email.layoutName && (
-                            <span className="rounded bg-muted px-1.5 py-0.5 text-foreground">
+                            <Badge tone="neutral" className="text-[11px] font-normal text-foreground">
                               Brand style: {email.layoutName}
-                            </span>
+                            </Badge>
                           )}
                           {email.differentVersionCount > 0 && (
                             <span>
@@ -247,93 +242,77 @@ export default function HrAllEmailsPage() {
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {email.timingChip &&
                           (email.timingChip.canEdit ? (
-                            <button
-                              type="button"
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="min-h-11 rounded-full"
+                              icon={Clock}
                               onClick={() => {
                                 setChipNotice(null);
                                 setEditingChip(email.timingChip);
                                 setChipDraft(email.timingChip!.value.join(", "));
                               }}
-                              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
                             >
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                               {email.timingChip.displayText}
-                            </button>
+                            </Button>
                           ) : (
-                            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-muted/30 px-3 text-xs text-muted-foreground">
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Badge tone="neutral" className="min-h-11 rounded-full px-3 font-normal">
+                              <Clock aria-hidden="true" />
                               <span>{email.timingChip.displayText}</span>
                               {email.timingChip.readOnlyHint && (
                                 <span className="ms-1 text-[11px] italic">
                                   ({email.timingChip.readOnlyHint})
                                 </span>
                               )}
-                            </span>
+                            </Badge>
                           ))}
 
-                        <Link
-                          href={`/app/emails/${encodeURIComponent(email.code)}`}
-                          className={`inline-flex min-h-11 items-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
-                        >
-                          Edit
-                        </Link>
+                        <Button asChild variant="outline" size="lg" className="text-sm">
+                          <Link href={`/app/emails/${encodeURIComponent(email.code)}`}>
+                            Edit
+                          </Link>
+                        </Button>
                       </div>
                     </li>
                   ))}
                 </ul>
-              </section>
+              </Card>
             );
           })}
         </div>
       )}
 
-      {editingChip && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="timing-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6">
-            <h2 id="timing-dialog-title" className="text-lg font-semibold text-foreground">
-              {editingChip.label}
-            </h2>
-            <p id="timing-dialog-help" className="text-sm text-muted-foreground">
-              Enter numbers separated by commas ({editingChip.unit}).
-            </p>
-            <input
-              type="text"
-              aria-label={editingChip.label}
-              aria-describedby="timing-dialog-help"
-              value={chipDraft}
-              onChange={(e) => setChipDraft(e.target.value)}
-              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-            />
-            {chipNotice && (
-              <p role="alert" className="text-xs text-destructive">
-                {chipNotice}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingChip(null)}
-                className={`min-h-11 rounded-md border border-border px-4 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={chipSaving}
-                onClick={() => void saveTiming()}
-                className={`min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
-              >
-                {chipSaving ? "Saving…" : "Save timing"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={Boolean(editingChip)}
+        onOpenChange={(open) => {
+          if (!open) setEditingChip(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editingChip?.label}</DialogTitle>
+            <DialogDescription>
+              Enter numbers separated by commas ({editingChip?.unit}).
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            type="text"
+            inputSize="lg"
+            aria-label={editingChip?.label ?? "Timing"}
+            value={chipDraft}
+            onChange={(e) => setChipDraft(e.target.value)}
+            error={chipNotice ?? undefined}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingChip(null)}>
+              Cancel
+            </Button>
+            <Button loading={chipSaving} onClick={() => void saveTiming()}>
+              {chipSaving ? "Saving…" : "Save timing"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

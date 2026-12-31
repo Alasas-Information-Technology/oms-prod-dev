@@ -1,8 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { Monitor, Plus, Smartphone, Star, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle2, Monitor, Plus, Smartphone, Star, Upload } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { emailApi, hrEmailApi, type HrBrandStyle } from "@/lib/api/email";
 
 const SWATCHES = [
@@ -12,9 +26,6 @@ const SWATCHES = [
   { name: "Charcoal", hex: "#1f2937" },
   { name: "Burgundy", hex: "#7f1d1d" },
 ];
-
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
 
 function contrastRatio(hexA: string, hexB: string): number {
   const lum = (hex: string) => {
@@ -241,8 +252,15 @@ export default function HrBrandStylesPage() {
 
   if (loading && brands.length === 0) {
     return (
-      <div className="py-10 text-sm text-muted-foreground" aria-busy="true">
-        Loading brand styles…
+      <div className="space-y-4" aria-busy="true" aria-label="Loading brand styles">
+        <div className="flex gap-2">
+          <Skeleton className="h-11 w-36 rounded-lg" />
+          <Skeleton className="h-11 w-40 rounded-lg" />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -253,245 +271,227 @@ export default function HrBrandStylesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         {brands.map((b) => (
-          <button
+          <Button
             key={b.layoutId}
-            type="button"
+            variant="outline"
+            size="lg"
             aria-pressed={selectedId === b.layoutId}
             onClick={() => hydrateFromBrand(b)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors ${FOCUS} ${
+            className={`text-sm ${
               selectedId === b.layoutId
                 ? "border-primary bg-primary/10 text-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted"
+                : ""
             }`}
           >
             <span
-              className="inline-block h-3.5 w-3.5 rounded-full border border-black/15"
+              className="inline-block size-3.5 rounded-full border border-black/15"
               style={{ backgroundColor: b.branding.primaryColor || "#0f2942" }}
               aria-hidden="true"
             />
             <span>{b.name}</span>
-            {b.isDefault && <Star className="h-3.5 w-3.5 text-amber-600" aria-label="Default" />}
+            {b.isDefault && <Star className="size-3.5 text-amber-600" aria-label="Default" />}
             <span className="text-xs text-muted-foreground">({b.usageCount})</span>
-          </button>
+          </Button>
         ))}
 
-        <button
-          type="button"
-          onClick={startNew}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+        <Button variant="outline" size="lg" icon={Plus} className="border-dashed text-sm" onClick={startNew}>
           New brand style
-        </button>
+        </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-5 rounded-xl border border-border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-foreground">
+        <Card>
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-lg">
               {selectedId === "NEW" ? "New brand style" : activeBrand?.name || "Brand style"}
-            </h2>
+            </CardTitle>
             {activeBrand && !activeBrand.isDefault && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void makeDefault()}
-                className={`min-h-11 rounded-md border border-border px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-              >
+              <Button variant="outline" size="sm" disabled={saving} onClick={() => void makeDefault()}>
                 Set as default
-              </button>
+              </Button>
             )}
-          </div>
+          </CardHeader>
 
-          <div className="space-y-1.5">
-            <label htmlFor="brand-name" className="block text-sm font-medium text-foreground">
-              Style name
-            </label>
-            <input
+          <CardContent className="space-y-5">
+            <Input
               id="brand-name"
-              type="text"
+              label="Style name"
+              inputSize="lg"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
                 setDirty(true);
               }}
               placeholder="e.g. Vendor Portal, Security & Sign-in"
-              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
-          </div>
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">Logo</p>
-            <p className="text-xs text-muted-foreground">PNG, JPEG, or GIF, up to 1 MB.</p>
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              {logoName ? `Change logo (${logoName})` : "Upload logo"}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/gif"
-                onChange={(e) => void onLogoFile(e)}
-                className="sr-only"
-              />
-            </label>
-            {logoAssetId && !logoPreview && (
-              <p className="text-xs text-muted-foreground">
-                A logo is saved for this style and included in outgoing emails.
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-foreground">Main colour</p>
-            <div className="flex flex-wrap gap-2">
-              {SWATCHES.map((s) => (
-                <button
-                  key={s.hex}
-                  type="button"
-                  aria-label={s.name}
-                  aria-pressed={primaryColor.toLowerCase() === s.hex.toLowerCase()}
-                  onClick={() => {
-                    setPrimaryColor(s.hex);
-                    setDirty(true);
-                  }}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-xs font-medium ${FOCUS} ${
-                    primaryColor.toLowerCase() === s.hex.toLowerCase()
-                      ? "border-primary ring-2 ring-primary/30"
-                      : "border-border"
-                  }`}
-                >
-                  <span
-                    className="inline-block h-4 w-4 rounded-full border border-black/15"
-                    style={{ backgroundColor: s.hex }}
-                    aria-hidden="true"
-                  />
-                  <span>{s.name}</span>
-                </button>
-              ))}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">Logo</p>
+              <p className="text-xs text-muted-foreground">PNG, JPEG, or GIF, up to 1 MB.</p>
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border/80 bg-card px-4 text-sm font-medium text-foreground shadow-2xs transition-colors hover:bg-muted/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40">
+                <Upload className="size-4" aria-hidden="true" />
+                {logoName ? `Change logo (${logoName})` : "Upload logo"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif"
+                  onChange={(e) => void onLogoFile(e)}
+                  className="sr-only"
+                />
+              </label>
+              {logoAssetId && !logoPreview && (
+                <p className="text-xs text-muted-foreground">
+                  A logo is saved for this style and included in outgoing emails.
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <label htmlFor="brand-hex" className="text-sm text-foreground">
-                Custom colour
-              </label>
-              <input
-                id="brand-hex"
-                type="text"
-                aria-describedby="brand-contrast-status"
-                value={primaryColor}
-                onChange={(e) => {
-                  setPrimaryColor(e.target.value);
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-foreground">Main colour</p>
+              <div className="flex flex-wrap gap-2">
+                {SWATCHES.map((s) => (
+                  <Button
+                    key={s.hex}
+                    variant="outline"
+                    size="sm"
+                    className={`min-h-11 ${
+                      primaryColor.toLowerCase() === s.hex.toLowerCase()
+                        ? "border-primary ring-2 ring-primary/30"
+                        : ""
+                    }`}
+                    aria-label={s.name}
+                    aria-pressed={primaryColor.toLowerCase() === s.hex.toLowerCase()}
+                    onClick={() => {
+                      setPrimaryColor(s.hex);
+                      setDirty(true);
+                    }}
+                  >
+                    <span
+                      className="inline-block size-4 rounded-full border border-black/15"
+                      style={{ backgroundColor: s.hex }}
+                      aria-hidden="true"
+                    />
+                    <span>{s.name}</span>
+                  </Button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Label htmlFor="brand-hex" className="text-sm font-medium">
+                  Custom colour
+                </Label>
+                <div className="w-36">
+                  <Input
+                    id="brand-hex"
+                    inputSize="lg"
+                    aria-describedby="brand-contrast-status"
+                    value={primaryColor}
+                    onChange={(e) => {
+                      setPrimaryColor(e.target.value);
+                      setDirty(true);
+                    }}
+                  />
+                </div>
+                <Badge
+                  id="brand-contrast-status"
+                  role="status"
+                  tone={readable ? "success" : "warning"}
+                >
+                  {validHex
+                    ? readable
+                      ? "Easy to read"
+                      : "Hard to read: choose a darker colour"
+                    : "Enter a 6-digit colour like #0f2942"}
+                </Badge>
+              </div>
+            </div>
+
+            <div className="flex min-h-11 items-center gap-3">
+              <Switch
+                id="brand-show-app-name"
+                checked={showAppName}
+                onCheckedChange={(checked) => {
+                  setShowAppName(checked);
                   setDirty(true);
                 }}
-                className={`min-h-11 w-32 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
-              <span
-                id="brand-contrast-status"
-                role="status"
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                  readable
-                    ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
-                    : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                }`}
-              >
-                {validHex
-                  ? readable
-                    ? "Easy to read"
-                    : "Hard to read: choose a darker colour"
-                  : "Enter a 6-digit colour like #0f2942"}
-              </span>
+              <Label htmlFor="brand-show-app-name" className="text-sm font-normal">
+                Show app name in header
+              </Label>
             </div>
-          </div>
 
-          <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              checked={showAppName}
-              onChange={(e) => {
-                setShowAppName(e.target.checked);
-                setDirty(true);
-              }}
-              className={`h-4 w-4 rounded accent-primary ${FOCUS}`}
-            />
-            Show app name in header
-          </label>
-
-          <div className="space-y-1.5">
-            <label htmlFor="footer-en" className="block text-sm font-medium text-foreground">
-              Footer (English)
-            </label>
-            <input
+            <Input
               id="footer-en"
-              type="text"
+              label="Footer (English)"
+              inputSize="lg"
               value={footerEn}
               onChange={(e) => {
                 setFooterEn(e.target.value);
                 setDirty(true);
               }}
-              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="footer-ar" className="block text-sm font-medium text-foreground">
-              Footer (Arabic)
-            </label>
-            <input
+            <Input
               id="footer-ar"
-              type="text"
+              label="Footer (Arabic)"
+              inputSize="lg"
               dir="rtl"
               value={footerAr}
               onChange={(e) => {
                 setFooterAr(e.target.value);
                 setDirty(true);
               }}
-              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
-          </div>
 
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          {message && (
-            <p role="status" className="text-sm text-emerald-800 dark:text-emerald-300">
-              {message}
-            </p>
-          )}
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle aria-hidden="true" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            {message && (
+              <Alert variant="success" role="status">
+                <CheckCircle2 aria-hidden="true" />
+                <AlertDescription>{message}</AlertDescription>
+              </Alert>
+            )}
 
-          <button
-            type="button"
-            disabled={!readable || saving}
-            onClick={() => void saveStyle()}
-            className={`min-h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
-          >
-            {saving
-              ? "Saving…"
-              : selectedId === "NEW"
-                ? "Create brand style"
-                : "Save brand style"}
-          </button>
+            <Button
+              size="lg"
+              className="w-full text-sm"
+              disabled={!readable}
+              loading={saving}
+              onClick={() => void saveStyle()}
+            >
+              {saving
+                ? "Saving…"
+                : selectedId === "NEW"
+                  ? "Create brand style"
+                  : "Save brand style"}
+            </Button>
 
-          {isPlatformOwner && selectedId && selectedId !== "NEW" && (
-            <div className="border-t border-border pt-3">
-              <button
-                type="button"
-                onClick={() => setAdvancedOpen((o) => !o)}
-                className={`rounded text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground ${FOCUS}`}
+            {isPlatformOwner && selectedId && selectedId !== "NEW" && (
+              <Collapsible
+                open={advancedOpen}
+                onOpenChange={setAdvancedOpen}
+                className="border-t border-border pt-3"
               >
-                {advancedOpen ? "Hide advanced wrapper" : "Advanced wrapper (Platform Owner only)"}
-              </button>
-              {advancedOpen && (
-                <div className="mt-3 space-y-2">
-                  <textarea
+                <CollapsibleTrigger asChild>
+                  <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground">
+                    {advancedOpen ? "Hide advanced wrapper" : "Advanced wrapper (Platform Owner only)"}
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-3 space-y-2">
+                  <Textarea
                     rows={6}
                     aria-label="Advanced wrapper markup"
                     value={advancedHtml}
                     onChange={(e) => setAdvancedHtml(e.target.value)}
-                    className={`w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground ${FOCUS}`}
+                    className="font-mono text-xs"
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11"
                     onClick={async () => {
                       try {
                         await emailApi.saveLayoutVersion(selectedId, {
@@ -504,60 +504,55 @@ export default function HrBrandStylesPage() {
                         setError(err instanceof Error ? err.message : "Could not save wrapper.");
                       }
                     }}
-                    className={`min-h-11 rounded-md border border-border px-4 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
                   >
                     Save wrapper
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                  </Button>
+                </CollapsibleContent>
+              </Collapsible>
+            )}
+          </CardContent>
+        </Card>
 
-        <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-foreground">Preview</h2>
+        <Card>
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <CardTitle className="text-lg">Preview</CardTitle>
             <div className="flex gap-1" role="group" aria-label="Preview size">
-              <button
-                type="button"
+              <Button
+                variant={device === "desktop" ? "default" : "outline"}
+                size="sm"
+                className="min-h-11"
+                icon={Monitor}
                 aria-pressed={device === "desktop"}
                 onClick={() => setDevice("desktop")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${FOCUS} ${
-                  device === "desktop"
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-foreground"
-                }`}
               >
-                <Monitor className="h-4 w-4" aria-hidden="true" />
                 Computer
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant={device === "phone" ? "default" : "outline"}
+                size="sm"
+                className="min-h-11"
+                icon={Smartphone}
                 aria-pressed={device === "phone"}
                 onClick={() => setDevice("phone")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${FOCUS} ${
-                  device === "phone"
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-foreground"
-                }`}
               >
-                <Smartphone className="h-4 w-4" aria-hidden="true" />
                 Phone
-              </button>
+              </Button>
             </div>
-          </div>
+          </CardHeader>
 
-          <div className="flex justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-3">
-            <iframe
-              title="Brand style preview"
-              sandbox=""
-              srcDoc={previewHtml}
-              className={`h-[400px] rounded bg-white transition-all ${
-                device === "phone" ? "w-[360px]" : "w-full"
-              }`}
-            />
-          </div>
-        </div>
+          <CardContent>
+            <div className="flex justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-3">
+              <iframe
+                title="Brand style preview"
+                sandbox=""
+                srcDoc={previewHtml}
+                className={`h-[400px] rounded bg-white transition-all ${
+                  device === "phone" ? "w-[360px]" : "w-full"
+                }`}
+              />
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

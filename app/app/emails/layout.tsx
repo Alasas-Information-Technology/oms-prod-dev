@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { notFound, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const HR_EMAIL_TABS = [
   { href: "/app/emails", label: "All emails" },
@@ -22,8 +24,10 @@ export default function HrEmailsLayout({
 
   if (isLoading) {
     return (
-      <div className="p-6 text-sm text-muted-foreground" aria-busy="true">
-        Loading emails…
+      <div className="space-y-4 p-2" aria-busy="true" aria-label="Loading emails">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-80" />
+        <Skeleton className="h-10 w-full max-w-xl" />
       </div>
     );
   }
@@ -32,6 +36,13 @@ export default function HrEmailsLayout({
   if (!perms.includes("EMAIL_MANAGE")) {
     notFound();
   }
+
+  const activeTab =
+    HR_EMAIL_TABS.find((tab) =>
+      tab.href === "/app/emails"
+        ? pathname === tab.href
+        : pathname.startsWith(tab.href),
+    )?.href ?? "/app/emails";
 
   return (
     <div className="space-y-6">
@@ -44,31 +55,24 @@ export default function HrEmailsLayout({
         </p>
       </div>
 
-      <nav
-        aria-label="Email sections"
-        className="flex gap-2 overflow-x-auto border-b border-border pb-3"
-      >
-        {HR_EMAIL_TABS.map((tab) => {
-          const active =
-            tab.href === "/app/emails"
-              ? pathname === tab.href
-              : pathname.startsWith(tab.href);
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted/60 text-foreground hover:bg-muted"
-              }`}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <Tabs value={activeTab} className="gap-0">
+        <TabsList
+          variant="line"
+          aria-label="Email sections"
+          className="group/tabs-list"
+        >
+          {HR_EMAIL_TABS.map((tab) => {
+            const active = activeTab === tab.href;
+            return (
+              <TabsTrigger key={tab.href} value={tab.href} asChild className="min-h-11 shrink-0">
+                <Link href={tab.href} aria-current={active ? "page" : undefined}>
+                  {tab.label}
+                </Link>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
 
       {children}
     </div>

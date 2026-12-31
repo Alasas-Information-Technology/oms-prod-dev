@@ -2,22 +2,35 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { hrEmailApi, type HrLogRow } from "@/lib/api/email";
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
-
-function statusPillClass(status: string): string {
-  if (status === "SENT") {
-    return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200";
-  }
-  if (status === "FAILED") {
-    return "bg-destructive/15 text-destructive";
-  }
-  if (status === "QUEUED") {
-    return "bg-amber-500/15 text-amber-800 dark:text-amber-200";
-  }
-  return "bg-muted text-muted-foreground";
+function statusTone(status: string): "success" | "danger" | "warning" | "neutral" {
+  if (status === "SENT") return "success";
+  if (status === "FAILED") return "danger";
+  if (status === "QUEUED") return "warning";
+  return "neutral";
 }
 
 function formatDubaiTime(iso: string): string {
@@ -39,7 +52,7 @@ function formatDubaiTime(iso: string): string {
 function HrEmailsLogInner() {
   const searchParams = useSearchParams();
   const [rows, setRows] = React.useState<HrLogRow[]>([]);
-  const [status, setStatus] = React.useState(searchParams.get("status") ?? "");
+  const [status, setStatus] = React.useState(searchParams.get("status") || "ALL");
   const [recipientInput, setRecipientInput] = React.useState("");
   const [recipientQuery, setRecipientQuery] = React.useState("");
   const [loading, setLoading] = React.useState(true);
@@ -57,7 +70,7 @@ function HrEmailsLogInner() {
     try {
       setRows(
         await hrEmailApi.listLog({
-          status: status || undefined,
+          status: status === "ALL" ? undefined : status,
           recipient: recipientQuery || undefined,
         }),
       );
@@ -75,124 +88,120 @@ function HrEmailsLogInner() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const hasFilters = Boolean(status || recipientInput.trim());
+  const hasFilters = status !== "ALL" || Boolean(recipientInput.trim());
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <select
-          aria-label="Filter by status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-        >
-          <option value="">All statuses</option>
-          <option value="SENT">Sent</option>
-          <option value="QUEUED">Waiting to send</option>
-          <option value="FAILED">Couldn&apos;t be delivered</option>
-          <option value="SKIPPED_DISABLED">Not sent: switched off</option>
-          <option value="CANCELLED">Stopped</option>
-        </select>
+        <div className="w-full sm:w-56">
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger size="lg" aria-label="Filter by status">
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All statuses</SelectItem>
+              <SelectItem value="SENT">Sent</SelectItem>
+              <SelectItem value="QUEUED">Waiting to send</SelectItem>
+              <SelectItem value="FAILED">Couldn&apos;t be delivered</SelectItem>
+              <SelectItem value="SKIPPED_DISABLED">Not sent: switched off</SelectItem>
+              <SelectItem value="CANCELLED">Stopped</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-        <input
-          type="text"
-          aria-label="Search by exact email address"
-          placeholder="Exact email address"
-          value={recipientInput}
-          onChange={(e) => setRecipientInput(e.target.value)}
-          className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground sm:w-72 ${FOCUS}`}
-        />
+        <div className="w-full sm:w-72">
+          <Input
+            type="text"
+            inputSize="lg"
+            aria-label="Search by exact email address"
+            placeholder="Exact email address"
+            value={recipientInput}
+            onChange={(e) => setRecipientInput(e.target.value)}
+          />
+        </div>
 
-        <button
-          type="button"
-          onClick={() => void load()}
-          className={`min-h-11 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted ${FOCUS}`}
-        >
+        <Button variant="outline" size="lg" className="text-sm" onClick={() => void load()}>
           Refresh
-        </button>
+        </Button>
 
         {hasFilters && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="lg"
+            className="text-sm text-muted-foreground"
             onClick={() => {
-              setStatus("");
+              setStatus("ALL");
               setRecipientInput("");
               setRecipientQuery("");
             }}
-            className={`min-h-11 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground ${FOCUS}`}
           >
             Clear filters
-          </button>
+          </Button>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className={`min-h-10 rounded-md border border-destructive/40 bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-          >
-            Retry
-          </button>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden="true" />
+          <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={() => void load()}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       {loading ? (
-        <div className="py-8 text-sm text-muted-foreground" aria-busy="true">
-          Loading sent log…
+        <div className="space-y-2" aria-busy="true" aria-label="Loading sent log">
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-14 w-full rounded-lg" />
+          <Skeleton className="h-14 w-full rounded-lg" />
         </div>
       ) : rows.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+        <Card className="text-sm text-muted-foreground">
           {hasFilters ? "No emails match these filters." : "No emails have been sent yet."}
-        </div>
+        </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full text-start text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Email</th>
-                <th scope="col" className="px-4 py-3 font-medium">To</th>
-                <th scope="col" className="px-4 py-3 font-medium">Language</th>
-                <th scope="col" className="px-4 py-3 font-medium">Status</th>
-                <th scope="col" className="px-4 py-3 font-medium">When (Dubai)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+        <Card padding="none" className="overflow-hidden">
+          <Table scrollLabel="Sent email log">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Email</TableHead>
+                <TableHead scope="col">To</TableHead>
+                <TableHead scope="col">Language</TableHead>
+                <TableHead scope="col">Status</TableHead>
+                <TableHead scope="col">When (Dubai)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((r) => (
-                <tr key={r.messageId}>
-                  <td className="break-words px-4 py-3 font-medium text-foreground">
+                <TableRow key={r.messageId}>
+                  <TableCell className="whitespace-normal break-words font-medium text-foreground">
                     {r.templateName}
-                  </td>
-                  <td className="break-all px-4 py-3 text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="whitespace-normal break-all text-muted-foreground">
                     {r.recipientMasked}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {r.language === "ar" ? "Arabic" : "English"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPillClass(
-                        r.status,
-                      )}`}
-                    >
-                      {r.statusLabel}
-                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <Badge tone={statusTone(r.status)}>{r.statusLabel}</Badge>
                     {r.errorText && (
                       <div className="mt-1 break-words text-xs text-muted-foreground">
                         {r.errorText}
                       </div>
                     )}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground tabular-nums">
                     {formatDubaiTime(r.sentAt || r.queuedAt)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </div>
   );
@@ -201,7 +210,12 @@ function HrEmailsLogInner() {
 export default function HrEmailsLogPage() {
   return (
     <React.Suspense
-      fallback={<div className="py-8 text-sm text-muted-foreground">Loading sent log…</div>}
+      fallback={
+        <div className="space-y-2" aria-busy="true">
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-40 w-full rounded-lg" />
+        </div>
+      }
     >
       <HrEmailsLogInner />
     </React.Suspense>

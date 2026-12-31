@@ -1,6 +1,30 @@
 "use client";
 
 import * as React from "react";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { emailApi, hrEmailApi } from "@/lib/api/email";
 
 type AudienceOption =
@@ -29,8 +53,12 @@ const STATUS_WORDS: Record<string, string> = {
   CANCELLED: "Stopped",
 };
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+function statusTone(status: string): "success" | "warning" | "neutral" | "danger" {
+  if (status === "SENT" || status === "COMPLETED") return "success";
+  if (status === "SENDING" || status === "SCHEDULED") return "warning";
+  if (status === "CANCELLED") return "danger";
+  return "neutral";
+}
 
 function toDubaiIso(localDateTime: string): string | null {
   if (!localDateTime) return null;
@@ -198,304 +226,278 @@ export default function HrAnnouncementsPage() {
       Number(activeSend.progress.SKIPPED_DISABLED || 0) +
       Number(activeSend.progress.CANCELLED || 0)
     : 0;
+  const progressPct = activeSend
+    ? Math.min(100, Math.round(((sentCount + failedCount + skippedCount) / Math.max(1, activeSend.total)) * 100))
+    : 0;
 
   return (
     <div className="space-y-6">
       {error && (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden="true" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {activeSend && (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <Card>
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-foreground">
+              <CardTitle>
                 Sending progress: {STATUS_WORDS[activeSend.status] || activeSend.status}
-              </h2>
-              <p className="text-xs text-muted-foreground">
+              </CardTitle>
+              <CardDescription>
                 {sentCount} sent · {failedCount} couldn&apos;t be delivered · {skippedCount} not sent
-              </p>
+              </CardDescription>
             </div>
             {(activeSend.status === "SENDING" || activeSend.status === "SCHEDULED") && (
-              <button
-                type="button"
-                onClick={() => void stopSending(activeSend.broadcastId)}
-                className={`min-h-11 rounded-md border border-destructive/50 px-4 text-sm font-medium text-destructive hover:bg-destructive/10 ${FOCUS}`}
-              >
+              <Button variant="destructive" size="sm" onClick={() => void stopSending(activeSend.broadcastId)}>
                 Stop sending
-              </button>
+              </Button>
             )}
-          </div>
-          <div
-            className="h-3 w-full overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            aria-valuenow={sentCount}
-            aria-valuemin={0}
-            aria-valuemax={Math.max(1, activeSend.total)}
-          >
-            <div
-              className="h-full bg-primary transition-all"
-              style={{
-                width: `${Math.min(100, Math.round(((sentCount + failedCount + skippedCount) / Math.max(1, activeSend.total)) * 100))}%`,
-              }}
-            />
-          </div>
-        </div>
+          </CardHeader>
+          <CardContent>
+            <Progress value={progressPct} aria-label="Announcement sending progress" />
+          </CardContent>
+        </Card>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <h2 className="text-lg font-semibold text-foreground">Send an announcement</h2>
-          <p className="text-xs text-muted-foreground">
-            Write your message, choose who gets it, check the count, and send. References are created automatically.
-          </p>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="ann-title" className="block text-sm font-medium text-foreground">
-                Title
-              </label>
-              <input
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Send an announcement</CardTitle>
+            <CardDescription>
+              Write your message, choose who gets it, check the count, and send. References are created automatically.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
                 id="ann-title"
-                type="text"
+                label="Title"
+                inputSize="lg"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Eid holiday hours"
-                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="ann-subject" className="block text-sm font-medium text-foreground">
-                Subject line
-              </label>
-              <input
+              <Input
                 id="ann-subject"
-                type="text"
+                label="Subject line"
+                inputSize="lg"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Office hours during Eid"
-                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
             </div>
-          </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="ann-body" className="block text-sm font-medium text-foreground">
-              Message
-            </label>
-            <textarea
-              id="ann-body"
-              rows={6}
-              value={bodyText}
-              onChange={(e) => setBodyText(e.target.value)}
-              placeholder="Write your message here…"
-              className={`w-full rounded-md border border-input bg-background p-3 text-sm text-foreground ${FOCUS}`}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="ann-audience" className="block text-sm font-medium text-foreground">
-                Who gets it
-              </label>
-              <select
-                id="ann-audience"
-                value={audienceKind}
-                onChange={(e) => {
-                  setAudienceKind(e.target.value as AudienceOption);
-                  setPreview(null);
-                }}
-                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-              >
-                {AUDIENCE_LABELS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              <Label htmlFor="ann-body" className="text-sm font-medium">
+                Message
+              </Label>
+              <Textarea
+                id="ann-body"
+                rows={6}
+                value={bodyText}
+                onChange={(e) => setBodyText(e.target.value)}
+                placeholder="Write your message here…"
+                className="text-sm"
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="ann-when" className="block text-sm font-medium text-foreground">
-                When
-              </label>
-              <select
-                id="ann-when"
-                value={whenMode}
-                onChange={(e) => setWhenMode(e.target.value as "NOW" | "LATER")}
-                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
-              >
-                <option value="NOW">Send now</option>
-                <option value="LATER">Pick a date and time (Dubai, UTC+4)</option>
-              </select>
-            </div>
-          </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="ann-audience" className="text-sm font-medium">
+                  Who gets it
+                </Label>
+                <Select
+                  value={audienceKind}
+                  onValueChange={(v) => {
+                    setAudienceKind(v as AudienceOption);
+                    setPreview(null);
+                  }}
+                >
+                  <SelectTrigger id="ann-audience" size="lg">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AUDIENCE_LABELS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-          {audienceKind !== "ALL_VENDORS" && (
-            <div className="space-y-1.5">
-              <label htmlFor="ann-filter" className="block text-sm font-medium text-foreground">
-                {selectedAudienceMeta?.hint || "Filter"}
-              </label>
-              <input
+              <div className="space-y-1.5">
+                <Label htmlFor="ann-when" className="text-sm font-medium">
+                  When
+                </Label>
+                <Select
+                  value={whenMode}
+                  onValueChange={(v) => setWhenMode(v as "NOW" | "LATER")}
+                >
+                  <SelectTrigger id="ann-when" size="lg">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NOW">Send now</SelectItem>
+                    <SelectItem value="LATER">Pick a date and time (Dubai, UTC+4)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {audienceKind !== "ALL_VENDORS" && (
+              <Input
                 id="ann-filter"
-                type="text"
-                aria-describedby="ann-filter-help"
+                label={selectedAudienceMeta?.hint || "Filter"}
+                inputSize="lg"
+                description='Click "Count recipients" to confirm the exact people matched before sending.'
                 value={audienceFilter}
                 onChange={(e) => {
                   setAudienceFilter(e.target.value);
                   setPreview(null);
                 }}
-                className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
-              <p id="ann-filter-help" className="text-[11px] text-muted-foreground">
-                Click &ldquo;Count recipients&rdquo; to confirm the exact people matched before sending.
-              </p>
-            </div>
-          )}
+            )}
 
-          {whenMode === "LATER" && (
-            <div className="space-y-1.5">
-              <label htmlFor="ann-date" className="block text-sm font-medium text-foreground">
-                Date and time (Dubai, UTC+4)
-              </label>
-              <input
+            {whenMode === "LATER" && (
+              <Input
                 id="ann-date"
                 type="datetime-local"
-                aria-describedby="ann-date-help"
+                label="Date and time (Dubai, UTC+4)"
+                inputSize="lg"
+                description="Always interpreted in Dubai time (UTC+04:00), regardless of your computer clock."
                 value={scheduledFor}
                 onChange={(e) => setScheduledFor(e.target.value)}
-                className={`min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
               />
-              <p id="ann-date-help" className="text-[11px] text-muted-foreground">
-                Always interpreted in Dubai time (UTC+04:00), regardless of your computer clock.
-              </p>
-            </div>
-          )}
+            )}
 
-          <p className="text-xs text-muted-foreground">
-            Sending speed: 60 a minute (set automatically). Inactive accounts and platform accounts are always left out.
-          </p>
-        </div>
-
-        <aside className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <h2 className="text-base font-semibold text-foreground">Check and send</h2>
-
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void checkAudience()}
-            className={`min-h-11 w-full rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 ${FOCUS}`}
-          >
-            {busy ? "Counting…" : "Count recipients"}
-          </button>
-
-          {preview ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-              <p className="text-sm font-semibold text-foreground">
-                {preview.count} {preview.count === 1 ? "person" : "people"} will get this email.
-              </p>
-              <ul className="space-y-1 text-xs text-muted-foreground">
-                {preview.sample.map((s) => (
-                  <li key={s.userId} className="break-all">
-                    {s.name} — {s.maskedEmail}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
             <p className="text-xs text-muted-foreground">
-              Click &ldquo;Count recipients&rdquo; to preview who will receive this email before sending.
+              Sending speed: 60 a minute (set automatically). Inactive accounts and platform accounts are always left out.
             </p>
-          )}
+          </CardContent>
+        </Card>
 
-          <div className="space-y-1.5">
-            <label htmlFor="ann-confirm" className="block text-sm font-medium text-foreground">
-              Type {preview ? preview.count : "the count"} to confirm
-            </label>
-            <input
+        <Card>
+          <CardHeader>
+            <CardTitle>Check and send</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full text-sm"
+              loading={busy}
+              onClick={() => void checkAudience()}
+            >
+              {busy ? "Counting…" : "Count recipients"}
+            </Button>
+
+            {preview ? (
+              <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                <p className="text-sm font-semibold text-foreground">
+                  {preview.count} {preview.count === 1 ? "person" : "people"} will get this email.
+                </p>
+                <ul className="space-y-1 text-xs text-muted-foreground">
+                  {preview.sample.map((s) => (
+                    <li key={s.userId} className="break-all">
+                      {s.name} — {s.maskedEmail}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Click &ldquo;Count recipients&rdquo; to preview who will receive this email before sending.
+              </p>
+            )}
+
+            <Input
               id="ann-confirm"
-              type="text"
+              label={`Type ${preview ? preview.count : "the count"} to confirm`}
+              inputSize="lg"
               inputMode="numeric"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
-              className={`min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground ${FOCUS}`}
             />
-          </div>
 
-          <button
-            type="button"
-            disabled={busy || !preview}
-            onClick={() => void sendAnnouncement()}
-            className={`min-h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
-          >
-            {busy ? "Sending…" : "Send announcement"}
-          </button>
-        </aside>
+            <Button
+              size="lg"
+              className="w-full text-sm"
+              disabled={!preview}
+              loading={busy}
+              onClick={() => void sendAnnouncement()}
+            >
+              {busy ? "Sending…" : "Send announcement"}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-foreground">Earlier announcements</h2>
-          <button
-            type="button"
-            onClick={() => void loadList()}
-            className={`min-h-10 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-          >
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-2">
+          <CardTitle>Earlier announcements</CardTitle>
+          <Button variant="outline" size="sm" onClick={() => void loadList()}>
             Refresh
-          </button>
-        </div>
-
-        {listError ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            <span>{listError}</span>
-            <button
-              type="button"
-              onClick={() => void loadList()}
-              className={`min-h-10 rounded-md border border-destructive/40 bg-background px-3 text-xs font-medium text-foreground hover:bg-muted ${FOCUS}`}
-            >
-              Retry
-            </button>
-          </div>
-        ) : list.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No announcements sent yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-2 pe-4 font-medium">Title</th>
-                  <th scope="col" className="py-2 pe-4 font-medium">People</th>
-                  <th scope="col" className="py-2 pe-4 font-medium">Status</th>
-                  <th scope="col" className="py-2 font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {listError ? (
+            <Alert variant="destructive">
+              <AlertCircle aria-hidden="true" />
+              <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
+                <span>{listError}</span>
+                <Button variant="outline" size="sm" onClick={() => void loadList()}>
+                  Retry
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : list.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No announcements sent yet.</p>
+          ) : (
+            <Table scrollLabel="Earlier announcements">
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">Title</TableHead>
+                  <TableHead scope="col">People</TableHead>
+                  <TableHead scope="col">Status</TableHead>
+                  <TableHead scope="col">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {list.map((a) => (
-                  <tr key={a.broadcastId}>
-                    <td className="break-words py-2.5 pe-4 font-medium text-foreground">{a.title}</td>
-                    <td className="py-2.5 pe-4 text-muted-foreground tabular-nums">{a.recipientCount ?? 0}</td>
-                    <td className="py-2.5 pe-4 text-muted-foreground">{STATUS_WORDS[a.status] || a.status}</td>
-                    <td className="py-2.5">
+                  <TableRow key={a.broadcastId}>
+                    <TableCell className="whitespace-normal break-words font-medium text-foreground">
+                      {a.title}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">
+                      {a.recipientCount ?? 0}
+                    </TableCell>
+                    <TableCell>
+                      <Badge tone={statusTone(a.status)}>
+                        {STATUS_WORDS[a.status] || a.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
                       {(a.status === "SENDING" || a.status === "SCHEDULED") && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="destructive"
+                          size="sm"
                           onClick={() => void stopSending(a.broadcastId)}
-                          className={`min-h-11 rounded border border-destructive/50 px-3 text-xs font-medium text-destructive hover:bg-destructive/10 ${FOCUS}`}
                         >
                           Stop sending
-                        </button>
+                        </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
