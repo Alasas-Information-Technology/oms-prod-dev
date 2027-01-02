@@ -1,11 +1,5 @@
 import api from './axios';
 import {
-  getCastUsersResponse,
-  getCastVendorUsers,
-  mapPersonToUserDetail,
-} from '@/src/lib/administration/mappers';
-import { getPerson } from '@/src/lib/demo-data';
-import {
   PaginatedResponse,
   ApiSuccessResponse,
   UserSummaryDto,
@@ -64,87 +58,61 @@ export const usersApi = {
    * Retrieves paginated list of internal users with search/filter criteria.
    */
   getUsers: async (query?: UserListQueryDto): Promise<PaginatedResponse<UserSummaryDto>> => {
-    try {
-      const response = await api.get('/authorization/users', { params: query });
-      const res = response.data;
-      if (Array.isArray(res) && res.length > 0) {
-        return {
-          data: res,
-          meta: {
-            total: res.length,
-            page: query?.page || 1,
-            pageSize: query?.pageSize || 10,
-            totalPages: 1,
-          },
-        };
-      }
-      if (Array.isArray(res?.data) && res.data.length > 0) {
-        return {
-          data: res.data,
-          meta: res.meta?.pagination || res.meta || {
-            total: res.data.length,
-            page: query?.page || 1,
-            pageSize: query?.pageSize || 10,
-            totalPages: 1,
-          },
-        };
-      }
-      if (Array.isArray(res?.data?.items) && res.data.items.length > 0) {
-        return {
-          data: res.data.items,
-          meta: {
-            total: res.data.total ?? res.data.items.length,
-            page: res.data.page ?? query?.page ?? 1,
-            pageSize: res.data.limit ?? res.data.pageSize ?? query?.pageSize ?? 10,
-            totalPages: res.data.totalPages ?? 1,
-          },
-        };
-      }
-      if (Array.isArray(res?.items) && res.items.length > 0) {
-        return {
-          data: res.items,
-          meta: {
-            total: res.total ?? res.items.length,
-            page: res.page ?? query?.page ?? 1,
-            pageSize: res.limit ?? res.pageSize ?? query?.pageSize ?? 10,
-            totalPages: res.totalPages ?? 1,
-          },
-        };
-      }
-    } catch {
-      // Fallback to canonical cast members
+    const response = await api.get('/authorization/users', { params: query });
+    const res = response.data;
+    if (Array.isArray(res)) {
+      return {
+        data: res,
+        meta: {
+          total: res.length,
+          page: query?.page || 1,
+          pageSize: query?.pageSize || 10,
+          totalPages: 1,
+        },
+      };
     }
-
-    return getCastUsersResponse({
-      search: query?.search,
-      departmentId: query?.departmentId,
-      userType: query?.userType as string,
-      vendorId: query?.vendorId,
-      status: query?.status,
-      role: query?.role,
-      hasNoRole: query?.hasNoRole,
-      isLocked: query?.isLocked,
-      page: query?.page,
-      pageSize: query?.pageSize,
-    });
+    if (Array.isArray(res?.data)) {
+      return {
+        data: res.data,
+        meta: res.meta?.pagination || res.meta || {
+          total: res.data.length,
+          page: query?.page || 1,
+          pageSize: query?.pageSize || 10,
+          totalPages: 1,
+        },
+      };
+    }
+    if (Array.isArray(res?.data?.items)) {
+      return {
+        data: res.data.items,
+        meta: {
+          total: res.data.total ?? res.data.items.length,
+          page: res.data.page ?? query?.page ?? 1,
+          pageSize: res.data.limit ?? res.data.pageSize ?? query?.pageSize ?? 10,
+          totalPages: res.data.totalPages ?? 1,
+        },
+      };
+    }
+    if (Array.isArray(res?.items)) {
+      return {
+        data: res.items,
+        meta: {
+          total: res.total ?? res.items.length,
+          page: res.page ?? query?.page ?? 1,
+          pageSize: res.limit ?? res.pageSize ?? query?.pageSize ?? 10,
+          totalPages: res.totalPages ?? 1,
+        },
+      };
+    }
+    throw new Error("Unexpected users response");
   },
 
   /**
    * Retrieves single user details including profile, roles, and scopes.
    */
   getUserById: async (id: string): Promise<UserDetailDto> => {
-    try {
-      const response = await api.get(`/authorization/users/${id}`);
-      const res = response.data;
-      if (res?.userId) return res?.data ?? res;
-    } catch {
-      // Fallback to demo-data cast
-    }
-    const person = getPerson(id);
-    if (person) {
-      return mapPersonToUserDetail(person);
-    }
-    throw new Error(`User ${id} not found`);
+    const response = await api.get(`/authorization/users/${id}`);
+    return response.data?.data ?? response.data;
   },
 
   /**
@@ -463,34 +431,17 @@ export const vendorUsersApi = {
    * Lists all active vendor users (isolated from internal users).
    */
   getVendorUsers: async (): Promise<VendorUserDto[]> => {
-    try {
-      const response = await api.get('/authorization/vendor-users');
-      const res = response.data;
-      if (Array.isArray(res) && res.length > 0) return res;
-      if (Array.isArray(res?.data) && res.data.length > 0) return res.data;
-      if (Array.isArray(res?.data?.items) && res.data.items.length > 0) return res.data.items;
-      if (Array.isArray(res?.items) && res.items.length > 0) return res.items;
-    } catch {
-      // Fallback
-    }
-    return getCastVendorUsers();
+    const { data } = await api.get('/authorization/vendor-users');
+    const list = data?.data ?? data;
+    return list?.items ?? list;
   },
 
   /**
    * Retrieves single vendor user details.
    */
   getVendorUserById: async (id: string): Promise<VendorUserDto> => {
-    try {
-      const response = await api.get(`/authorization/vendor-users/${id}`);
-      const res = response.data;
-      if (res?.userId) return res?.data ?? res;
-    } catch {
-      // Fallback
-    }
-    const vendorUsers = getCastVendorUsers();
-    const found = vendorUsers.find((u) => u.userId === id);
-    if (found) return found;
-    throw new Error(`Vendor user ${id} not found`);
+    const { data } = await api.get(`/authorization/vendor-users/${id}`);
+    return data?.data ?? data;
   },
 
   /**

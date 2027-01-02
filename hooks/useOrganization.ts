@@ -16,6 +16,7 @@ import {
   OrgUnitDetailDto,
   OrgUnitMemberDto,
   OrgUnitTreeNodeDto,
+  OrgUnitTypeId,
   OrgUnitTypeDto,
   AllowedParentTypeDto,
   OrgUnitManagerDto,
@@ -40,7 +41,7 @@ export const orgKeys = {
 
   // Types
   types: () => [...orgKeys.all, 'types'] as const,
-  allowedParents: (typeId?: number) => [...orgKeys.types(), 'allowedParents', typeId] as const,
+  allowedParents: (typeId?: OrgUnitTypeId) => [...orgKeys.types(), 'allowedParents', typeId] as const,
 
   // Units
   units: () => [...orgKeys.all, 'units'] as const,
@@ -81,13 +82,13 @@ export function useOrgUnitTypes(
 }
 
 export function useAllowedParentTypes(
-  typeId?: number,
+  typeId?: OrgUnitTypeId,
   options?: Omit<UseQueryOptions<AllowedParentTypeDto[], Error>, 'queryKey' | 'queryFn'>,
 ) {
   return useQuery({
     queryKey: orgKeys.allowedParents(typeId),
     queryFn: () => (typeId ? orgUnitTypesApi.getAllowedParents(typeId) : Promise.resolve([])),
-    enabled: typeof typeId === 'number' && typeId > 0 && (options?.enabled ?? true),
+    enabled: Boolean(typeId) && (options?.enabled ?? true),
     staleTime: 5 * 60 * 1000,
     ...options,
   });

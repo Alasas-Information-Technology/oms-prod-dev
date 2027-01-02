@@ -120,3 +120,10 @@ export async function rejectVendorDocument(
   );
   return data;
 }
+
+export async function requirementImpact(id: string) {
+  const {data} = await api.get<{impactText:string}>(
+    "/vendor-compliance/requirements/" + encodeURIComponent(id) + "/impact"
+  );
+  return data.impactText;
+}

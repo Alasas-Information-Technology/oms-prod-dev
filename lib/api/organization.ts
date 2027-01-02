@@ -1,5 +1,6 @@
 import api from './axios';
 import {
+  OrgUnitTypeId,
   OrgUnitSummaryDto,
   OrgUnitDetailDto,
   OrgUnitMemberDto,
@@ -254,25 +255,57 @@ export const orgUnitTypesApi = {
    */
   getTypes: async (): Promise<OrgUnitTypeDto[]> => {
     const response = await api.get('/organization/unit-types');
-    return extractItems(response.data).map((t: any) => ({
-      orgUnitTypeId: t.unitTypeId || t.orgUnitTypeId,
-      code: t.orgUnitCode || t.code,
-      name: t.orgUnitName || t.name,
-      canonicalLevel: t.level || t.canonicalLevel,
-      scopeLevelCode: t.orgUnitCode || t.scopeLevelCode,
-      allowsBudget: !!t.allowsBudget,
-      allowsRequisition: !!t.allowsRequisition,
-      allowsManager: true,
-      isRootType: t.level === 1 || t.canonicalLevel === 1,
-      sortOrder: t.level || t.canonicalLevel,
-      isActive: !!t.isActive,
-    }));
+    const rawTypes = extractItems(response.data);
+    const parentsList = await Promise.all(
+      rawTypes.map((t: any) => {
+        const typeId = t.unitTypeId || t.orgUnitTypeId;
+        return api
+          .get(`/organization/unit-types/${typeId}/allowed-parents`)
+          .then((res) => extractItems(res.data).map((p: any) => p.unitTypeId || p.orgUnitTypeId))
+          .catch(() => [] as OrgUnitTypeId[]);
+      }),
+    );
+
+    const allowedParentsById = new Map<string, OrgUnitTypeId[]>();
+    const allowedChildrenById = new Map<string, OrgUnitTypeId[]>();
+    rawTypes.forEach((t: any, idx: number) => {
+      const childId = String(t.unitTypeId || t.orgUnitTypeId);
+      const parents = parentsList[idx] ?? [];
+      allowedParentsById.set(childId, parents);
+      for (const pid of parents) {
+        const key = String(pid);
+        const children = allowedChildrenById.get(key) ?? [];
+        children.push(t.unitTypeId || t.orgUnitTypeId);
+        allowedChildrenById.set(key, children);
+      }
+    });
+
+    return rawTypes.map((t: any) => {
+      const typeId = t.unitTypeId || t.orgUnitTypeId;
+      const allowedParentTypeIds = allowedParentsById.get(String(typeId)) ?? [];
+      const allowedChildTypeIds = allowedChildrenById.get(String(typeId)) ?? [];
+      return {
+        orgUnitTypeId: typeId,
+        code: t.orgUnitCode || t.code,
+        name: t.orgUnitName || t.name,
+        canonicalLevel: t.level || t.canonicalLevel,
+        scopeLevelCode: t.orgUnitCode || t.scopeLevelCode,
+        allowsBudget: !!t.allowsBudget,
+        allowsRequisition: !!t.allowsRequisition,
+        allowsManager: true,
+        isRootType: allowedParentTypeIds.length === 0,
+        sortOrder: t.level || t.canonicalLevel,
+        isActive: !!t.isActive,
+        allowedParentTypeIds,
+        allowedChildTypeIds,
+      };
+    });
   },
 
   /**
    * Retrieves allowed parent types for a given unit type to drive creation UI.
    */
-  getAllowedParents: async (typeId: number): Promise<AllowedParentTypeDto[]> => {
+  getAllowedParents: async (typeId: OrgUnitTypeId): Promise<AllowedParentTypeDto[]> => {
     const response = await api.get(`/organization/unit-types/${typeId}/allowed-parents`);
     return extractItems(response.data).map((t: any) => ({
       orgUnitTypeId: t.unitTypeId || t.orgUnitTypeId,

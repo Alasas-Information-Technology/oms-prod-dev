@@ -101,8 +101,6 @@ export function BudgetFundingQuestion({
                 key={ft.type}
                 title={ft.title}
                 caption={ft.desc}
-                hideIntials={true}
-
                 icon={
                   <span className={styles.fundingIcon}>
                     <ft.icon size={19} aria-hidden="true" />

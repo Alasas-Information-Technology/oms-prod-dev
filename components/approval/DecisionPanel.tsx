@@ -1,6 +1,8 @@
 "use client";
 
 import { ProfileChanges } from "@/components/request-flow/ProfilePreset";
+import { RequestVendorNames } from "@/components/request-flow/RequestVendors";
+import type { RequestVendorSummary } from "@/lib/request-flow/vendors";
 import { FlexisAdviceSection } from "@/components/request-flow/FlexisAdviceSection";
 import { ScoringWeights } from "@/components/request-flow/ScoringWeights";
 import React, { useState, useEffect } from "react";
@@ -19,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { MyTaskInfo, DecisionAction, ApprovalSummary } from "@/lib/approval/types";
 import { submitDecision, submitBulkDecision, TaskConflictError } from "@/lib/approval/api";
+import { emitFestivalApproveBurst } from "@/lib/festival/types";
 import { getFinanceOptions, getRequestPage, readApiError, submitFinanceApproval } from "@/lib/request-flow/api";
 import { formatFilsToAed, parseAedToFils } from "@/lib/request-flow/budget-cost";
 import type { FinanceOptionsResult, FinanceRequesterLine, JobProfileSummary, LineScoring, RequestAdviceMix, RequestPage } from "@/lib/request-flow/types";
@@ -42,6 +45,7 @@ type ApprovalBudgetLine = FinanceRequesterLine & {
 };
 
 interface DecisionAttributes {
+  vendors?: RequestVendorSummary;
   requisitionId?: string;
   roleText?: string;
   scoring?: LineScoring;
@@ -247,6 +251,7 @@ export function DecisionPanel({
       });
 
       toast.success("Finance allocation approved.", { id: toastId });
+      emitFestivalApproveBurst();
       onDecisionComplete?.();
     } catch (error) {
       const details = readApiError(error);
@@ -335,6 +340,7 @@ export function DecisionPanel({
           toast.error(outcome, { id: toastId });
         } else {
           toast.success(outcome, { id: toastId });
+          emitFestivalApproveBurst();
         }
       } else {
         await submitDecision(myTask.taskId, {
@@ -353,6 +359,7 @@ export function DecisionPanel({
                 : action === "COMMENT" ? "Comment saved." : "Decision saved.",
           { id: toastId },
         );
+        if (action === "APPROVE") emitFestivalApproveBurst();
       }
 
       setComment("");
@@ -400,6 +407,8 @@ export function DecisionPanel({
             Task Version {myTask.version}
           </span>}
         </div>
+
+        <RequestVendorNames vendors={summary?.vendors ?? attrs?.vendors} />
 
         {/* Multi-line selection when multiple lines require decision */}
         {isMultiLine && (

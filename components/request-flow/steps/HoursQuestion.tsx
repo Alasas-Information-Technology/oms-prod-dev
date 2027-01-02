@@ -18,7 +18,7 @@ export function HoursQuestion(answer: ChoiceAnswerProps) {
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-sm font-semibold text-foreground">{option.label}</span>
                 {option.badge}
-              </div> 
+              </div>
               {option.hint && <p className="text-xs text-muted-foreground">{option.hint}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-0.5" aria-hidden="true">

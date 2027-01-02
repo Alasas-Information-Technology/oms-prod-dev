@@ -77,6 +77,7 @@ export default function VendorCompanyPage() {
           {t("account.company")}
         </h1>
       </div>
+      {company?.accreditationText && <p role="status">{company.accreditationText}</p>}
       <p className="max-w-prose text-sm text-muted-foreground">{t("company.context")}</p>
 
       {loading ? (

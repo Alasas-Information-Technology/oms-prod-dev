@@ -35,13 +35,11 @@ export async function POST(request: NextRequest) {
         });
 
         const contentType = backendResponse.headers.get("content-type") || "";
-        let data: any = null;
+        let data;
 
         if (contentType.includes("application/json")) {
             data = await backendResponse.json();
         } else {
-            const rawText = await backendResponse.text();
-            console.error(`[Login Proxy Error]: Backend at ${BACKEND_BASE_URL} returned non-JSON response (${backendResponse.status}):`, rawText.slice(0, 300));
             return NextResponse.json(
                 {
                     success: false,
@@ -79,6 +77,8 @@ export async function POST(request: NextRequest) {
         const response = NextResponse.json({
             success: true,
             session: loginResult.user,
+            mustChangePassword: Boolean(loginResult.must_change_password || loginResult.mustChangePassword ||
+                loginResult.user?.must_change_password || loginResult.user?.mustChangePassword),
         });
 
         response.cookies.set("oms_access_token", loginResult.accessToken, {
@@ -106,10 +106,9 @@ export async function POST(request: NextRequest) {
         });
 
         return response;
-    } catch (error: any) {
-        console.error("[Login Proxy Error]:", error);
+    } catch {
         return NextResponse.json(
-            { success: false, message: error?.message || "Internal Server Error" },
+            { success: false, message: "Internal Server Error" },
             { status: 500 }
         );
     }

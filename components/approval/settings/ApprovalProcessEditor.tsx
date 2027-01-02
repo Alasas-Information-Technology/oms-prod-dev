@@ -81,7 +81,7 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
   const stepTrigger = useRef<HTMLButtonElement>(null);
   const railHeading = useRef<HTMLHeadingElement>(null);
   const canvasRegion = useRef<HTMLDivElement>(null);
-  const dialogTrigger = useRef<HTMLButtonElement>(null);
+  const [dialogTrigger, setDialogTrigger] = useState<HTMLButtonElement | null>(null);
   const draftMenuTrigger = useRef<HTMLButtonElement>(null);
   const [dialog, setDialog] = useState<"discard" | "move" | "remove" | "publish">();
   const [destination, setDestination] = useState("");
@@ -212,7 +212,7 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
   }
 
   function openDialog(kind: typeof dialog, trigger: HTMLButtonElement) {
-    dialogTrigger.current = trigger;
+    setDialogTrigger(trigger);
     setDestination("");
     setDialog(kind);
   }
@@ -253,7 +253,10 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
   }
 
   const currentPath = `/app/settings/approvals/${encodeURIComponent(processId)}`;
-  const alternatePath = `${currentPath}${canvas ? "" : "/canvas"}${query.size ? `?${query}` : ""}`;
+  const alternateQuery = new URLSearchParams(query);
+  if (canvas) alternateQuery.delete("view");
+  else alternateQuery.set("view", "canvas");
+  const alternatePath = currentPath + (alternateQuery.size ? `?${alternateQuery}` : "");
   const canAdd = Boolean(visibleDraft && catalog.data && !editor.busy && !editor.failure?.conflict);
   const routeTest = definition && previewTarget !== undefined && (
     <RouteTestPanel key={previewTarget} mobile={mobile} compact={canvas} processId={processId} subjectType={data!.process.subjectType}
@@ -374,7 +377,7 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem className="min-h-11" disabled={editor.busy || editor.failure?.conflict}
-                                onSelect={() => { dialogTrigger.current = draftMenuTrigger.current; setDialog("discard"); }}>Discard draft</DropdownMenuItem>
+                                onSelect={() => { setDialogTrigger(draftMenuTrigger.current); setDialog("discard"); }}>Discard draft</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </>}
@@ -483,7 +486,7 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
                   tested={!stalePreview ? matchingPreview?.result : undefined}
                   loading={editor.changes.isPending} retry={() => void editor.changes.refetch()}
                   onClose={() => setDialog(undefined)} onFocusReturn={() => {
-                    const trigger = dialogTrigger.current;
+                    const trigger = dialogTrigger;
                     (trigger?.isConnected ? trigger : (canvasRegion.current ?? railHeading.current))?.focus({ preventScroll: true });
                   }}
                   onIssue={(key) => { setDialog(undefined); setQuery("tab", "route"); selectStep(key); }}
@@ -504,7 +507,7 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
                   <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-auto [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"
                     onCloseAutoFocus={(event) => {
                       event.preventDefault();
-                      const trigger = dialogTrigger.current;
+                      const trigger = dialogTrigger;
                       (trigger?.isConnected ? trigger : (canvasRegion.current ?? railHeading.current))?.focus({ preventScroll: true });
                     }}>
                     {dialog === "move" && selected && <>
@@ -532,11 +535,11 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
                     </>}
                   </DialogContent>
                 </Dialog>
-                <AlertDialog anchor={dialogTrigger.current} open={dialog === "discard" || dialog === "remove"} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
+                <AlertDialog anchor={dialogTrigger} open={dialog === "discard" || dialog === "remove"} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
                   <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-auto [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"
                     onCloseAutoFocus={(event) => {
                       event.preventDefault();
-                      const trigger = dialogTrigger.current;
+                      const trigger = dialogTrigger;
                       (trigger?.isConnected ? trigger : (canvasRegion.current ?? railHeading.current))?.focus({ preventScroll: true });
                     }}>
                     {dialog === "discard" && <>

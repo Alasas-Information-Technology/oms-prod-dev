@@ -32,7 +32,11 @@ import {
   useAssignScope,
   useScopeCoveragePreview,
 } from "@/hooks/useAuthorization";
-import { SCOPE_LEVEL_DEFINITIONS } from "@/lib/constants/user-admin.constants";
+import { useOrgUnitTypes } from "@/hooks/useOrganization";
+import {
+  buildScopeLevelDefinitions,
+  normalizeScopeLevelCode,
+} from "@/lib/constants/user-admin.constants";
 import { OrgUnitSummaryDto } from "@/lib/types/organization.types";
 
 interface AssignScopeDialogProps {
@@ -92,30 +96,26 @@ export function AssignScopeDialog({
       null,
     );
 
-  const assignableLevels =
-    React.useMemo(
-      () =>
-        SCOPE_LEVEL_DEFINITIONS.filter(
-          (level) =>
-            level.code !==
-            "SELF_ONLY",
-        ),
-      [],
-    );
+  const { data: orgUnitTypes } = useOrgUnitTypes();
+
+  const assignableLevels = React.useMemo(
+    () =>
+      buildScopeLevelDefinitions(orgUnitTypes).filter(
+        (level) => level.code !== "SELF_ONLY",
+      ),
+    [orgUnitTypes],
+  );
 
   const selectedLevel =
     React.useMemo(
-      () =>
-        assignableLevels.find(
-          (level) =>
-            level.code ===
-            selectedLevelCode,
-        ) ||
-        assignableLevels[0],
-      [
-        assignableLevels,
-        selectedLevelCode,
-      ],
+      () => {
+        const normalized = normalizeScopeLevelCode(selectedLevelCode);
+        return (
+          assignableLevels.find((level) => level.code === normalized) ||
+          assignableLevels[0]
+        );
+      },
+      [assignableLevels, selectedLevelCode],
     );
 
   const isGlobal =
@@ -210,14 +210,14 @@ export function AssignScopeDialog({
               : undefined,
 
           businessUnitId:
-            selectedLevel.code ===
-            "BUSINESS_UNIT"
+            selectedLevel.code === "BU_SECTOR" ||
+            selectedLevel.code === "BUSINESS_UNIT"
               ? selectedUnit?.orgUnitId
               : undefined,
 
           organizationId:
-            selectedLevel.code ===
-            "ORGANIZATION"
+            selectedLevel.code === "CHAIR" ||
+            selectedLevel.code === "ORGANIZATION"
               ? selectedUnit?.orgUnitId
               : undefined,
 
@@ -363,12 +363,7 @@ export function AssignScopeDialog({
                 filterByType={
                   selectedLevel.unitTypeId
                 }
-                placeholder={`Search and select ${selectedLevel.label
-                  .toLowerCase()
-                  .replace(
-                    "one ",
-                    "",
-                  )}...`}
+                placeholder={`Search and select ${selectedLevel.label.toLowerCase()}...`}
               />
             </div>
           )}

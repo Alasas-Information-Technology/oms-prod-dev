@@ -85,7 +85,7 @@ export function ChipGroup({
   return (
     <div className="space-y-1.5 min-w-0">
       {/* Label */}
-      <label className="block text-sm font-medium text-slate-800">
+      <label className="block text-xs lg:text-[13px] font-medium text-slate-800">
         {label}
         {showRequired && req ? (
           <>
@@ -121,7 +121,7 @@ export function ChipGroup({
               onClick={() => toggleOption(opt.value)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={cn(
-                "relative inline-flex items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-medium transition-all duration-150 outline-none select-none min-h-11",
+                "relative max-h-10 min-h-8 inline-flex items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-medium transition-all duration-150 outline-none select-none",
                 "focus-visible:ring-2 focus-visible:ring-[#252d55] focus-visible:ring-offset-2 active:scale-[0.97]",
                 isSelected
                   ? "border-[#252d55] bg-[#252d55] text-white shadow-xs shadow-[#252d55]/20 font-semibold hover:bg-[#344e96]"
@@ -131,7 +131,7 @@ export function ChipGroup({
             >
               {opt.icon && <span className="shrink-0">{opt.icon}</span>}
               {isMulti && isSelected && <Check className="size-3.5 shrink-0" />}
-              <span>{opt.label}</span>
+              <span className="text-xs">{opt.label}</span>
             </button>
           );
         })}
@@ -141,7 +141,7 @@ export function ChipGroup({
           <button
             type="button"
             onClick={() => onChange([...selectedValues, `new-${Date.now()}`])}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 hover:border-slate-400 hover:bg-slate-50 transition-all cursor-pointer min-h-11 focus-visible:ring-2 focus-visible:ring-[#252d55]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 hover:border-slate-400 hover:bg-slate-50 transition-all cursor-pointer min-h-8 focus-visible:ring-2 focus-visible:ring-[#252d55]"
           >
             <Plus className="size-3.5" />
             <span>Add</span>

@@ -826,7 +826,7 @@ function MobileBudgetBar({
       data-testid="mobile-budget-bar"
       className="xl:hidden fixed bottom-[76px] sm:bottom-[84px] left-4 right-4 sm:left-6 sm:right-6 z-20 rounded-xl border border-white/15 bg-[#121422] text-white shadow-2xl backdrop-blur-xl px-4 py-2.5 transition-all"
     >
-      <div className="max-w-[1680px] mx-auto flex items-center justify-between gap-3 text-xs">
+      <div className=" mx-auto flex items-center justify-between gap-3 text-xs">
         {/* Left: cost + resources */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex flex-col min-w-0">
@@ -959,7 +959,7 @@ export function Step2LinesWorkspace({
         .then((enriched) => {
           onUpdateLines(enriched);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [lines, onUpdateLines]);
 

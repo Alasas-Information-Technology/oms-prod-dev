@@ -4,11 +4,18 @@ import * as React from "react";
 
 import { cn } from "./utils";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+type TableProps = React.ComponentProps<"table"> & {
+  scrollLabel?: string;
+};
+
+function Table({ className, scrollLabel, ...props }: TableProps) {
   return (
     <div
       data-slot="table-container"
       className="relative w-full overflow-x-auto bg-card"
+      role={scrollLabel ? "region" : undefined}
+      aria-label={scrollLabel}
+      tabIndex={0}
     >
       <table
         data-slot="table"

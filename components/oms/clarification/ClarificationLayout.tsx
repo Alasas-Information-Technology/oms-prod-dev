@@ -55,7 +55,7 @@ export function ClarificationLayout({
       {headerActions && <PageBarActions>{headerActions}</PageBarActions>}
 
       {/* Main Container */}
-      <div className="p-4 sm:p-6 max-w-[1680px] w-full mx-auto space-y-6">
+      <div className="p-4 sm:p-6  w-full mx-auto space-y-6">
         {/* Back Link */}
         {backLink && (
           <div className="flex items-center justify-between">

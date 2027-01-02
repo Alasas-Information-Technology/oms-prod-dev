@@ -13,6 +13,7 @@
     "test:all": "npm run test:unit && npm run test:ui"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.5.2",
     "@animateicons/react": "^0.4.3",
     "@base-ui/react": "^1.9.0",
     "@faker-js/faker": "^10.6.0",
@@ -51,10 +52,12 @@
     "@tanstack/react-query": "^5.101.4",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.10",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@xyflow/react": "^12.11.3",
     "axios": "^1.17.0",
     "bcryptjs": "^3.0.3",
+    "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",

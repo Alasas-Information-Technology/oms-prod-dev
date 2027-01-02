@@ -2,7 +2,7 @@
 
 import type { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import { MagicCard } from "@/components/ui/magic-card";
-import { Icon as Iconify, type IconifyIcon } from "@iconify/react";
+import { Icon as Iconify } from "@iconify/react";
 
 import { cn } from "@/lib/utils";
 import { getComplementaryColor } from "@/lib/utils/colors";

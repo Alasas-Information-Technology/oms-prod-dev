@@ -55,7 +55,7 @@
   --card-foreground: var(--text-primary);
   --popover: var(--surface);
   --popover-foreground: var(--text-primary);
-  --primary-foreground: #FFFFFF;
+  --primary-foreground: var(--surface);
   --secondary-foreground: #0F172A;
   --accent-foreground: #FFFFFF;
   --destructive: var(--danger);
@@ -610,6 +610,7 @@ section[data-band-height="list"]>div {
     animation-delay: 250ms;
   }
 }
+
 /* Legacy secondary text utilities need a readable ink color on dark surfaces. */
 @layer utilities {
   :where(.dark) :is(.text-secondary, .dark\:text-secondary) {
@@ -641,7 +642,7 @@ section[data-band-height="list"]>div {
       border-color: var(--border);
     }
 
-    :is(.divide-slate-100, .divide-slate-200, .dark\:divide-slate-700, .dark\:divide-slate-800) > :not(:last-child) {
+    :is(.divide-slate-100, .divide-slate-200, .dark\:divide-slate-700, .dark\:divide-slate-800)> :not(:last-child) {
       border-color: var(--border);
     }
 
@@ -720,7 +721,9 @@ section[data-band-height="list"]>div {
 .touch-sheet-scrim {
   display: none;
 }
-@media (max-width: 47.999rem), (any-pointer: coarse) {
+
+@media (max-width: 47.999rem),
+(any-pointer: coarse) {
   .touch-sheet-scrim {
     display: block;
   }
@@ -780,11 +783,11 @@ section[data-band-height="list"]>div {
   overscroll-behavior: contain;
 }
 
-.confirmation-dialog[data-presentation="sheet"]:has(> [data-slot="alert-dialog-header"]:first-child + [data-slot="alert-dialog-footer"]:last-child) > [data-slot="alert-dialog-header"] {
+.confirmation-dialog[data-presentation="sheet"]:has(> [data-slot="alert-dialog-header"]:first-child + [data-slot="alert-dialog-footer"]:last-child)>[data-slot="alert-dialog-header"] {
   text-align: center;
 }
 
-.confirmation-dialog[data-presentation="sheet"] [data-slot="alert-dialog-footer"] > button {
+.confirmation-dialog[data-presentation="sheet"] [data-slot="alert-dialog-footer"]>button {
   flex: 1 1 8rem;
   width: auto;
   min-height: 3rem;
@@ -793,12 +796,19 @@ section[data-band-height="list"]>div {
 }
 
 @keyframes confirmation-sheet-enter {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
 }
 
 @keyframes confirmation-sheet-exit {
-  to { transform: translateY(100%); }
+  to {
+    transform: translateY(100%);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -834,11 +844,9 @@ section[data-band-height="list"]>div {
 }
 
 .confirmation-dialog[data-tone="destructive"] {
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--danger) 5%, transparent),
-    transparent 45%
-  );
+  background-image: linear-gradient(to bottom,
+      color-mix(in srgb, var(--danger) 5%, transparent),
+      transparent 45%);
 }
 
 /* Decision toast: a confirmed decision lands with more weight than a save. */
@@ -961,6 +969,7 @@ section[data-band-height="list"]>div {
 
 /* The timer is the record's lifetime, so reduced motion keeps it moving. */
 @media (prefers-reduced-motion: reduce) {
+
   .decision-toast,
   .decision-toast-check {
     animation: none !important;
@@ -1162,6 +1171,7 @@ section[data-band-height="list"]>div {
 
 /* Reduced motion keeps the fades and drops the movement. */
 @media (prefers-reduced-motion: reduce) {
+
   .banner-rise,
   .banner-swap,
   .banner-glow,
@@ -1178,4 +1188,217 @@ section[data-band-height="list"]>div {
 /* Own the UI face: an imported vendor sheet resets body text to the system sans. */
 html body {
   font-family: var(--font-ui);
+}
+
+/* ─── Festival Themes (scoped to [data-festival]) ─────────────────── */
+[data-festival="colour-sample"] {
+  --fest-label-dark: #3A0F0F;
+  --fest-label-white: #FFFFFF;
+}
+[data-festival="new_year"],
+[data-festival="christmas"] {
+  --fest-red: #E24B4A;
+  --fest-green: #3B6D11;
+  --fest-gold: #EF9F27;
+  --fest-blue: #378ADD;
+  --fest-snow: rgb(133 183 235 / 0.75);
+  --fest-hat-trim: #FFFFFF;
+}
+
+.dark[data-festival="new_year"],
+.dark[data-festival="christmas"] {
+  --fest-red: #F09595;
+  --fest-green: #97C459;
+  --fest-gold: #FAC775;
+  --fest-blue: #85B7EB;
+  --fest-snow: rgb(230 241 251 / 0.85);
+  --fest-hat-trim: #EFEFEF;
+}
+
+/* FT-10: runtime primary colour override while preserving base focus ring. */
+html[data-festival][data-festival-has-primary="true"] {
+  --primary: var(--fest-primary);
+  --primary-foreground: var(--fest-on-primary);
+  --primary-dark: var(--fest-primary-text);
+  --primary-light: var(--fest-primary);
+  --ring: #4AB7B6;
+  --sidebar-ring: #4AB7B6;
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] {
+  --primary: var(--fest-primary);
+  --primary-foreground: var(--fest-on-primary);
+  --primary-dark: var(--fest-primary);
+  --primary-light: var(--fest-primary);
+  --ring: #6bd4d3;
+  --sidebar-ring: #6bd4d3;
+}
+
+/* Integrated festival welcome banner background & gradient into illustration */
+html[data-festival][data-festival-has-primary="true"] {
+  --fest-banner-bg: var(--fest-primary);
+}
+
+html[data-festival="new_year"][data-festival-has-primary="true"] {
+  --fest-banner-bg: color-mix(in srgb, var(--fest-primary) 35%, #282C52);
+}
+
+html[data-festival="new_year"] {
+  --fest-fuse-line: #B8862B;
+}
+
+html.dark[data-festival="new_year"] {
+  --fest-fuse-line: #E0B040;
+}
+
+html[data-festival][data-festival-has-primary="true"]:not(.dark) #internal-sidebar a[aria-current="page"] {
+  background-color: #4AB7B6;
+  color: #FFFFFF;
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] {
+  --fest-banner-bg: color-mix(in srgb, var(--fest-primary) 50%, #000000);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-welcome-banner {
+  background-color: var(--fest-banner-bg);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-banner-gradient {
+  background: linear-gradient(
+    to left,
+    var(--fest-banner-bg) 0%,
+    var(--fest-banner-bg) 44%,
+    color-mix(in srgb, var(--fest-banner-bg) 68%, transparent) 62%,
+    color-mix(in srgb, #10142A 32%, transparent) 84%,
+    color-mix(in srgb, #10142A 46%, transparent) 100%
+  );
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] .festival-banner-gradient {
+  background: linear-gradient(
+    to right,
+    var(--fest-banner-bg) 0%,
+    var(--fest-banner-bg) 44%,
+    color-mix(in srgb, var(--fest-banner-bg) 68%, transparent) 62%,
+    color-mix(in srgb, #10142A 32%, transparent) 84%,
+    color-mix(in srgb, #10142A 46%, transparent) 100%
+  );
+}
+
+.festival-banner-image {
+  opacity: 0.92;
+  -webkit-mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+}
+
+html.dark .festival-banner-image {
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 56%, #000 100%);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-welcome-banner .festival-status-card {
+  background-color: rgba(16, 20, 42, 0.45);
+  border-color: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(8px);
+}
+
+html[data-festival][data-festival-has-primary="true"] .festival-welcome-banner .festival-contract-panel {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.festival-nav-image {
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 55%, transparent 100%);
+}
+
+html[data-festival][data-festival-has-primary="true"]:not(.dark) :is(.text-primary, .hover\:text-primary:hover) {
+  color: var(--fest-primary-text);
+}
+
+html.dark[data-festival][data-festival-has-primary="true"] :is(.text-primary, .text-primary-dark, .hover\:text-primary:hover) {
+  color: var(--fest-primary);
+}
+
+@keyframes fest-bulb-twinkle {
+  0%, 100% {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 3px var(--fest-bulb-color))
+      drop-shadow(0 0 7px color-mix(in srgb, var(--fest-bulb-color) 70%, transparent));
+  }
+  50% {
+    opacity: 0.45;
+    filter: none;
+  }
+}
+
+@keyframes fest-spark-crackle {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(0.84) rotate(8deg);
+    opacity: 0.78;
+  }
+}
+
+@keyframes fest-fuse-glint {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+[data-festival-motion="on"] .fest-bulb-twinkle {
+  animation: fest-bulb-twinkle 2.4s ease-in-out infinite;
+}
+
+[data-festival-motion="on"] .fest-spark-crackle {
+  animation: fest-spark-crackle 0.6s ease-in-out infinite;
+}
+
+[data-festival-motion="on"] .fest-fuse-glint {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 248, 220, 0.85) 50%,
+    transparent 100%
+  );
+  background-size: 28% 100%;
+  background-repeat: no-repeat;
+  animation: fest-fuse-glint 8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fest-bulb-twinkle,
+  .fest-spark-crackle,
+  .fest-fuse-glint {
+    animation: none !important;
+  }
+}
+
+@media print {
+  [data-festival-decoration] {
+    display: none !important;
+  }
+
+  html[data-festival][data-festival-has-primary="true"] {
+    --primary: #4AB7B6;
+    --primary-foreground: #FFFFFF;
+    --primary-dark: #3A9796;
+    --primary-light: #6FC9C8;
+    --ring: #4AB7B6;
+    --sidebar-ring: #4AB7B6;
+  }
+
+  html[data-festival][data-festival-has-primary="true"]:not(.dark) :is(.text-primary, .hover\:text-primary:hover) {
+    color: #4AB7B6;
+  }
 }

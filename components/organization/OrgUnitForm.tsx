@@ -45,7 +45,9 @@ const orgUnitSchema = z.object({
   nameAr: z.string().max(200).optional().nullable(),
   shortName: z.string().max(50).optional().nullable(),
   description: z.string().max(1000).optional().nullable(),
-  orgUnitTypeId: z.coerce.number().min(1, "Please select a unit type"),
+  orgUnitTypeId: z.union([z.string().min(1), z.number().min(1)], {
+    errorMap: () => ({ message: "Please select a unit type" }),
+  }),
   parentOrgUnitId: z.string().optional().nullable(),
   costCenterCode: z.string().max(50).optional().nullable(),
   oracleOrgCode: z.string().max(50).optional().nullable(),
@@ -62,7 +64,7 @@ export interface OrgUnitFormProps {
   initialData?: Partial<OrgUnitDetailDto> | null;
   defaultParent?: OrgUnitSummaryDto | OrgUnitEntity | null;
   parentUnit?: OrgUnitSummaryDto | OrgUnitEntity | null;
-  targetTypeId?: number; // 1: Organization, 2: Business Unit, 3: Department, 4: Section
+  targetTypeId?: string | number;
   onSubmit: (data: any) => Promise<void>;
   onCancel?: () => void;
   isSubmitting?: boolean;
@@ -99,7 +101,7 @@ export function OrgUnitForm({
   const initialTypeId =
     initialData?.orgUnitTypeId ||
     targetTypeId ||
-    (defaultParent ? (defaultParent.orgUnitTypeId === 1 ? 2 : defaultParent.orgUnitTypeId === 2 ? 3 : 4) : 0);
+    "";
 
   const form = useForm<OrgUnitFormData>({
     resolver: zodResolver(orgUnitSchema) as any,
@@ -127,25 +129,23 @@ export function OrgUnitForm({
 
   const currentTypeId = form.watch("orgUnitTypeId");
 
-  // Filter allowed unit types based on selected parent
+  // Filter allowed unit types based on selected parent using API hierarchy rules
   const availableTypes = React.useMemo(() => {
     if (!allTypesData) return [];
     if (targetTypeId) {
-      return allTypesData.filter((t) => t.orgUnitTypeId === targetTypeId);
+      return allTypesData.filter((t) => String(t.orgUnitTypeId) === String(targetTypeId));
     }
     if (!selectedParentId) {
-      return allTypesData.filter((t) => t.canonicalLevel === 1 || t.orgUnitTypeId === 1);
+      return allTypesData.filter((t) => t.isRootType);
     }
     if (!parentDetail) {
-      return allTypesData;
+      return allTypesData.filter((t) => !t.isRootType);
     }
-    const parentTypeId = parentDetail.orgUnitTypeId;
-    return allTypesData.filter((childType) => {
-      if (parentTypeId === 1) return childType.orgUnitTypeId === 2 || childType.orgUnitTypeId === 3;
-      if (parentTypeId === 2) return childType.orgUnitTypeId === 3;
-      if (parentTypeId === 3) return childType.orgUnitTypeId === 4;
-      return false;
-    });
+    const parentTypeId =
+      parentDetail.type?.orgUnitTypeId ?? parentDetail.orgUnitType?.orgUnitTypeId ?? parentDetail.orgUnitTypeId;
+    return allTypesData.filter((childType) =>
+      childType.allowedParentTypeIds?.some((pid) => String(pid) === String(parentTypeId))
+    );
   }, [allTypesData, selectedParentId, parentDetail, targetTypeId]);
 
   // Set default type when availableTypes changes
@@ -187,23 +187,26 @@ export function OrgUnitForm({
     await onSubmit(payload);
   };
 
-  const getTypeMeta = (typeId: number) => {
-    switch (typeId) {
-      case 1:
+  const getTypeMeta = (typeCodeOrName?: string) => {
+    const code = String(typeCodeOrName || "").toUpperCase();
+    switch (code) {
+      case "CHAIR":
+      case "EXEC_CHAIR":
         return {
           icon: Building2,
           color: "text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20",
-          tag: "Holding Company",
-          hint: "Top-level holding organization (e.g. DIEZ)",
+          tag: "Executive",
+          hint: "Executive or root organization unit",
         };
-      case 2:
+      case "BU_SECTOR":
+      case "VP":
         return {
           icon: Briefcase,
           color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
-          tag: "Business Unit",
-          hint: "Major executive division",
+          tag: "Division",
+          hint: "Sector or VP division grouping departments",
         };
-      case 3:
+      case "DEPARTMENT":
         return {
           icon: Building,
           color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
@@ -230,9 +233,9 @@ export function OrgUnitForm({
           </Label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {availableTypes.map((t) => {
-              const meta = getTypeMeta(t.orgUnitTypeId);
+              const meta = getTypeMeta(t.code);
               const Icon = meta.icon;
-              const isSelected = currentTypeId === t.orgUnitTypeId;
+              const isSelected = String(currentTypeId) === String(t.orgUnitTypeId);
               return (
                 <button
                   type="button"

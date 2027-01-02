@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   extractSuggestions: vi.fn(),
   getBudgetOptions: vi.fn(),
   getBudget: vi.fn(),
+  saveRequestVendors: vi.fn(),
 }));
 const catalog = vi.hoisted(() => ({
   limits: { minResources: 1, maxResources: 100, maxNeedLength: 4000 },
@@ -39,17 +40,33 @@ vi.mock('@/lib/request-flow/api', async (original) => ({
 vi.mock('@/components/ui/ai-orb', () => ({ default: () => null, AiOrb: () => null }));
 vi.mock('./FloatingSuggestionsPanel', () => ({ FloatingSuggestionsPanel: () => null }));
 vi.mock('../ui/sidebarinsetloader', () => ({ default: () => null }));
+vi.mock('./StepNeed', () => ({
+  StepNeed: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('./steps/NeedRoleSection', () => ({ NeedRoleSection: () => null }));
+vi.mock('./steps/NeedHeadcountRouteSection', () => ({ NeedHeadcountRouteSection: () => null }));
+vi.mock('./steps/NeedDescriptionSection', () => ({
+  NeedDescriptionSection: ({ onJdAdditionalChange }: { onJdAdditionalChange: (value: string) => void }) =>
+    <button onClick={() => onJdAdditionalChange('Updated need')}>Change need</button>,
+}));
+vi.mock('@/lib/request-flow/vendors', async (original) => ({
+  ...await original<typeof import('@/lib/request-flow/vendors')>(),
+  getRequestVendors: async () => undefined,
+  saveRequestVendors: api.saveRequestVendors,
+}));
+vi.mock('./RequestVendors', () => ({
+  RequestVendorNames: () => null,
+  RequestVendorsPanel: ({ onChange }: { onChange: (selection: { vendorIds: string[]; singleSourceReason: string | null }) => void }) => (
+    <button onClick={() => onChange({ vendorIds: ['vendor-1', 'vendor-2'], singleSourceReason: null })}>
+      Pick vendors
+    </button>
+  ),
+}));
 vi.mock('./StepReview', () => ({
-  StepReview: ({
-    data,
-    actions,
-  }: {
-    data: { loading: boolean };
-    actions: { onEditStep: (step: number) => void };
-  }) => (
+  StepReview: ({ data: { loading }, actions: { onEditStep } }: import("./StepReview").StepReviewProps) => (
     <div>
-      <p>{data.loading ? 'Checking review' : 'Review loaded'}</p>
-      <button onClick={() => actions.onEditStep(1)}>Edit need</button>
+      <p>{loading ? 'Checking review' : 'Review loaded'}</p>
+      <button onClick={() => onEditStep(1)}>Edit need</button>
     </div>
   ),
 }));
@@ -103,7 +120,7 @@ it('persists edits made before returning to Review', async () => {
   await screen.findByText('Review loaded');
 
   fireEvent.click(screen.getByRole('button', { name: 'Edit need' }));
-  fireEvent.change(screen.getByTestId('jd-additional-input'), { target: { value: 'Updated need' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Change need' }));
   fireEvent.click(screen.getByRole('button', { name: 'Update and return to Review' }));
   await waitFor(() => expect(api.validateDraft).toHaveBeenCalledTimes(2));
 
@@ -160,14 +177,14 @@ it('cancels both Budget reads when the user goes back to Brain', async () => {
 it('chains autosave versions across step moves and avoids duplicate extract calls', async () => {
   api.getRequestPage.mockResolvedValue({ ...draft, wizardStep: 1, jdAdditionalText: 'Need a cloud engineer' });
   render(<Wizard initialDraftId={draft.id} />);
-  await screen.findByTestId('jd-additional-input');
+  await screen.findByRole('button', { name: 'Change need' });
 
   await waitFor(() => expect(api.extractSuggestions).toHaveBeenCalledTimes(1));
 
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   await screen.findByText('Brain step');
   fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
-  await screen.findByTestId('jd-additional-input');
+  await screen.findByRole('button', { name: 'Change need' });
 
   // First navigation save sent version 1; the second must chain version 2.
   await waitFor(() => expect(api.autosaveDraft).toHaveBeenCalledTimes(2));
@@ -175,4 +192,21 @@ it('chains autosave versions across step moves and avoids duplicate extract call
   expect(api.autosaveDraft.mock.calls[1][1].version).toBe(2);
   // Moving between Step 1 and Step 2 with unchanged text must not re-run extractSuggestions.
   expect(api.extractSuggestions).toHaveBeenCalledTimes(1);
+});
+
+it('waits for vendor persistence before leaving Step 1', async () => {
+  api.getRequestPage.mockResolvedValue({ ...draft, wizardStep: 1 });
+  let finishVendorSave!: () => void;
+  api.saveRequestVendors.mockImplementation(() => new Promise<void>((resolve) => { finishVendorSave = resolve; }));
+  render(<Wizard initialDraftId={draft.id} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Pick vendors' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await waitFor(() => expect(api.saveRequestVendors).toHaveBeenCalledWith(draft.id, {
+    vendorIds: ['vendor-1', 'vendor-2'], singleSourceReason: null,
+  }));
+  expect(screen.queryByText('Brain step')).toBeNull();
+
+  await act(async () => finishVendorSave());
+  await screen.findByText('Brain step');
 });

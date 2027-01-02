@@ -91,3 +91,53 @@ export interface KscrJobFamilyWeights {
     reason: string;
   }[];
 }
+
+export const criteriaPillarNames = {
+  KNOW: "Knowledge",
+  SKIL: "Skills",
+  COMP: "Competencies",
+  RESP: "Responsibilities",
+  CERT: "Certifications",
+} as const;
+export type CriteriaPillar = keyof typeof criteriaPillarNames;
+export type CriterionImportance = "low" | "medium" | "high" | "critical";
+
+export interface ScoringCriterion {
+  name: string;
+  description: string;
+  importance: CriterionImportance;
+  keywords: string[];
+  synonyms: string[];
+  mustHave: boolean;
+}
+
+export type FamilyCriteria = Record<CriteriaPillar, ScoringCriterion[]>;
+export interface CriteriaProblem {
+  pillarCode?: CriteriaPillar;
+  index?: number;
+  field: string;
+  message: string;
+}
+
+export interface FamilyCriteriaRead {
+  state: "NONE" | "OK" | "INCOMPLETE";
+  version: number | null;
+  updatedText: string | null;
+  weights: Record<CriteriaPillar | "EXPR", number>;
+  targetYears: number | null;
+  criteria: FamilyCriteria | null;
+  problems: { pillarCode?: CriteriaPillar; message: string }[];
+}
+
+export interface FamilyCriteriaDraft {
+  role: { targetYears: number; criteria: FamilyCriteria };
+  notes: string[];
+  drafterText: string;
+}
+
+export interface CriteriaHistoryRow {
+  version: number;
+  changedBy: string;
+  changedAt: string;
+  reason: string;
+}

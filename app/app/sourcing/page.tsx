@@ -1,29 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
-import {
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Building,
-  ArrowRight,
-  FolderOpen,
-  UserPlus,
-  FileText,
-  CheckCircle2,
-  AlertCircle,
-  RefreshCw,
-} from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
-import { useQuery } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
-import { getCases } from "@/lib/sourcing/api";
+import { ReassignCaseDialog } from "@/components/sourcing/ReassignCaseDialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { MagicCard } from "@/components/ui/magic-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -32,27 +14,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Skeleton } from "@/components/ui/skeleton";
-import { MagicCard } from "@/components/ui/magic-card";
-import { getComplementaryColor } from "@/lib/utils/colors";
+import { getSourcingOverview } from "@/lib/sourcing/api";
+import { formatSourcingDate } from "@/lib/sourcing/date-utils";
+import { SourcingOverviewResponse } from "@/lib/sourcing/types";
 import { cn } from "@/lib/utils";
+import { getComplementaryColor } from "@/lib/utils/colors";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Briefcase,
+  Building,
+  Clock,
+  FileText,
+  RotateCcw,
+  Search,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 
-const TABS = [
-  { key: "TO_INVITE", label: "To invite" },
-  { key: "COLLECTING", label: "Collecting" },
-  { key: "CVS_RECEIVED", label: "CVs received" },
-  { key: "CLOSED", label: "Closed" },
-] as const;
-
-type TabKey = (typeof TABS)[number]["key"];
-const PAGE_SIZE = 20;
-
-const PAGE_HEAD = "Vendor Invitations";
-const PAGE_DESC =
-  "Monitor and invite approved agencies to fill authorized hiring requests";
-
-function getStageStyle(stageText?: string, stageKey?: string) {
-  const normalized = (stageKey || stageText || "").toUpperCase();
+function getStageStyle(stageText?: string) {
+  const normalized = (stageText || "").toUpperCase();
   if (normalized.includes("INVITE")) {
     return {
       chipLabel: stageText || "To invite",
@@ -88,7 +71,7 @@ function getStageStyle(stageText?: string, stageKey?: string) {
   };
 }
 
-interface SourcingKpiCardProps {
+interface OverviewKpiCardProps {
   title: string;
   count: React.ReactNode;
   caption: string;
@@ -96,11 +79,9 @@ interface SourcingKpiCardProps {
   color: string;
   iconBg: string;
   iconColor: string;
-  isActive?: boolean;
-  onClick?: () => void;
 }
 
-function SourcingKpiCard({
+function OverviewKpiCard({
   title,
   count,
   caption,
@@ -108,9 +89,7 @@ function SourcingKpiCard({
   color,
   iconBg,
   iconColor,
-  isActive = false,
-  onClick,
-}: SourcingKpiCardProps) {
+}: OverviewKpiCardProps) {
   const complementary = getComplementaryColor(color);
 
   return (
@@ -118,12 +97,9 @@ function SourcingKpiCard({
       gradientColor={`${color}35`}
       gradientFrom={`${complementary}90`}
       gradientTo={`${color}90`}
-      onClick={onClick}
       className={cn(
         "group relative flex flex-col justify-between text-left p-3 sm:p-4.5 rounded-lg border border-border/80 transition-all duration-200 min-h-[105px] w-full select-none",
-        "bg-card hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
-        isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary",
-        onClick && "cursor-pointer"
+        "bg-card hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md"
       )}
     >
       <div className="flex items-start justify-between gap-2 w-full">
@@ -147,590 +123,656 @@ function SourcingKpiCard({
         </h2>
       </div>
 
-      {caption && (
-        <div className="truncate text-xs text-muted-foreground mt-auto">
-          {caption}
-        </div>
-      )}
+      <div className="truncate text-xs text-muted-foreground mt-auto">
+        {caption}
+      </div>
     </MagicCard>
   );
 }
 
-function SourcingCasesContent() {
-  const { user, isLoading: isAuthLoading } = useAuth();
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const canViewAll = Boolean(
-    user?.permissions?.some((permission) =>
-      ["SOURCING_VIEW_ALL", "*", "ALL"].includes(permission)
-    )
-  );
+function SourcingOverviewContent() {
+  const [data, setData] = useState<SourcingOverviewResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<TabKey>(
-    () =>
-      TABS.find(({ key }) => key === searchParams.get("tab"))?.key ??
-      "TO_INVITE"
-  );
-  const [scope, setScope] = useState(() => searchParams.get("scope"));
-  const activeScope = scope ?? (canViewAll ? "all" : "mine");
-  const [searchQuery, setSearchQuery] = useState(
-    () => searchParams.get("q") ?? ""
-  );
-  const [debouncedQuery, setDebouncedQuery] = useState(() =>
-    searchQuery.trim()
-  );
-  const [page, setPage] = useState(() =>
-    Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1)
-  );
+  // Filters
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [routeFilter, setRouteFilter] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const searchTerm = searchQuery.trim();
+  // Reassign dialog state
+  const [reassignTarget, setReassignTarget] = useState<{
+    caseId: string;
+    requestNo: string;
+    ownerName: string;
+  } | null>(null);
+
+  const fetchOverview = useCallback(async () => {
+    try {
+      setError(null);
+      const res = await getSourcingOverview({
+        status: statusFilter === "ALL" ? undefined : statusFilter,
+        route: routeFilter === "ALL" ? undefined : routeFilter,
+      });
+      setData(res);
+      setLoading(false);
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { message?: string } } };
+      setError(
+        errorObj?.response?.data?.message || "Failed to load sourcing overview."
+      );
+      setLoading(false);
+    }
+  }, [statusFilter, routeFilter]);
+
   useEffect(() => {
-    if (searchTerm === debouncedQuery) return;
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(searchTerm);
-      setPage(1);
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [searchTerm, debouncedQuery]);
+    let active = true;
+    (async () => {
+      try {
+        setError(null);
+        const res = await getSourcingOverview({
+          status: statusFilter === "ALL" ? undefined : statusFilter,
+          route: routeFilter === "ALL" ? undefined : routeFilter,
+        });
+        if (active) {
+          setData(res);
+          setLoading(false);
+        }
+      } catch (err: unknown) {
+        if (active) {
+          const errorObj = err as { response?: { data?: { message?: string } } };
+          setError(
+            errorObj?.response?.data?.message ||
+            "Failed to load sourcing overview."
+          );
+          setLoading(false);
+        }
+      }
+    })();
 
-  const cases = useQuery({
-    queryKey: [
-      "sourcing-cases",
-      user?.userId,
-      activeScope,
-      activeTab,
-      debouncedQuery,
-      page,
-    ] as const,
-    enabled: !isAuthLoading,
-    queryFn: ({ signal }) =>
-      getCases(
-        {
-          tab: activeTab,
-          scope: activeScope,
-          q: debouncedQuery || undefined,
-          page,
-          pageSize: PAGE_SIZE,
-        },
-        signal
-      ),
-    retry: false,
-    staleTime: 0,
-    placeholderData: (previous, query) => {
-      const key = query?.queryKey;
-      return key?.[1] === user?.userId &&
-        key?.[2] === activeScope &&
-        key?.[3] === activeTab
-        ? previous
-        : undefined;
-    },
+    return () => {
+      active = false;
+    };
+  }, [statusFilter, routeFilter]);
+
+  const cases = data?.cases?.items || [];
+  const vendors = data?.vendors || [];
+
+  const filteredCases = cases.filter((c) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      (c.requestNo && c.requestNo.toLowerCase().includes(q)) ||
+      (c.roleText && c.roleText.toLowerCase().includes(q)) ||
+      (c.designation && c.designation.toLowerCase().includes(q)) ||
+      (c.owner?.displayName && c.owner.displayName.toLowerCase().includes(q)) ||
+      (c.department && c.department.toLowerCase().includes(q))
+    );
   });
 
-  const { data, error } = cases;
-  const loading = isAuthLoading || cases.isPending;
-  const updating = searchTerm !== debouncedQuery || cases.isFetching;
-  const items = data?.items ?? [];
-  const total = data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const errorMessage =
-    isAxiosError(error) && typeof error.response?.data?.message === "string"
-      ? error.response.data.message
-      : "Could not load sourcing cases. Try again.";
+  // Calculate summary metrics
+  const totalCasesCount = cases.length;
+  const activeCollectingCount = cases.filter(
+    (c) => c.status === "COLLECTING"
+  ).length;
+  const totalCvsSubmitted = cases.reduce((acc, c) => acc + (c.cvCount || 0), 0);
+  const totalAgenciesEngaged = vendors.length;
 
-  function updateView(key: "tab" | "scope", value: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set(key, value);
-    params.set("page", "1");
-    setPage(1);
-    router.replace(`?${params}`, { scroll: false });
-  }
+  const resetFilters = () => {
+    setStatusFilter("ALL");
+    setRouteFilter("ALL");
+    setSearchQuery("");
+  };
 
-  const kpis = [
-    {
-      key: "TO_INVITE" as const,
-      title: "To invite",
-      count: loading ? <Skeleton className="h-8 w-10" /> : data?.counts.TO_INVITE ?? 0,
-      caption: "Pending vendor engagement",
-      Icon: UserPlus,
-      color: "#2563eb",
-      iconBg: "bg-blue-500/10",
-      iconColor: "text-blue-600 dark:text-blue-400",
-    },
-    {
-      key: "COLLECTING" as const,
-      title: "Collecting",
-      count: loading ? <Skeleton className="h-8 w-10" /> : data?.counts.COLLECTING ?? 0,
-      caption: "Active submission windows",
-      Icon: Clock,
-      color: "#d97706",
-      iconBg: "bg-amber-500/10",
-      iconColor: "text-amber-600 dark:text-amber-400",
-    },
-    {
-      key: "CVS_RECEIVED" as const,
-      title: "CVs received",
-      count: loading ? <Skeleton className="h-8 w-10" /> : data?.counts.CVS_RECEIVED ?? 0,
-      caption: "Candidates ready for review",
-      Icon: FileText,
-      color: "#10b981",
-      iconBg: "bg-emerald-500/10",
-      iconColor: "text-emerald-600 dark:text-emerald-400",
-    },
-    {
-      key: "CLOSED" as const,
-      title: "Closed",
-      count: loading ? <Skeleton className="h-8 w-10" /> : data?.counts.CLOSED ?? 0,
-      caption: "Finished sourcing cycles",
-      Icon: CheckCircle2,
-      color: "#64748b",
-      iconBg: "bg-slate-500/10",
-      iconColor: "text-slate-600 dark:text-slate-400",
-    },
-  ];
+  const hasFilters = statusFilter !== "ALL" || routeFilter !== "ALL" || searchQuery.trim().length > 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-      {/* Header Section */}
+    <div className="mx-auto flex w-full  min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+      {/* Header */}
       <header className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl text-foreground">
-            {PAGE_HEAD}
+            Sourcing Overview
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{PAGE_DESC}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Department-wide visibility across all sourcing cases and accredited vendor response metrics.
+          </p>
         </div>
-
-        {/* Scope Switcher matching Requests standard */}
-        {canViewAll && (
-          <div
-            role="group"
-            aria-label="Case scope filter"
-            className="inline-flex h-9 items-center rounded-lg bg-muted/60 p-1 text-muted-foreground gap-1 border border-border/50 shadow-2xs"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-pressed={activeScope === "mine"}
-              onClick={() => {
-                setScope("mine");
-                updateView("scope", "mine");
-              }}
-              className={cn(
-                "h-7 px-3 text-xs font-medium rounded-md transition-all",
-                activeScope === "mine"
-                  ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              My cases
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-pressed={activeScope === "all"}
-              onClick={() => {
-                setScope("all");
-                updateView("scope", "all");
-              }}
-              className={cn(
-                "h-7 px-3 text-xs font-medium rounded-md transition-all",
-                activeScope === "all"
-                  ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              All cases
-            </Button>
-          </div>
-        )}
       </header>
 
-      {/* KPI Cards Row */}
+      {/* KPI Cards Row matching Requests standard */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {kpis.map((kpi) => (
-          <SourcingKpiCard
-            key={kpi.key}
-            title={kpi.title}
-            count={kpi.count}
-            caption={kpi.caption}
-            Icon={kpi.Icon}
-            color={kpi.color}
-            iconBg={kpi.iconBg}
-            iconColor={kpi.iconColor}
-            isActive={activeTab === kpi.key}
-            onClick={() => {
-              setActiveTab(kpi.key);
-              updateView("tab", kpi.key);
-            }}
-          />
-        ))}
+        <OverviewKpiCard
+          title="Total Cases"
+          count={loading ? <Skeleton className="h-8 w-10" /> : totalCasesCount}
+          caption="Across all sourcing pipelines"
+          Icon={Briefcase}
+          color="#2563eb"
+          iconBg="bg-blue-500/10"
+          iconColor="text-blue-600 dark:text-blue-400"
+        />
+        <OverviewKpiCard
+          title="Collecting CVs"
+          count={loading ? <Skeleton className="h-8 w-10" /> : activeCollectingCount}
+          caption="Active submission windows"
+          Icon={Clock}
+          color="#d97706"
+          iconBg="bg-amber-500/10"
+          iconColor="text-amber-600 dark:text-amber-400"
+        />
+        <OverviewKpiCard
+          title="Total CVs"
+          count={loading ? <Skeleton className="h-8 w-10" /> : totalCvsSubmitted}
+          caption="Candidates received from vendors"
+          Icon={FileText}
+          color="#10b981"
+          iconBg="bg-emerald-500/10"
+          iconColor="text-emerald-600 dark:text-emerald-400"
+        />
+        <OverviewKpiCard
+          title="Vendors Tracked"
+          count={loading ? <Skeleton className="h-8 w-10" /> : totalAgenciesEngaged}
+          caption="90-day performance registry"
+          Icon={Users}
+          color="#6366f1"
+          iconBg="bg-indigo-500/10"
+          iconColor="text-indigo-600 dark:text-indigo-400"
+        />
       </div>
 
-      {/* Main Container Section */}
+      {/* Filter Toolbar matching Requests standard */}
+      <div
+        role="group"
+        aria-label="Sourcing overview toolbar"
+        className="flex flex-wrap items-center gap-2.5"
+      >
+        {/* Search Input */}
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+          <Input
+            inputSize="md"
+            type="search"
+            value={searchQuery}
+            aria-label="Search overview cases"
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search request, role, owner..."
+            startIcon={<Search className="size-4" />}
+            className="bg-card text-xs sm:text-sm"
+          />
+        </div>
+
+        {/* Stage Filters as Pill Segment */}
+        <div
+          role="group"
+          aria-label="Stage filters"
+          className="inline-flex h-[38px] items-center rounded-lg bg-muted/60 p-1 text-muted-foreground gap-1 border border-border/50 shadow-2xs overflow-x-auto no-scrollbar"
+        >
+          {[
+            { key: "ALL", label: "All stages" },
+            { key: "TO_INVITE", label: "To invite" },
+            { key: "COLLECTING", label: "Collecting" },
+            { key: "CVS_RECEIVED", label: "CVs received" },
+            { key: "CLOSED", label: "Closed" },
+          ].map((st) => {
+            const isActive = statusFilter === st.key;
+            return (
+              <Button
+                key={st.key}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={isActive}
+                onClick={() => setStatusFilter(st.key)}
+                className={cn(
+                  "h-7 px-2.5 text-xs font-medium rounded-md transition-all shrink-0",
+                  isActive
+                    ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {st.label}
+              </Button>
+            );
+          })}
+        </div>
+
+        {/* Route Filter as Pill Segment */}
+        <div
+          role="group"
+          aria-label="Route filters"
+          className="inline-flex h-[38px] items-center rounded-lg bg-muted/60 p-1 text-muted-foreground gap-1 border border-border/50 shadow-2xs"
+        >
+          {[
+            { key: "ALL", label: "All routes" },
+            { key: "X", label: "Route X" },
+            { key: "I", label: "Route I" },
+            { key: "E", label: "Route E" },
+          ].map((rt) => {
+            const isActive = routeFilter === rt.key;
+            return (
+              <Button
+                key={rt.key}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={isActive}
+                onClick={() => setRouteFilter(rt.key)}
+                className={cn(
+                  "h-7 px-2.5 text-xs font-medium rounded-md transition-all shrink-0",
+                  isActive
+                    ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {rt.label}
+              </Button>
+            );
+          })}
+        </div>
+
+        {hasFilters && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={resetFilters}
+            aria-label="Reset filters"
+            className="size-9 p-0 text-muted-foreground hover:text-foreground"
+          >
+            <RotateCcw className="size-4" />
+          </Button>
+        )}
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4">
+          <div className="flex items-start gap-2.5 text-xs font-medium text-destructive">
+            <AlertCircle className="size-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Sourcing Cases Section */}
       <section
-        aria-labelledby="sourcing-pipeline"
+        aria-labelledby="cases-heading"
         className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs"
       >
-        <div className="flex min-w-0 flex-col gap-3 border-b border-border/80 p-3 @[48rem]:flex-row @[48rem]:items-center">
-          {/* Tabs Row using pill style */}
-          <div
-            role="group"
-            aria-label="Sourcing case stages"
-            className="inline-flex h-[38px] items-center rounded-lg bg-muted/60 p-1 text-muted-foreground gap-1 border border-border/50 overflow-x-auto no-scrollbar"
-          >
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.key;
-              const count = data?.counts[tab.key];
-              return (
-                <Button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={isActive}
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setActiveTab(tab.key);
-                    updateView("tab", tab.key);
-                  }}
-                  className={cn(
-                    "h-7 px-3 text-xs font-medium rounded-md transition-all gap-1.5 shrink-0",
-                    isActive
-                      ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <span>{tab.label}</span>
-                  <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
-                    ({count !== undefined ? count : "—"})
-                  </span>
-                </Button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-1" />
-
-          {/* Search Input using UI Input with startIcon */}
-          <div className="min-w-0 @[48rem]:w-64 @[48rem]:shrink-0">
-            <Input
-              inputSize="md"
-              type="search"
-              value={searchQuery}
-              aria-label="Search sourcing cases"
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search request or role..."
-              startIcon={<Search className="size-4" />}
-              className="bg-card text-xs sm:text-sm"
-            />
+        <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Briefcase className="size-4 text-primary" />
+            <h2 id="cases-heading" className="text-base font-semibold text-foreground">
+              Sourcing Cases
+            </h2>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              ({filteredCases.length})
+            </span>
           </div>
         </div>
 
-        {data && updating && (
-          <div className="px-4 py-2 bg-muted/30 border-b border-border/40">
-            <p role="status" className="text-xs text-muted-foreground animate-pulse flex items-center gap-2">
-              <RefreshCw className="size-3 animate-spin" />
-              <span>Updating sourcing cases…</span>
-            </p>
-          </div>
-        )}
-
-        <div className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-muted/40">
-                <TableRow className="border-b border-border/80 hover:bg-transparent">
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[280px]">
-                    Request and role
-                  </TableHead>
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[120px]">
-                    Positions
-                  </TableHead>
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[140px]">
-                    Route
-                  </TableHead>
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
-                    Department
-                  </TableHead>
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
-                    Stage
-                  </TableHead>
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
-                    Deadline
-                  </TableHead>
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-center w-[80px]">
-                    CVs
-                  </TableHead>
-                  <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-right w-[140px]">
-                    Action
-                  </TableHead>
+        <div tabIndex={0} className="overflow-x-auto">
+          <Table data-testid="overview-cases-table">
+            <TableHeader className="bg-muted/40">
+              <TableRow className="border-b border-border/80 hover:bg-transparent">
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[280px]">
+                  Request and role
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
+                  Owner
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
+                  Department
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[120px]">
+                  Route
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
+                  Stage
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-center w-[80px]">
+                  CVs
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
+                  Deadline
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-right w-[120px]">
+                  Action
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <TableRow key={`skeleton-case-${i}`} className="border-b border-border/60">
+                    <TableCell className="py-4 px-4">
+                      <Skeleton className="h-4 w-32 mb-1.5" />
+                      <Skeleton className="h-3 w-48" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4">
+                      <Skeleton className="h-4 w-28" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4">
+                      <Skeleton className="h-5 w-20 rounded-md" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4 text-center">
+                      <Skeleton className="h-4 w-8 mx-auto" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4 text-right">
+                      <Skeleton className="h-8 w-20 ml-auto rounded-lg" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : filteredCases.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-12 px-4">
+                    <div className="max-w-md mx-auto space-y-1">
+                      <p className="text-sm font-medium text-foreground">
+                        No sourcing cases match the filter criteria.
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Try adjusting your search terms or filter selection.
+                      </p>
+                    </div>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody aria-busy={loading || updating}>
-                {loading ? (
-                  Array.from({ length: 4 }).map((_, i) => (
-                    <TableRow key={`skeleton-${i}`} className="border-b border-border/60">
-                      <TableCell className="py-4 px-4">
-                        <Skeleton className="h-4 w-32 mb-1.5" />
-                        <Skeleton className="h-3 w-48" />
-                      </TableCell>
-                      <TableCell className="py-4 px-4">
-                        <Skeleton className="h-4 w-16" />
-                      </TableCell>
-                      <TableCell className="py-4 px-4">
-                        <Skeleton className="h-5 w-20 rounded-md" />
-                      </TableCell>
-                      <TableCell className="py-4 px-4">
-                        <Skeleton className="h-4 w-28" />
-                      </TableCell>
-                      <TableCell className="py-4 px-4">
-                        <Skeleton className="h-4 w-24" />
-                      </TableCell>
-                      <TableCell className="py-4 px-4">
-                        <Skeleton className="h-4 w-24" />
-                      </TableCell>
-                      <TableCell className="py-4 px-4 text-center">
-                        <Skeleton className="h-4 w-8 mx-auto" />
-                      </TableCell>
-                      <TableCell className="py-4 px-4 text-right">
-                        <Skeleton className="h-8 w-24 ml-auto rounded-lg" />
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : error ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-12 px-4">
-                      <div className="max-w-md mx-auto space-y-3">
-                        <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
-                          <AlertCircle className="size-5" />
+              ) : (
+                filteredCases.map((c) => {
+                  const { chipLabel, pillStyle, dotStyle } = getStageStyle(c.stageText || c.status);
+                  return (
+                    <TableRow
+                      key={c.caseId}
+                      className="border-b border-border/70 hover:bg-muted/30 transition-colors"
+                    >
+                      <TableCell className="py-3.5 px-4">
+                        <div className="flex items-center gap-2.5 min-w-[170px]">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[11px] font-bold text-[#38518b] dark:bg-blue-950/60 dark:text-blue-300">
+                            <FileText className="size-4" />
+                          </span>
+                          <div className="min-w-0 max-w-[240px]">
+                            <Link
+                              href={`/app/requests/${encodeURIComponent(c.requisitionId)}?sourcingCase=${encodeURIComponent(c.caseId)}#vendors`}
+                              className="font-mono text-xs font-semibold text-[#252d55] dark:text-blue-400 hover:underline inline-flex items-center gap-1 group"
+                            >
+                              <span>{c.requestNo}</span>
+                              <ArrowRight className="size-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary" />
+                            </Link>
+                            <p className="truncate text-xs font-semibold text-foreground dark:text-slate-100" title={c.roleText || c.designation}>
+                              {c.roleText || c.designation}
+                            </p>
+                          </div>
                         </div>
-                        <p role="alert" className="text-sm font-medium text-destructive">
-                          {errorMessage}
-                        </p>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-xs">
+                        <div className="space-y-1">
+                          <span className="font-medium text-foreground">
+                            {c.owner?.displayName || "Unassigned"}
+                          </span>
+                          {!c.ownerCanAct && (
+                            <div>
+                              <Badge
+                                variant="outline"
+                                tone="warning"
+                                className="text-[10px] font-semibold px-1.5 py-0 inline-flex items-center gap-1"
+                              >
+                                <AlertTriangle className="size-2.5" />
+                                <span>No Procurement role</span>
+                              </Badge>
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1.5">
+                          <Building className="size-3.5 text-muted-foreground/70 shrink-0" />
+                          <span className="truncate">{c.department || "—"}</span>
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4">
+                        <span
+                          data-testid="route-chip"
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap"
+                        >
+                          Route {c.route?.code ?? c.route}
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4">
+                        <span
+                          data-testid="status-chip"
+                          className={cn(
+                            "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                            pillStyle
+                          )}
+                        >
+                          <span className={cn("size-1.5 rounded-full shrink-0", dotStyle)} />
+                          <span>{chipLabel}</span>
+                        </span>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-center">
+                        <Badge
+                          variant="outline"
+                          tone={c.cvCount > 0 ? "success" : "neutral"}
+                          className="font-semibold text-xs px-2 py-0.5 rounded-full"
+                        >
+                          {c.cvCount}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-xs text-muted-foreground">
+                        {c.nextDeadlineText || (c.nextDeadlineAt ? formatSourcingDate(c.nextDeadlineAt) : null) ? (
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="size-3.5 text-muted-foreground/70 shrink-0" />
+                            <span>{c.nextDeadlineText || formatSourcingDate(c.nextDeadlineAt!)}</span>
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-right">
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => cases.refetch()}
-                          className="h-8 text-xs"
+                          onClick={() =>
+                            setReassignTarget({
+                              caseId: c.caseId,
+                              requestNo: c.requestNo,
+                              ownerName: c.owner?.displayName || "Unassigned",
+                            })
+                          }
+                          className="h-8 px-2.5 text-xs font-medium rounded-lg border-border/80 hover:bg-muted/60"
                         >
-                          Retry
+                          Reassign
                         </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : items.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-16 px-4">
-                      <div className="max-w-md mx-auto space-y-2">
-                        <div className="mx-auto size-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground mb-3">
-                          <FolderOpen className="size-6" />
-                        </div>
-                        <h3 className="text-base font-semibold text-foreground">
-                          {activeTab === "TO_INVITE"
-                            ? "Nothing to invite"
-                            : "No sourcing cases match"}
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                          {activeTab === "TO_INVITE"
-                            ? "When HR approves a Seasonal, Interim, Limited Term or Expert request of yours, it appears here."
-                            : "No sourcing cases match your current scope, search, or status filter."}
-                        </p>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  items.map((item) => {
-                    const { chipLabel, pillStyle, dotStyle } = getStageStyle(item.stageText);
-                    return (
-                      <TableRow
-                        key={item.caseId}
-                        className="border-b border-border/70 hover:bg-muted/30 transition-colors"
-                      >
-                        {/* Request & Role */}
-                        <TableCell className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5 min-w-[170px]">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[11px] font-bold text-[#38518b] dark:bg-blue-950/60 dark:text-blue-300">
-                              <FileText className="size-4" />
-                            </span>
-                            <div className="min-w-0 max-w-[240px]">
-                              <Link
-                                href={`/app/sourcing/${item.caseId}`}
-                                className="font-mono text-xs font-semibold text-[#252d55] dark:text-blue-400 hover:underline inline-flex items-center gap-1 group"
-                              >
-                                <span>{item.requestNo}</span>
-                                <ArrowRight className="size-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary" />
-                              </Link>
-                              <p className="truncate text-xs font-semibold text-foreground dark:text-slate-100" title={item.roleText || `${item.designation} (${item.level})`}>
-                                {item.roleText || (
-                                  <>
-                                    {item.designation} <span className="font-normal text-muted-foreground">({item.level})</span>
-                                  </>
-                                )}
-                              </p>
-                            </div>
-                          </div>
-                        </TableCell>
-
-                        {/* Positions */}
-                        <TableCell className="py-3.5 px-4 text-xs sm:text-sm text-muted-foreground">
-                          <div className="flex items-center gap-1.5 text-left py-0.5">
-                            <span className="text-xs text-slate-600 dark:text-slate-300">
-                              <strong className="font-semibold text-foreground dark:text-slate-100 tabular-nums">{item.positions}</strong>{" "}
-                              {item.positions === 1 ? "position" : "positions"}
-                            </span>
-                          </div>
-                        </TableCell>
-
-                        {/* Route Badge */}
-                        <TableCell className="py-3.5 px-4">
-                          <span
-                            data-testid="route-chip"
-                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap"
-                          >
-                            Route {item.route.code}
-                            {item.route.name ? ` · ${item.route.name}` : ""}
-                          </span>
-                        </TableCell>
-
-                        {/* Department */}
-                        <TableCell className="py-3.5 px-4 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1.5">
-                            <Building className="size-3.5 text-muted-foreground/70 shrink-0" />
-                            <span className="truncate">{item.department}</span>
-                          </div>
-                        </TableCell>
-
-                        {/* Stage */}
-                        <TableCell className="py-3.5 px-4">
-                          <span
-                            data-testid="status-chip"
-                            className={cn(
-                              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
-                              pillStyle
-                            )}
-                          >
-                            <span className={cn("size-1.5 rounded-full shrink-0", dotStyle)} />
-                            <span>{chipLabel}</span>
-                          </span>
-                        </TableCell>
-
-                        {/* Deadline */}
-                        <TableCell className="py-3.5 px-4 text-xs text-muted-foreground">
-                          {item.nextDeadlineText ? (
-                            <div className="flex items-center gap-1.5">
-                              <Clock className="size-3.5 text-muted-foreground/70 shrink-0" />
-                              <span>{item.nextDeadlineText}</span>
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-
-                        {/* CVs Counter */}
-                        <TableCell className="py-3.5 px-4 text-center">
-                          <Badge
-                            variant="outline"
-                            tone={item.cvCount > 0 ? "success" : "neutral"}
-                            className="font-semibold text-xs px-2 py-0.5 rounded-full"
-                          >
-                            {item.cvCount}
-                          </Badge>
-                        </TableCell>
-
-                        {/* Action Button */}
-                        <TableCell className="py-3.5 px-4 text-right">
-                          {item.nextAction?.code === "INVITE" ? (
-                            <Button
-                              size="sm"
-                              asChild
-                              className="whitespace-nowrap rounded-lg px-3 py-1 text-[11px] font-semibold shadow-2xs h-8 min-h-[32px]"
-                            >
-                              <Link href={`/app/sourcing/${item.caseId}?action=invite`}>
-                                Invite vendors
-                              </Link>
-                            </Button>
-                          ) : item.nextAction?.code === "FOLLOW_UP" ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              asChild
-                              className="whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1 text-[11px] font-semibold text-[#34416f] dark:text-slate-200 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-slate-700 shadow-2xs transition-colors h-8 min-h-[32px]"
-                            >
-                              <Link href={`/app/sourcing/${item.caseId}`}>
-                                Follow up
-                              </Link>
-                            </Button>
-                          ) : item.nextAction?.code === "REVIEW" ? (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled
-                              className="whitespace-nowrap rounded-lg px-3 py-1 text-[11px] font-semibold text-muted-foreground h-8 min-h-[32px] cursor-not-allowed"
-                            >
-                              CVs ready
-                            </Button>
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Pagination Footer */}
-          {!cases.isPlaceholderData && total > PAGE_SIZE && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-3 border-t border-border/70 text-xs text-muted-foreground bg-muted/10">
-              <div>
-                Showing {(page - 1) * PAGE_SIZE + 1} to{" "}
-                {Math.min(page * PAGE_SIZE, total)} of {total} cases
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.max(p - 1, 1))}
-                  disabled={page <= 1 || updating}
-                  className="h-8 px-2.5 text-xs font-medium"
-                >
-                  <ChevronLeft className="size-3.5 mr-1" />
-                  Previous
-                </Button>
-                <span className="font-semibold text-foreground px-1">
-                  Page {page} of {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-                  disabled={page >= totalPages || updating}
-                  className="h-8 px-2.5 text-xs font-medium"
-                >
-                  Next
-                  <ChevronRight className="size-3.5 ml-1" />
-                </Button>
-              </div>
-            </div>
-          )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
         </div>
       </section>
+
+      {/* Vendor Response Performance Section */}
+      <section
+        aria-labelledby="vendors-heading"
+        className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs"
+      >
+        <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Users className="size-4 text-primary" />
+            <h2 id="vendors-heading" className="text-base font-semibold text-foreground">
+              Accredited Vendor Response Performance (Last 90 Days)
+            </h2>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              ({vendors.length})
+            </span>
+          </div>
+        </div>
+
+        <div tabIndex={0} className="overflow-x-auto">
+          <Table data-testid="overview-vendors-table">
+            <TableHeader className="bg-muted/40">
+              <TableRow className="border-b border-border/80 hover:bg-transparent">
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[280px]">
+                  Vendor
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-center w-[100px]">
+                  Invited
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-center w-[100px]">
+                  Answered
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-center w-[140px]">
+                  Response share
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-center w-[140px]">
+                  Avg days to 1st CV
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-right w-[140px]">
+                  Duplicates flagged
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <TableRow key={`skeleton-vendor-${i}`} className="border-b border-border/60">
+                    <TableCell className="py-4 px-4">
+                      <Skeleton className="h-4 w-40 mb-1" />
+                      <Skeleton className="h-3 w-20" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4 text-center">
+                      <Skeleton className="h-4 w-10 mx-auto" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4 text-center">
+                      <Skeleton className="h-4 w-10 mx-auto" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4 text-center">
+                      <Skeleton className="h-4 w-14 mx-auto" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4 text-center">
+                      <Skeleton className="h-4 w-12 mx-auto" />
+                    </TableCell>
+                    <TableCell className="py-4 px-4 text-right">
+                      <Skeleton className="h-4 w-10 ml-auto" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : vendors.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-12 px-4">
+                    <p className="text-sm font-medium text-foreground">
+                      No vendor performance data available for this period.
+                    </p>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                vendors.map((v) => {
+                  const sharePct = Math.round((v.answeredShare || 0) * 100);
+                  return (
+                    <TableRow
+                      key={v.vendor?.vendorId || v.vendor?.code}
+                      className="border-b border-border/70 hover:bg-muted/30 transition-colors"
+                    >
+                      <TableCell className="py-3.5 px-4">
+                        <div>
+                          <span className="font-semibold text-xs sm:text-sm text-foreground">
+                            {v.vendor?.name}
+                          </span>
+                          <span className="block text-[11px] font-mono text-muted-foreground">
+                            {v.vendor?.code}
+                          </span>
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-center text-xs sm:text-sm tabular-nums text-muted-foreground">
+                        {v.invited}
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-center text-xs sm:text-sm tabular-nums text-muted-foreground">
+                        {v.answered}
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-center">
+                        <Badge
+                          variant="outline"
+                          tone={
+                            sharePct >= 80
+                              ? "success"
+                              : sharePct >= 50
+                                ? "warning"
+                                : "danger"
+                          }
+                          className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                        >
+                          {sharePct}%
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-center text-xs sm:text-sm text-muted-foreground tabular-nums">
+                        {v.avgDaysToFirstCv != null
+                          ? `${v.avgDaysToFirstCv}d`
+                          : "—"}
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-right text-xs sm:text-sm text-muted-foreground tabular-nums">
+                        {v.duplicatesFlagged}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+
+      {/* Reassign Dialog */}
+      {reassignTarget && (
+        <ReassignCaseDialog
+          caseId={reassignTarget.caseId}
+          requestNo={reassignTarget.requestNo}
+          currentOwnerName={reassignTarget.ownerName}
+          open={Boolean(reassignTarget)}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setReassignTarget(null);
+          }}
+          onSuccess={() => {
+            setReassignTarget(null);
+            fetchOverview();
+          }}
+        />
+      )}
     </div>
   );
 }
 
-export default function SourcingCasesPage() {
+export default function SourcingOverviewPage() {
   return (
-    <React.Suspense
+    <Suspense
       fallback={
-        <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <div className="mx-auto flex w-full  min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
           <div className="p-8 text-center text-sm text-muted-foreground">
-            Loading sourcing cases...
+            Loading sourcing overview...
           </div>
         </div>
       }
     >
-      <SourcingCasesContent />
-    </React.Suspense>
+      <SourcingOverviewContent />
+    </Suspense>
   );
 }

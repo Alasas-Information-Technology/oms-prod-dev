@@ -39,6 +39,12 @@ import SidebarInsetLoader from '../ui/sidebarinsetloader';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import styles from './RequestEditor.module.css';
 import { BrainScoringWeights, ScoringWeights } from './ScoringWeights';
+import { Button } from '@/components/ui/button';
+import { RequestVendorNames, RequestVendorsPanel } from './RequestVendors';
+import {
+  getRequestVendors, ignoredVendorText, saveRequestVendors, singleVendorReasonValid, vendorSelectionFrom,
+  type RequestVendors, type VendorSelection,
+} from '@/lib/request-flow/vendors';
 import { StepNeed } from './StepNeed';
 import { NeedRoleSection } from './steps/NeedRoleSection';
 import { NeedDescriptionSection } from './steps/NeedDescriptionSection';
@@ -74,11 +80,31 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const confirm = useConfirm();
   const { catalog, error: catalogError } = useCatalog();
 
+  const [vendorRead, setVendorRead] = useState<RequestVendors>();
+  const [vendorSelection, setVendorSelection] = useState<VendorSelection>();
+  const [vendorLoadingError, setVendorLoadingError] = useState(false);
+  const [vendorRetry, setVendorRetry] = useState(0);
+  const [vendorSaveError, setVendorSaveError] = useState<unknown>();
+  const [vendorSubmitError, setVendorSubmitError] = useState('');
+  const [vendorReviewRoute, setVendorReviewRoute] = useState<string>();
+  const pendingVendors = useRef<VendorSelection | undefined>(undefined);
+  const vendorReviewRow = useRef<HTMLDivElement>(null);
+
   const [state, rawDispatch] = useReducer(
     wizardReducer,
     searchParams.get('preferredRoute'),
     createInitialWizardState,
   );
+  useEffect(() => {
+    if (!state.draftId) return;
+    const controller = new AbortController();
+    void getRequestVendors(state.draftId, controller.signal).then(
+      (data) => { if (!controller.signal.aborted) setVendorRead(data); },
+      () => { if (!controller.signal.aborted) setVendorLoadingError(true); },
+    );
+    return () => controller.abort();
+  }, [state.draftId, vendorRetry]);
+
   // Keep a synchronous mirror so queued autosaves always read same-tick updates.
   const stateRef = useRef(state);
   const dispatch = useCallback((action: WizardAction) => {
@@ -171,6 +197,26 @@ export function Wizard({ initialDraftId }: WizardProps) {
     isRevision: () => isRevisionRef.current,
     isBlocked: () => !isReady || navigatingRef.current || discardInFlightRef.current,
     getCurrentStep: () => stateRef.current.step,
+    onAfterSave: async (id) => {
+      const selection = pendingVendors.current;
+      if (!selection) return;
+      if (!singleVendorReasonValid(selection)) return false;
+      try {
+        const saved = await saveRequestVendors(id, {
+          vendorIds: selection.vendorIds,
+          singleSourceReason: selection.vendorIds.length === 1 ? selection.singleSourceReason?.trim() ?? null : null,
+        });
+        setVendorRead(saved);
+        if (pendingVendors.current === selection) {
+          pendingVendors.current = undefined;
+          setVendorSelection(undefined);
+          setVendorSaveError(undefined);
+        }
+      } catch (error) {
+        if (pendingVendors.current === selection) setVendorSaveError(error);
+        throw error;
+      }
+    },
     onBeforeSave: () => {
       resumedReviewPageRef.current = null;
     },
@@ -414,7 +460,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
   // Step 2 uses the engagement slider in place of the catalog duration question.
   const currentProblems = state.step === 2 ? catalogProblems.filter(({ key }) => key !== 'duration') : catalogProblems;
   const allProblems = [...currentProblems, ...stepSpecificProblems, ...budgetProblems];
-  const currentStepValid = allProblems.length === 0;
+  const vendorReasonIncomplete = vendorSelection != null && !singleVendorReasonValid(vendorSelection);
+  const currentStepValid = allProblems.length === 0 && (state.step !== 1 || !vendorReasonIncomplete) && (state.step !== 3 || budgetValidation.complete);
 
   const step1Complete = Boolean(
     catalog &&
@@ -437,11 +484,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   const completedSteps = useMemo(() => {
     const completed = new Set<number>();
-    if (step1Complete) completed.add(1);
+    if (step1Complete && !vendorReasonIncomplete) completed.add(1);
     if (step2Complete) completed.add(2);
     if (budgetStepComplete) completed.add(3);
     return completed;
-  }, [step1Complete, step2Complete, budgetStepComplete]);
+  }, [vendorReasonIncomplete, step1Complete, step2Complete, budgetValidation.complete]);
 
   // Step 4: Load validation issues (and reuse resumed Step 4 draft without a redundant write).
   const loadReview = useCallback(async () => {
@@ -593,12 +640,14 @@ export function Wizard({ initialDraftId }: WizardProps) {
       stateRef.current.presetPending ||
       navigatingRef.current ||
       discardInFlightRef.current ||
+      (stateRef.current.step === 1 && vendorReasonIncomplete) ||
       nextStep === stateRef.current.step
     ) {
       return;
     }
     focusOnStepChangeRef.current = true;
     resumedReviewPageRef.current = null;
+    setVendorReviewRoute(undefined);
     dispatch({ type: 'GO_TO_STEP', step: nextStep, clearReturnToReview });
     if (isReady && nextStep < 3) void enqueueSave(nextStep);
   }
@@ -615,20 +664,15 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
     dispatch({ type: 'SET_STEP1_ERROR', message: null });
     clearTimers();
-    if (
-      state.step === 3 &&
-      currentGrades.length > 0 &&
-      state.budgetInput?.grades === undefined &&
-      !state.savedBudget?.grades?.length &&
-      !state.savedBudget?.cost?.grades?.some((g) => Boolean(g.gradeId))
-    ) {
-      dispatch({
-        type: 'CHANGE_BUDGET',
-        budget: {
-          ...(state.budgetInput ?? {}),
-          grades: currentGrades,
-        },
-      });
+    if (state.step === 1 && pendingVendors.current) {
+      if (navigatingRef.current) return;
+      navigatingRef.current = true;
+      try {
+        await enqueueSave(1);
+        if (!didSaveSucceed() || pendingVendors.current) return;
+      } finally {
+        navigatingRef.current = false;
+      }
     }
     if (state.step === 2 && state.draftId && !(await checkBrain(state.draftId, true))) return;
     if (state.returnToReview) {
@@ -968,6 +1012,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const headcountValid = Boolean(
     state.resources >= 1 && (!catalog || state.resources <= catalog.limits.maxResources),
   );
+  const pickedVendors = vendorSelection ?? (vendorRead && vendorSelectionFrom(vendorRead));
+  const vendorRouteIgnored = vendorReviewRoute
+    ? !['X', 'I', 'L', 'E'].includes(vendorReviewRoute)
+    : vendorRead?.routeUsesVendors === false;
+  const reviewVendors = vendorRead && pickedVendors && {
+    names: [...new Map([...vendorRead.chosen, ...vendorRead.available].map((vendor) => [vendor.vendorId, vendor])).values()]
+      .filter((vendor) => pickedVendors.vendorIds.includes(vendor.vendorId)).map((vendor) => vendor.name),
+    singleSourceReason: pickedVendors.vendorIds.length === 1 ? pickedVendors.singleSourceReason : null,
+    ignoredText: vendorRouteIgnored ? ignoredVendorText : null,
+  };
+
   const needChecks = [
     Boolean(state.jobFamilyId),
     Boolean(state.salaryGradeId),
@@ -1024,58 +1079,81 @@ export function Wizard({ initialDraftId }: WizardProps) {
             {state.presetError && <p role="alert" className="text-sm text-destructive">{state.presetError}</p>}
 
             {state.step === 1 && (
-              <StepNeed checks={needChecks}>
-                <NeedRoleSection
-                  designation={state.designation}
-                  profile={state.jobProfile}
-                  resetting={state.presetPending}
-                  jobFamilyId={state.jobFamilyId}
-                  functionalAreaSource={state.functionalAreaSource}
-                  jobFamilies={jobFamilies}
-                  jobFamiliesLoading={jobFamiliesLoading}
-                  familyWeightNotice={state.familyWeightNotice}
-                  jobFamiliesNoneText={jobFamiliesNoneText}
-                  jobProfiles={jobProfiles}
-                  jobProfilesLoading={jobProfilesLoading}
-                  jobProfilesNoneText={jobProfilesNoneText}
-                  salaryGradeId={state.salaryGradeId}
-                  jobProfileSource={state.jobProfileSource}
-                  oldDraftProfilePrompt={state.oldDraftProfilePrompt}
-                  step1Error={state.step1Error}
-                  onPickDesignation={handlePickDesignation}
-                  onPickJobProfile={state.presetPending ? undefined : handlePickJobProfile}
-                  onJobFamilyChange={handleJobFamilyChange}
-                  onReset={handleResetPreset}
-                />
-                <NeedDescriptionSection
-                  completed={descriptionComplete}
-                  jd={jd}
-                  jdLoading={jdLoading}
-                  jdError={jdError}
-                  jdAdditionalText={state.jdAdditionalText}
-                  jdNote={state.jdNote}
-                  onRetryJd={retryJd}
-                  onJdAdditionalChange={(text) => {
-                    dispatch({ type: 'CHANGE_JD_TEXT', text });
+              <>
+                <StepNeed checks={needChecks}>
+                  <NeedRoleSection
+                    designation={state.designation}
+                    profile={state.jobProfile}
+                    resetting={state.presetPending}
+                    jobFamilyId={state.jobFamilyId}
+                    functionalAreaSource={state.functionalAreaSource}
+                    jobFamilies={jobFamilies}
+                    jobFamiliesLoading={jobFamiliesLoading}
+                    familyWeightNotice={state.familyWeightNotice}
+                    jobFamiliesNoneText={jobFamiliesNoneText}
+                    jobProfiles={jobProfiles}
+                    jobProfilesLoading={jobProfilesLoading}
+                    jobProfilesNoneText={jobProfilesNoneText}
+                    salaryGradeId={state.salaryGradeId}
+                    jobProfileSource={state.jobProfileSource}
+                    oldDraftProfilePrompt={state.oldDraftProfilePrompt}
+                    step1Error={state.step1Error}
+                    onPickDesignation={handlePickDesignation}
+                    onPickJobProfile={state.presetPending ? undefined : handlePickJobProfile}
+                    onJobFamilyChange={handleJobFamilyChange}
+                    onReset={handleResetPreset}
+                  />
+                  <NeedDescriptionSection
+                    completed={descriptionComplete}
+                    jd={jd}
+                    jdLoading={jdLoading}
+                    jdError={jdError}
+                    jdAdditionalText={state.jdAdditionalText}
+                    jdNote={state.jdNote}
+                    onRetryJd={retryJd}
+                    onJdAdditionalChange={(text) => {
+                      dispatch({ type: 'CHANGE_JD_TEXT', text });
+                      scheduleSave();
+                    }}
+                  />
+                  {state.clearedRouteNotice && (
+                    <p role="status" data-testid="cleared-route-notice" className="text-sm text-muted-foreground">
+                      {state.clearedRouteNotice}
+                    </p>
+                  )}
+                  <NeedHeadcountRouteSection
+                    limits={catalog.limits}
+                    routes={catalog.routes}
+                    disabledRoutes={catalog.disabledRoutes}
+                    suggestedCount={state.countTouched ? null : state.suggestedCount}
+                    resources={state.resources}
+                    preferredRouteCode={state.preferredRouteCode}
+                    onResourcesChange={(value) => {
+                      dispatch({ type: 'CHANGE_RESOURCES', value });
+                      scheduleSave();
+                    }}
+                    onPreferredRouteChange={(routeCode) => {
+                      dispatch({ type: 'CHANGE_ROUTE', routeCode });
+                      scheduleSave();
+                    }}
+                  />
+                </StepNeed>
+                <RequestVendorsPanel
+                  data={vendorRead}
+                  selection={vendorSelection}
+                  error={vendorSaveError}
+                  loading={!vendorRead && !vendorLoadingError}
+                  unavailable={vendorLoadingError}
+                  onRetry={() => { setVendorLoadingError(false); setVendorRetry((value) => value + 1); }}
+                  onChange={(selection) => {
+                    pendingVendors.current = selection;
+                    setVendorSelection(selection);
+                    setVendorSubmitError('');
+                    setVendorSaveError(undefined);
                     scheduleSave();
                   }}
                 />
-                <NeedHeadcountRouteSection
-                  limits={catalog.limits}
-                  routes={catalog.routes}
-                  disabledRoutes={catalog.disabledRoutes}
-                  resources={state.resources}
-                  preferredRouteCode={state.preferredRouteCode}
-                  onResourcesChange={(value) => {
-                    dispatch({ type: 'CHANGE_RESOURCES', value });
-                    scheduleSave();
-                  }}
-                  onPreferredRouteChange={(routeCode) => {
-                    dispatch({ type: 'CHANGE_ROUTE', routeCode });
-                    scheduleSave();
-                  }}
-                />
-              </StepNeed>
+              </>
             )}
 
             {state.step === 2 && (
@@ -1180,6 +1258,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 <StepReview
                   catalog={catalog}
                   data={{
+                    vendorRow: ((reviewVendors || vendorSubmitError) && (
+                      <div ref={vendorReviewRow} tabIndex={-1} aria-label="Vendors" className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t pt-3">
+                        <div className="min-w-0 space-y-1">
+                          {reviewVendors && (reviewVendors.ignoredText
+                            ? <p className="text-sm">{reviewVendors.ignoredText}</p>
+                            : reviewVendors.names.length
+                            ? <RequestVendorNames vendors={reviewVendors} />
+                            : <p className="text-sm"><strong>Vendors:</strong> None selected.</p>)}
+                          {vendorSubmitError && <p role="alert" className="text-sm text-destructive">{vendorSubmitError}</p>}
+                        </div>
+                        {!reviewVendors?.ignoredText && <Button variant="outline" className="min-h-11" onClick={() => handleEditStep(1)}>Change</Button>}
+                      </div>
+                    )),
                     answers: state.answers,
                     role: state.designation,
                     roleName: state.designation?.name,
@@ -1230,6 +1321,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
                         onAdvice={handleAdviceResult}
                         onEdit={handleEditStep}
                         onRefresh={refreshAdviceReview}
+                        onRouteChange={setVendorReviewRoute}
+                        onVendorError={(message) => {
+                          setVendorSubmitError(message);
+                          requestAnimationFrame(() => vendorReviewRow.current?.focus());
+                        }}
                         onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
                       />
                     ),
@@ -1274,7 +1370,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
             : !currentStepValid || (state.step === 2 && Boolean(weightsBusy || state.brainValidating || brainWeightIssue || hasInvalidScoringTotal))
         }
         continueLabel={state.step === 4 ? 'Get FLEXIS advice' : state.returnToReview ? 'Update and return to Review' : 'Continue'}
-        validationMessage={state.step === 4 ? adviceBlocker : allProblems[0]?.message}
+        validationMessage={state.step === 4 ? adviceBlocker : allProblems[0]?.message ?? (state.step === 1 && vendorReasonIncomplete ? 'Enter a reason for selecting one vendor.' : undefined)}
         onBack={handleBack}
         onContinue={state.step === 4 ? (state.adviceSession ? undefined : handleGetAdvice) : handleContinue}
         onDiscard={() => dispatch({ type: 'SET_DISCARD_STATE', open: true, error: null })}

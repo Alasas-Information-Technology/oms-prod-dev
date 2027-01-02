@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 
 export interface CardOption {
   value: string;
+  startText?: string;
   label: string;
   hint?: string | null;
   meta?: string | null;
@@ -48,6 +49,7 @@ interface CardRadioGroupProps {
   columns?: 'two' | 'three' | 'four';
   gridClassName?: string;
   searchLayout?: 'tools' | 'minimal';
+  appearance?: 'requisition';
   renderOption?: (option: CardOption, state: CardOptionRenderState) => React.ReactNode;
 }
 
@@ -101,6 +103,7 @@ export function CardRadioGroup({
   gridClassName,
   searchLayout = 'tools',
   renderOption,
+  appearance,
 }: CardRadioGroupProps) {
   const [query, setQuery] = useState('');
   const searchable = browseCatalog && catalogOptions.length > 6;
@@ -196,6 +199,8 @@ export function CardRadioGroup({
                 <ChoiceCard
                   key={option.value || 'none'}
                   title={option.label}
+                  appearance={appearance}
+                  startText={option.startText}
                   caption={option.hint ?? undefined}
                   trailingTag={option.meta ?? undefined}
                   badge={option.badge}

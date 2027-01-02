@@ -1,4 +1,9 @@
 import type {
+  CriteriaHistoryRow,
+  CriteriaProblem,
+  FamilyCriteria,
+  FamilyCriteriaDraft,
+  FamilyCriteriaRead,
   KscrJobFamilyDetail,
   KscrJobFamilyItem,
   KscrJobFamilyWeights,
@@ -14,7 +19,7 @@ export class KscrApiError extends Error {
   status: number;
   code?: string;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, public fieldErrors: CriteriaProblem[] = []) {
     super(message);
 
     this.name = "KscrApiError";
@@ -28,12 +33,14 @@ async function readApiError(
 ): Promise<KscrApiError> {
   let message = `Request failed (${response.status})`;
   let code: string | undefined;
+  let fieldErrors: CriteriaProblem[] = [];
 
   try {
     const body = (await response.json()) as {
       message?: string | string[];
       error?: string;
       code?: string;
+      details?: { errors?: CriteriaProblem[] };
     };
 
     if (Array.isArray(body.message)) {
@@ -50,6 +57,8 @@ async function readApiError(
       message = body.error;
     }
 
+    fieldErrors = body.details?.errors ?? [];
+
     if (typeof body.code === "string") {
       code = body.code;
     }
@@ -61,6 +70,7 @@ async function readApiError(
     response.status,
     message,
     code,
+    fieldErrors,
   );
 }
 
@@ -195,4 +205,20 @@ export function saveJobFamilyWeights(
     method: "PUT",
     body: JSON.stringify(payload),
   });
+}
+
+export function getFamilyCriteria(id: string, signal?: AbortSignal) {
+  return kscrRequest<FamilyCriteriaRead>(familyPath(id) + "/criteria", { signal });
+}
+
+export function draftFamilyCriteria(id: string) {
+  return kscrRequest<FamilyCriteriaDraft>(familyPath(id) + "/criteria/draft", { method: "POST" });
+}
+
+export function saveFamilyCriteria(id: string, input: { criteria: FamilyCriteria; targetYears: number; reason: string }) {
+  return kscrRequest<FamilyCriteriaRead>(familyPath(id) + "/criteria", { method: "PUT", body: JSON.stringify(input) });
+}
+
+export function getFamilyCriteriaHistory(id: string, signal?: AbortSignal) {
+  return kscrRequest<CriteriaHistoryRow[]>(familyPath(id) + "/criteria/history", { signal });
 }

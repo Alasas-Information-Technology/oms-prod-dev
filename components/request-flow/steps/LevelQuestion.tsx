@@ -17,13 +17,13 @@ export function LevelQuestion({ profile, resetting, onReset, ...answer }: Preset
           {optionCount} available
         </span>
       )}
-      renderOption={(option, { selected }) => 
-      <BrainOptionDetails 
-      option={option} 
-      selected={selected} 
+      renderOption={(option, { selected }) =>
+      <BrainOptionDetails
+      option={option}
+      selected={selected}
       icon={
         <span className={cn('h-full w-3 rounded-2xl',selected ? 'bg-primary/75' : 'bg-primary/30')}
-         
+
         />
       }
       />

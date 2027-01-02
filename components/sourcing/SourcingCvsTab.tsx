@@ -15,12 +15,15 @@ import { Button } from "@/components/ui/button";
 import { SourcingCandidateItem } from "@/lib/sourcing/types";
 import { getCaseCandidates } from "@/lib/sourcing/api";
 import { formatSourcingDate } from "@/lib/sourcing/date-utils";
+import { useAuth } from "@/context/AuthContext";
+import { userHasPermission } from "@/lib/navigation/internal-nav";
 
 interface SourcingCvsTabProps {
   caseId: string;
 }
 
 export function SourcingCvsTab({ caseId }: SourcingCvsTabProps) {
+  const { user } = useAuth();
   const [candidates, setCandidates] = useState<SourcingCandidateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +70,7 @@ export function SourcingCvsTab({ caseId }: SourcingCvsTabProps) {
   }
 
   // Masking Rule M1: Vendor column is ONLY rendered if the API response actually returns vendor data
-  const hasVendorColumn = candidates.some((c) => c.vendor != null);
+  const hasVendorColumn = userHasPermission(user?.permissions ?? [], "SOURCING_VIEW_ALL") && candidates.some((c) => c.vendor != null);
 
   if (candidates.length === 0) {
     return (

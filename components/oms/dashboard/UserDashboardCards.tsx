@@ -241,7 +241,7 @@ function MyRequisitionsCard() {
 
       <div className="mt-3 flex justify-end">
         <CardLink
-          href="/app/requests/mine"
+          href="/app/requests?view=mine"
           label="View Requisitions"
         />
       </div>

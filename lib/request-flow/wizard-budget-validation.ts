@@ -140,8 +140,9 @@ export function validateWizardBudget({
   const reasonLength = reason.trim().length;
   if (reasonLength < 20) {
     problems.push({ key: 'reason', message: `Reason for ${reasonRequiredFor} must be at least 20 characters.` });
+  } else if (reasonLength > 1000) {
+    problems.push({ key: 'reason', message: `Reason for ${reasonRequiredFor} must be at most 1000 characters.` });
   }
-  // The progress rail also checks the upper limit on older, already-saved reasons.
   complete = complete && reasonLength >= 20 && reasonLength <= 1000;
   return { problems, complete };
 }

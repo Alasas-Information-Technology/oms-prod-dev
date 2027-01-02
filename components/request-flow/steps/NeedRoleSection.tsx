@@ -66,7 +66,7 @@ export function NeedRoleSection({
       collapsible className="w-full">
       <AccordionItem value="request-details" className="w-full">
 
-        <AccordionTrigger className="hover:no-underline  p-3.5 sm:p-4 lg:p-5">
+        <AccordionTrigger framed className="hover:no-underline  p-3.5 sm:p-4 lg:p-5">
           <div className="flex w-full min-w-0 flex-row items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <AccordionStepNumber step={1} completed={isRoleSectionComplete} />
@@ -77,7 +77,7 @@ export function NeedRoleSection({
           </div>
         </AccordionTrigger>
 
-        <AccordionContent className='w-full flex flex-col gap-4'>
+        <AccordionContent framed className='w-full flex flex-col gap-4'>
           <div className="flex flex-col gap-4">
             {step1Error && (
               <p role="alert" data-testid="step1-validation-error" className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive flex items-center gap-2">

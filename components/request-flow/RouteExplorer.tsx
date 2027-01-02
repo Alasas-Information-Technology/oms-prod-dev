@@ -1,10 +1,39 @@
 "use client";
 
+import { usePermission } from "@/hooks/usePermission";
 import Link from 'next/link';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
-import { ArrowLeft, ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
+import { CircleHelp, ArrowLeft, ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
 
-export function RouteExplorer() {
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { useSearchParams } from 'next/navigation';
+
+export function RoutesPanel() {
+  const params = useSearchParams();
+  return <Sheet defaultOpen={params.get('panel') === 'routes'} onOpenChange={open => {
+    if (!open && params.get('panel') === 'routes') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('panel');
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }}>
+    <SheetTrigger asChild>
+      <Button type="button" variant="ghost" size="sm" title="How the 7 routes work" className="bg-transparent text-muted-foreground max-md:size-11 max-md:p-0">
+        <CircleHelp aria-hidden="true" />
+        <span className="max-md:sr-only">How the 7 routes work</span>
+      </Button>
+    </SheetTrigger>
+    <SheetContent aria-describedby={undefined} className="w-full overflow-y-auto sm:max-w-4xl">
+      <SheetTitle className="sr-only">How the 7 routes work</SheetTitle>
+      <RouteExplorer />
+    </SheetContent>
+  </Sheet>;
+}
+
+function RouteExplorer() {
+  const { can } = usePermission();
+  const canCreate = can("REQUISITION_CREATE");
   const { routes, catalog, loading, error } = useCatalog();
   const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
 
@@ -22,22 +51,22 @@ export function RouteExplorer() {
           </Link>
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-primary" />
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               The allocation model
-            </h1>
+            </h2>
           </div>
           <p className="text-sm text-muted-foreground max-w-2xl">
             DIEZ contracts workforce through seven distinct engagement routes. Each vehicle provides specific commercial, budgetary, and operational advantages.
           </p>
         </div>
 
-        <Link
+        {canCreate && <Link
           href="/app/requests/new"
           className="inline-flex items-center justify-center gap-2 px-6 h-[44px] rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <span>Start a request</span>
           <ArrowRight className="w-4 h-4" />
-        </Link>
+        </Link>}
       </div>
 
       {loading ? (
@@ -161,7 +190,7 @@ export function RouteExplorer() {
               </div>
 
               <div className="pt-2">
-                {isDisabled ? (
+                {isDisabled || !canCreate ? (
                   <span
                     aria-disabled="true"
                     className="w-full inline-flex items-center justify-center gap-2 h-[44px] rounded-lg border border-border bg-muted text-muted-foreground font-medium text-sm cursor-not-allowed"

@@ -12,15 +12,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useOrgUnits, useOrgUnitTypes } from "@/hooks/useOrganization";
-import { OrgUnitSummaryDto, OrgUnitTypeDto } from "@/lib/types/organization.types";
+import { OrgUnitSummaryDto, OrgUnitTypeDto, OrgUnitTypeId } from "@/lib/types/organization.types";
 
 export interface OrgUnitPickerProps {
   value?: string | null;
   onChange?: (unit: OrgUnitSummaryDto | null) => void;
   placeholder?: string;
   disabled?: boolean;
-  filterByType?: number | number[];
-  filterType?: number | number[];
+  filterByType?: OrgUnitTypeId | OrgUnitTypeId[];
+  filterType?: OrgUnitTypeId | OrgUnitTypeId[];
   parentOrgUnitId?: string | null;
   allowsBudgetOnly?: boolean;
   allowsRequisitionOnly?: boolean;
@@ -49,8 +49,8 @@ export function OrgUnitPicker({
 
   const { data: typesData } = useOrgUnitTypes();
   const typesMap = React.useMemo(() => {
-    const map = new Map<number, OrgUnitTypeDto>();
-    typesData?.forEach((t) => map.set(t.orgUnitTypeId, t));
+    const map = new Map<string, OrgUnitTypeDto>();
+    typesData?.forEach((t) => map.set(String(t.orgUnitTypeId), t));
     return map;
   }, [typesData]);
 
@@ -70,17 +70,17 @@ export function OrgUnitPicker({
       }
       const uTypeId = unit.orgUnitTypeId ?? unit.type?.orgUnitTypeId ?? unit.orgUnitType?.orgUnitTypeId;
       if (effectiveFilterType) {
-        const allowedTypes = Array.isArray(effectiveFilterType) ? effectiveFilterType : [effectiveFilterType];
-        if (!uTypeId || !allowedTypes.includes(uTypeId)) {
+        const allowedTypes = (Array.isArray(effectiveFilterType) ? effectiveFilterType : [effectiveFilterType]).map(String);
+        if (!uTypeId || !allowedTypes.includes(String(uTypeId))) {
           return false;
         }
       }
       if (allowsBudgetOnly) {
-        const type = uTypeId ? typesMap.get(uTypeId) : undefined;
+        const type = uTypeId ? typesMap.get(String(uTypeId)) : undefined;
         if (!type?.allowsBudget && !unit.allowsBudget) return false;
       }
       if (allowsRequisitionOnly) {
-        const type = uTypeId ? typesMap.get(uTypeId) : undefined;
+        const type = uTypeId ? typesMap.get(String(uTypeId)) : undefined;
         if (!type?.allowsRequisition && !unit.allowsRequisition) return false;
       }
       if (parentOrgUnitId && unit.parentOrgUnitId !== parentOrgUnitId) {
@@ -174,7 +174,7 @@ export function OrgUnitPicker({
               filteredUnits.map((unit) => {
                 const isSelected = unit.orgUnitId === value;
                 const uTypeId = unit.orgUnitTypeId ?? unit.type?.orgUnitTypeId ?? unit.orgUnitType?.orgUnitTypeId;
-                const typeInfo = unit.type || unit.orgUnitType || (uTypeId ? typesMap.get(uTypeId) : undefined);
+                const typeInfo = unit.type || unit.orgUnitType || (uTypeId ? typesMap.get(String(uTypeId)) : undefined);
 
                 return (
                   <div

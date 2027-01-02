@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { budgetCost, type BudgetCostResult } from '@/lib/request-flow/budget-cost';
+import { budgetStepAmounts } from '@/lib/request-flow/budget-cost';
 import type {
   BudgetAutosaveInput,
   BudgetOptionsResult,
@@ -121,51 +121,13 @@ export function StepBudget({ data, actions }: StepBudgetProps) {
         ? savedBudget.lines[0].budgetLineId
         : '';
 
-  const planningMonths = options?.months ?? 3;
-
-  const costCalculation: BudgetCostResult = useMemo(() => {
-    const gradesInput = Object.entries(selectedGrades).map(([gradeId, resCount]) => {
-      const optGrade = options?.grades?.find((g) => g.gradeId === gradeId);
-      const savedGrade = savedBudget?.grades?.find((sg) => sg.gradeId === gradeId);
-      return {
-        gradeId,
-        resources: resCount,
-        minSalaryMinor: optGrade?.minSalaryMinor ?? savedGrade?.salaryMinMinor ?? 0,
-        maxSalaryMinor: optGrade?.maxSalaryMinor ?? savedGrade?.salaryMaxMinor ?? 0,
-      };
-    });
-    return budgetCost(gradesInput, planningMonths, options?.reserveMonths ?? 0);
-  }, [selectedGrades, options, savedBudget, planningMonths]);
-
-  const requestedAmountMinor =
-    !gradesTouched && savedBudget?.cost?.requestedAmountMinor != null
-      ? savedBudget.cost.requestedAmountMinor
-      : costCalculation.requestedAmountMinor;
+  const { cost: costCalculation, coveredMinor, hasLines: hasLineSelected } = budgetStepAmounts(grades ?? [], options, savedBudget, draftBudget);
+  const { requestedAmountMinor, fullCostMaxMinor: fullCostMax, fullCostMinMinor: fullCostMin } = costCalculation;
+  const planningMonths = costCalculation.fullCostMonths ?? options?.months ?? 3;
   const totalTickedResources = Object.values(selectedGrades).reduce((a, b) => a + b, 0);
-  const fullCostMax =
-    !gradesTouched && savedBudget?.cost?.fullCostMaxMinor != null
-      ? savedBudget.cost.fullCostMaxMinor
-      : costCalculation.fullCostMaxMinor;
-  const fullCostMin =
-    !gradesTouched && savedBudget?.cost?.fullCostMinMinor != null
-      ? savedBudget.cost.fullCostMinMinor
-      : costCalculation.fullCostMinMinor;
-
   const showFundingCoverage = fundingType === 'BUDGETED' || fundingType === 'UNALLOCATED';
-  const coveredMinor = (() => {
-    if (fundingType === 'UNBUDGETED') return 0;
-    if (savedBudget?.lines && savedBudget.lines.length > 0) {
-      return savedBudget.lines.reduce((sum, line) => sum + (line.allocatedMinor || 0), 0);
-    }
-    if (selectedLineId && options?.lines) {
-      const line = options.lines.find((item) => item.budgetLineId === selectedLineId);
-      if (line) return Math.min(requestedAmountMinor, line.availableMinor);
-    }
-    return 0;
-  })();
 
   const shortfallMinor = Math.max(0, requestedAmountMinor - coveredMinor);
-  const hasLineSelected = Boolean(selectedLineId) || Boolean(savedBudget?.lines?.length);
   const showShortfallReason = showFundingCoverage && hasLineSelected && shortfallMinor > 0;
 
   const gradeChartData = useMemo(
@@ -188,16 +150,16 @@ export function StepBudget({ data, actions }: StepBudgetProps) {
     const gradesPayload = Object.entries(nextGrades)
       .filter(([, count]) => count > 0)
       .map(([gradeId, count]) => ({ gradeId, resources: count }));
-    const isShort = shortfallMinor > 0 || nextFunding === 'UNBUDGETED';
-
-    onBudgetChange({
+    const nextBudget: BudgetAutosaveInput = {
       fundingType: nextFunding,
-      additionalBudgetReason: isShort ? nextReason : null,
-      ...(editGrades || gradesTouched || (!hasSavedMatchingGrades && gradesPayload.length > 0)
-        ? { grades: gradesPayload }
-        : {}),
-      selectedBudgetLineId: nextFunding === 'UNBUDGETED' ? null : nextLineId || null,
-    });
+      ...(editGrades || gradesTouched ? { grades: gradesPayload } : {}),
+      ...(nextFunding === 'UNBUDGETED' ? { selectedBudgetLineId: null }
+        : nextLineId !== selectedLineId || (editGrades && nextLineId) || draftBudget?.selectedBudgetLineId !== undefined
+          ? { selectedBudgetLineId: nextLineId || null } : {}),
+    };
+    const { cost, coveredMinor } = budgetStepAmounts(gradesPayload, options, savedBudget, nextBudget);
+    const isShort = nextFunding === 'UNBUDGETED' || coveredMinor < cost.requestedAmountMinor;
+    onBudgetChange({ ...nextBudget, additionalBudgetReason: isShort ? nextReason : null });
   };
 
   const handleGradeToggle = (gradeId: string) => {

@@ -164,7 +164,7 @@ export function WizardToolbar({
             title={copied ? "Copied!" : "Copy requisition code"}
             aria-label={copied ? "Copied code" : "Copy requisition code"}
           >
-            {requisitionNo || (draftId ? `DRAFT-${draftId.slice(0, 8)}` : "DRAFT")}
+            <span data-testid="requisition-code-badge">{requisitionNo || (draftId ? `DRAFT-${draftId.slice(0, 8)}` : "DRAFT")}</span>
             {copied ? (
               <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             ) : (
@@ -387,12 +387,12 @@ export function WizardToolbar({
             </Button>
           )}
           {canGoBack && onBack && (
-            <Button 
-            type="button" 
-            variant="outline" 
+            <Button
+            type="button"
+            variant="outline"
             size="sm"
-            data-testid="wizard-back-button" 
-            onClick={onBack} 
+            data-testid="wizard-back-button"
+            onClick={onBack}
             className="min-w-19 min-h-8 gap-1.5 px-3 max-sm:whitespace-normal">
               <ArrowLeft aria-hidden="true" className="size-4" />
               <span>{backLabel}</span>

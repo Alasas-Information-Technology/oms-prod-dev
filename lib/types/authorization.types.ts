@@ -155,6 +155,9 @@ export interface UserSummaryDto {
   linkedEmployeeId?: string | null;
   linkedEmployeeCode?: string | null;
   linkedEmployeeName?: string | null;
+  linkedEmployeePhotoVersion?: string | null;
+  vendorName?: string | null;
+  vendorCode?: string | null;
   identityExceptionReason?: string | null;
   derivedStatus?: string;
   username: string;
@@ -399,6 +402,10 @@ export interface MyDelegationsResponseDto {
 export interface VendorUserDto extends UserSummaryDto {
   vendorId: string;
   vendorName?: string;
+  vendorCode?: string;
+  displayName?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 export interface CreateVendorUserDto {

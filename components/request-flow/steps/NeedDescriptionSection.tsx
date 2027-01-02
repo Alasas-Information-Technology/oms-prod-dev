@@ -73,7 +73,7 @@ export function NeedDescriptionSection({
       collapsible className="w-full">
       <AccordionItem value="request-details" className="w-full">
 
-        <AccordionTrigger className="hover:no-underline  p-3.5 sm:p-4 lg:p-5">
+        <AccordionTrigger framed className="hover:no-underline  p-3.5 sm:p-4 lg:p-5">
           <div className="w-full min-w-0 flex flex-row items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <AccordionStepNumber step={2} completed={completed} />
@@ -87,7 +87,7 @@ export function NeedDescriptionSection({
           </div>
         </AccordionTrigger>
 
-        <AccordionContent className='w-full flex flex-col gap-4'>
+        <AccordionContent framed className='w-full flex flex-col gap-4'>
           <div className="space-y-2">
             {jdLoading ? (
               <p className="text-xs text-muted-foreground" role="status">Loading standard job description…</p>

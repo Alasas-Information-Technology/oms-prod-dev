@@ -16,10 +16,8 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
     return {
       value: route.routeCode,
       label: route.routeName,
-      hint: route.startText
-        ? `${route.tagline ? `${route.tagline} · ` : ''}Starts in ${route.startText}`
-        : route.tagline,
-      meta: route.startText,
+      startText: route.startText ?? undefined,
+      hint: route.tagline,
       testId: `preferred-route-${route.routeCode}`,
       disabled: isDisabled,
       disabledReason: isDisabled ? 'Not available here' : null,
@@ -27,6 +25,7 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
   });
   options.push({
     value: 'NOT_SURE',
+    startText: undefined,
     label: 'Not sure',
     hint: null,
     meta: null,
@@ -42,6 +41,7 @@ interface NeedHeadcountRouteSectionProps {
   routes: ContractRoute[];
   disabledRoutes?: string[];
   resources: number;
+  suggestedCount?: number | null;
   preferredRouteCode: string | null;
   onResourcesChange: (value: number) => void;
   onPreferredRouteChange: (value: string | null) => void;
@@ -52,6 +52,7 @@ export function NeedHeadcountRouteSection({
   routes,
   disabledRoutes,
   resources,
+  suggestedCount,
   preferredRouteCode,
   onResourcesChange,
   onPreferredRouteChange,
@@ -65,7 +66,7 @@ export function NeedHeadcountRouteSection({
         : Number(inputResources)
       : resources;
   const isInputOutOfLimits =
-    Number.isNaN(parsedInputResources) ||
+    !Number.isInteger(parsedInputResources) ||
     parsedInputResources < 1 ||
     parsedInputResources > limits.maxResources;
   const isOutOfLimits = resources < 1 || resources > limits.maxResources;
@@ -83,7 +84,7 @@ export function NeedHeadcountRouteSection({
       collapsible className="w-full">
       <AccordionItem value="request-details" className="w-full flex flex-col">
 
-        <AccordionTrigger className="hover:no-underline  p-3.5 sm:p-4 lg:p-5">
+        <AccordionTrigger framed className="hover:no-underline  p-3.5 sm:p-4 lg:p-5">
           <div className="w-full min-w-0 flex flex-row items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <AccordionStepNumber step={3} completed={isRouteSectionComplete} />
@@ -97,7 +98,7 @@ export function NeedHeadcountRouteSection({
           </div>
         </AccordionTrigger>
 
-        <AccordionContent className='w-full flex flex-col gap-4'>
+        <AccordionContent framed className='w-full flex flex-col gap-4'>
           <div className='w-full flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between'>
             <div className="space-y-1 min-w-0">
               <Label
@@ -202,6 +203,13 @@ export function NeedHeadcountRouteSection({
 
             </div>
           )}
+          {suggestedCount != null && suggestedCount !== resources && (
+            <SuggestionChips
+              isSuggested
+              label={`Suggested from description: ${suggestedCount}`}
+              onClick={() => onResourcesChange(suggestedCount)}
+            />
+          )}
           <div className='flex flex-col gap-4'>
             <div className='flex flex-col border-t border-border pt-4 gap-1'>
               <div className="flex">
@@ -215,6 +223,7 @@ export function NeedHeadcountRouteSection({
             <CardRadioGroup
               ariaLabel="What did you have in mind"
               options={routeOptions(routes, disabledRoutes)}
+              appearance="requisition"
               selected={preferredRouteCode ?? ''}
               onSelect={(value) => onPreferredRouteChange(value || null)}
               idPrefix="preferred-route"

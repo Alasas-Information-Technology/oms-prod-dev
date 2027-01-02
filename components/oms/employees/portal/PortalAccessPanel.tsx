@@ -62,56 +62,78 @@ const formatDate = (value: string | null | undefined) => {
 
 const statusMeta: Record<
   string,
-  { label: string; icon: typeof Clock; color: string; bg: string; border: string }
+  {
+    label: string;
+    description: string;
+    icon: typeof Clock;
+    dot: string;
+    color: string;
+    bg: string;
+    border: string;
+  }
 > = {
   NOT_ACTIVATED: {
     label: "Not activated",
+    description: "An account exists but the employee has not activated portal access yet.",
     icon: Clock,
-    color: "text-slate-700",
-    bg: "bg-slate-100",
-    border: "border-slate-300",
+    dot: "bg-muted-foreground",
+    color: "text-foreground",
+    bg: "bg-muted/60",
+    border: "border-border",
   },
   INVITED: {
     label: "Invited",
+    description: "An invitation email has been sent and is awaiting activation.",
     icon: Mail,
-    color: "text-blue-700",
-    bg: "bg-blue-50",
-    border: "border-blue-300",
+    dot: "bg-accent",
+    color: "text-accent-dark dark:text-accent",
+    bg: "bg-accent/10",
+    border: "border-accent/30",
   },
   ACTIVE: {
     label: "Active",
+    description: "The employee can sign in to the self-service portal.",
     icon: CheckCircle2,
-    color: "text-emerald-700",
-    bg: "bg-emerald-50",
-    border: "border-emerald-300",
+    dot: "bg-emerald-500",
+    color: "text-emerald-800 dark:text-emerald-300",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
   },
   LOCKED: {
     label: "Locked",
+    description: "Sign-in is temporarily locked due to security policies or failed attempts.",
     icon: Lock,
-    color: "text-amber-700",
-    bg: "bg-amber-50",
-    border: "border-amber-300",
+    dot: "bg-amber-500",
+    color: "text-amber-800 dark:text-amber-300",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/30",
   },
   DISABLED: {
     label: "Disabled",
+    description: "Portal access is disabled and active sessions have been terminated.",
     icon: Slash,
-    color: "text-rose-700",
-    bg: "bg-rose-50",
-    border: "border-rose-300",
+    dot: "bg-destructive",
+    color: "text-destructive",
+    bg: "bg-destructive/10",
+    border: "border-destructive/30",
   },
   INVITATION_FAILED: {
     label: "Invitation failed",
+    description: "The last invitation email could not be delivered. Retry sending it.",
     icon: AlertTriangle,
-    color: "text-rose-800",
-    bg: "bg-rose-100",
-    border: "border-rose-400",
+    dot: "bg-destructive",
+    color: "text-destructive",
+    bg: "bg-destructive/10",
+    border: "border-destructive/30",
   },
   NO_LOGIN_NEEDS_WORK_EMAIL: {
     label: "Work email needed",
+    description: "Add a valid work email before portal login can be provisioned.",
     icon: HelpCircle,
-    color: "text-slate-700",
-    bg: "bg-slate-50",
-    border: "border-slate-300",
+    dot: "bg-amber-500",
+    color: "text-amber-800 dark:text-amber-300",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/30",
   },
 };
 
@@ -265,72 +287,81 @@ export function PortalAccessPanel({
   const StatusIcon = meta.icon;
 
   const content = (
-    <div className="space-y-4" data-testid="portal-access-sheet">
-      {/* Status banner with icon and words */}
+    <div className="space-y-5" data-testid="portal-access-sheet">
+      {/* Hero status banner */}
       <div
-        className={`flex items-center justify-between p-3.5 rounded-xl border ${meta.bg} ${meta.border}`}
+        className={`rounded-2xl border p-4 ${meta.bg} ${meta.border}`}
       >
-        <div className="flex items-center gap-2.5">
-          <StatusIcon className={`size-5 ${meta.color} shrink-0`} />
-          <div>
-            <span className="text-2xs uppercase tracking-wider font-bold text-slate-500 block">
-              Account Status
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-card/85 border ${meta.border}`}>
+              <StatusIcon className={`size-4.5 ${meta.color}`} aria-hidden="true" />
             </span>
-            <span
-              data-testid="portal-access-status"
-              className={`text-sm font-bold ${meta.color}`}
-            >
-              {meta.label}
-            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+                Account status
+              </p>
+              <p
+                data-testid="portal-access-status"
+                className={`text-base font-bold leading-snug ${meta.color}`}
+              >
+                {meta.label}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                {meta.description}
+              </p>
+            </div>
           </div>
+          {state?.status && (
+            <span
+              className={`shrink-0 rounded-full border bg-card/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold ${meta.border} ${meta.color}`}
+            >
+              {state.status}
+            </span>
+          )}
         </div>
-        <span
-          className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${meta.border} ${meta.color} bg-white/70`}
-        >
-          {state?.status}
-        </span>
       </div>
 
       {/* Account Info Details */}
       {state && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-          <div>
-            <span className="text-slate-500 font-medium block">Sign-in name</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="rounded-xl border border-border/80 bg-muted/35 p-3">
+            <span className="text-[11px] text-muted-foreground font-medium block">Sign-in name</span>
             <span
               data-testid="portal-access-username"
-              className="font-mono text-slate-900 font-semibold"
+              className="mt-1 block truncate font-mono text-foreground font-semibold"
             >
               {state.username || state.workEmail || "—"}
             </span>
           </div>
-          <div>
-            <span className="text-slate-500 font-medium block">Work email</span>
+          <div className="rounded-xl border border-border/80 bg-muted/35 p-3">
+            <span className="text-[11px] text-muted-foreground font-medium block">Work email</span>
             <span
               data-testid="portal-access-work-email"
-              className="font-mono text-slate-900 font-semibold"
+              className="mt-1 block truncate font-mono text-foreground font-semibold"
             >
               {state.workEmail || "—"}
             </span>
           </div>
-          <div>
-            <span className="text-slate-500 font-medium block">Last sign-in</span>
+          <div className="rounded-xl border border-border/80 bg-muted/35 p-3">
+            <span className="text-[11px] text-muted-foreground font-medium block">Last sign-in</span>
             <span
               data-testid="portal-access-last-signin"
-              className="text-slate-800 font-medium"
+              className="mt-1 block text-foreground font-semibold tabular-nums"
             >
               {formatDate(state.lastSignInAt)}
             </span>
           </div>
-          <div>
-            <span className="text-slate-500 font-medium block">Invitation expiry</span>
+          <div className="rounded-xl border border-border/80 bg-muted/35 p-3">
+            <span className="text-[11px] text-muted-foreground font-medium block">Invitation expiry</span>
             <span
               data-testid="portal-access-invitation-expiry"
-              className={`font-medium ${state.invitationExpired ? "text-rose-700 font-bold" : "text-slate-800"
-                }`}
+              className={`mt-1 block font-semibold tabular-nums ${
+                state.invitationExpired ? "text-destructive" : "text-foreground"
+              }`}
             >
               {state.invitationExpiresAt
-                ? `${formatDate(state.invitationExpiresAt)}${state.invitationExpired ? " (Expired)" : ""
-                }`
+                ? `${formatDate(state.invitationExpiresAt)}${state.invitationExpired ? " (Expired)" : ""}`
                 : "None"}
             </span>
           </div>
@@ -339,113 +370,146 @@ export function PortalAccessPanel({
 
       {/* Disabled reason */}
       {state?.disabledReason && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800">
-          <span className="font-semibold block">Disabled Reason:</span>
-          {state.disabledReason}
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive">
+          <span className="font-semibold block mb-0.5">Disabled reason</span>
+          <p className="text-foreground/90 leading-relaxed">{state.disabledReason}</p>
         </div>
       )}
 
       {/* Messages */}
       {error && (
-        <div role="alert" className="p-3 bg-rose-50 border border-rose-300 rounded-lg text-xs text-rose-800">
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs font-medium text-destructive">
           {error}
         </div>
       )}
       {successMsg && (
-        <div role="status" className="p-3 bg-emerald-50 border border-emerald-300 rounded-lg text-xs text-emerald-800">
+        <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs font-medium text-emerald-800 dark:text-emerald-300">
           {successMsg}
         </div>
       )}
 
-      {/* Action Buttons */}
-      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
-        {/* Send / Resend Invitation */}
-        {can("USER.INVITE") && state?.hasLogin &&
-          ["NOT_ACTIVATED", "INVITED", "INVITATION_FAILED"].includes(state.status) && (
-            <Button
-              variant="default"
-              size="sm"
-              disabled={busy || state.deliveryPending}
-              onClick={handleSendInvite}
-              data-testid="portal-action-send-invite"
-            >
-              <Mail className="size-3.5 mr-1" />
-              {busy
-                ? "Sending…"
-                : state.status === "INVITATION_FAILED"
-                  ? "Retry invitation"
-                  : state.status === "INVITED"
-                    ? "Resend invitation"
-                    : "Send invitation"}
-            </Button>
-          )}
+      {/* Grouped Actions */}
+      <div className="space-y-3 border-t border-border pt-4">
+        {/* Primary access / invitation action */}
+        {(
+          (can("USER.INVITE") && state?.hasLogin &&
+            ["NOT_ACTIVATED", "INVITED", "INVITATION_FAILED"].includes(state.status)) ||
+          (can("USER.REACTIVATE") && state?.hasLogin && state.status === "DISABLED")
+        ) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {can("USER.INVITE") && state?.hasLogin &&
+              ["NOT_ACTIVATED", "INVITED", "INVITATION_FAILED"].includes(state.status) && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  disabled={busy || state.deliveryPending}
+                  onClick={handleSendInvite}
+                  data-testid="portal-action-send-invite"
+                  className="w-full justify-center gap-1.5"
+                >
+                  <Mail className="size-4" aria-hidden="true" />
+                  {busy
+                    ? "Sending…"
+                    : state.status === "INVITATION_FAILED"
+                      ? "Retry invitation"
+                      : state.status === "INVITED"
+                        ? "Resend invitation"
+                        : "Send invitation"}
+                </Button>
+              )}
 
-        {/* Disable with reason */}
-        {can("USER.DEACTIVATE") && state?.hasLogin &&
-          state.status !== "DISABLED" &&
-          state.status !== "NO_LOGIN_NEEDS_WORK_EMAIL" && (
+            {can("USER.REACTIVATE") && state?.hasLogin && state.status === "DISABLED" && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={handleEnableSubmit}
+                data-testid="portal-action-enable"
+                className="w-full justify-center gap-1.5 border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/20"
+              >
+                <UserCheck className="size-4" aria-hidden="true" />
+                Enable login
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Account updates */}
+        {can("EMPLOYEE_UPDATE") && state?.hasLogin && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card p-3.5">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground">Work email & sign-in</p>
+              <p className="text-[11px] text-muted-foreground">
+                Requires email verification before taking effect.
+              </p>
+            </div>
             <Button
               variant="outline"
               size="sm"
               disabled={busy}
-              onClick={() => setDisableOpen(true)}
-              data-testid="portal-action-disable"
-              className="text-rose-700 border-rose-300 hover:bg-rose-50"
+              onClick={() => {
+                setNewEmail(state.workEmail || "");
+                setChangeEmailOpen(true);
+              }}
+              data-testid="portal-action-change-email"
+              className="shrink-0 gap-1.5"
             >
-              <UserX className="size-3.5 mr-1" />
-              Disable login
+              <Edit className="size-3.5" aria-hidden="true" />
+              Change work email
             </Button>
-          )}
-
-        {/* Enable login */}
-        {can("USER.REACTIVATE") && state?.hasLogin && state.status === "DISABLED" && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={handleEnableSubmit}
-            data-testid="portal-action-enable"
-            className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-          >
-            <UserCheck className="size-3.5 mr-1" />
-            Enable login
-          </Button>
+          </div>
         )}
 
-        {/* Change work email and sign-in name */}
-        {can("EMPLOYEE_UPDATE") && state?.hasLogin && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              setNewEmail(state.workEmail || "");
-              setChangeEmailOpen(true);
-            }}
-            data-testid="portal-action-change-email"
-          >
-            <Edit className="size-3.5 mr-1" />
-            Change work email
-          </Button>
-        )}
-
-        {/* Code correction (System Admin Only) */}
+        {/* Administrator section */}
         {isAdmin && state?.hasLogin && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              setNewCode(state.employeeCode || "");
-              setCorrectCodeOpen(true);
-            }}
-            data-testid="portal-action-correct-code"
-            className="text-indigo-700 border-indigo-300 hover:bg-indigo-50"
-          >
-            <Shield className="size-3.5 mr-1" />
-            Correct employee code
-          </Button>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/8 p-3.5">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground">Employee code</p>
+              <p className="text-[11px] text-muted-foreground">
+                Admin-only audited correction across identity tables.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                setNewCode(state.employeeCode || "");
+                setCorrectCodeOpen(true);
+              }}
+              data-testid="portal-action-correct-code"
+              className="shrink-0 gap-1.5 border-accent/40 text-accent-dark dark:text-accent hover:bg-accent/15"
+            >
+              <Shield className="size-3.5" aria-hidden="true" />
+              Correct employee code
+            </Button>
+          </div>
         )}
+
+        {/* Danger zone */}
+        {can("USER.DEACTIVATE") && state?.hasLogin &&
+          state.status !== "DISABLED" &&
+          state.status !== "NO_LOGIN_NEEDS_WORK_EMAIL" && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/8 p-3.5">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-destructive">Revoke portal access</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Immediately ends active sessions with an audited reason.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => setDisableOpen(true)}
+                data-testid="portal-action-disable"
+                className="shrink-0 gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/15"
+              >
+                <UserX className="size-3.5" aria-hidden="true" />
+                Disable login
+              </Button>
+            </div>
+          )}
       </div>
 
       {/* Disable Modal Dialog */}
@@ -459,8 +523,8 @@ export function PortalAccessPanel({
           </AlertDialogHeader>
           <form onSubmit={handleDisableSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="disable-reason-input" className="text-xs font-semibold text-slate-700">
-                Reason for disabling <span className="text-rose-600">*</span>
+              <label htmlFor="disable-reason-input" className="text-xs font-semibold text-foreground">
+                Reason for disabling <span className="text-destructive">*</span>
               </label>
               <textarea
                 id="disable-reason-input"
@@ -470,7 +534,7 @@ export function PortalAccessPanel({
                 onChange={(e) => setDisableReason(e.target.value)}
                 placeholder="e.g. Leave of absence, contract suspension, or security concern"
                 rows={3}
-                className="w-full text-xs rounded-md border border-slate-300 p-2 focus:ring-2 focus:ring-rose-500 outline-none"
+                className="w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-destructive/40"
               />
             </div>
             <AlertDialogFooter>
@@ -502,8 +566,8 @@ export function PortalAccessPanel({
           </DialogHeader>
           <form onSubmit={handleChangeEmailSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="new-work-email-input" className="text-xs font-semibold text-slate-700">
-                New work email <span className="text-rose-600">*</span>
+              <label htmlFor="new-work-email-input" className="text-xs font-semibold text-foreground">
+                New work email <span className="text-destructive">*</span>
               </label>
               <input
                 id="new-work-email-input"
@@ -513,12 +577,12 @@ export function PortalAccessPanel({
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
                 placeholder="new.name@diez.ae"
-                className="w-full text-xs rounded-md border border-slate-300 p-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40"
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="change-email-reason-input" className="text-xs font-semibold text-slate-700">
-                Reason for change <span className="text-rose-600">*</span>
+              <label htmlFor="change-email-reason-input" className="text-xs font-semibold text-foreground">
+                Reason for change <span className="text-destructive">*</span>
               </label>
               <input
                 id="change-email-reason-input"
@@ -528,7 +592,7 @@ export function PortalAccessPanel({
                 value={changeEmailReason}
                 onChange={(e) => setChangeEmailReason(e.target.value)}
                 placeholder="e.g. Legal name update or email re-assignment"
-                className="w-full text-xs rounded-md border border-slate-300 p-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40"
               />
             </div>
             <DialogFooter>
@@ -559,8 +623,8 @@ export function PortalAccessPanel({
           </DialogHeader>
           <form onSubmit={handleCorrectCodeSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="correct-code-input" className="text-xs font-semibold text-slate-700">
-                Corrected employee code <span className="text-rose-600">*</span>
+              <label htmlFor="correct-code-input" className="text-xs font-semibold text-foreground">
+                Corrected employee code <span className="text-destructive">*</span>
               </label>
               <input
                 id="correct-code-input"
@@ -570,12 +634,12 @@ export function PortalAccessPanel({
                 value={newCode}
                 onChange={(e) => setNewCode(e.target.value)}
                 placeholder="e.g. EMP-0042"
-                className="w-full text-xs rounded-md border border-slate-300 p-2 focus:ring-2 focus:ring-indigo-500 outline-none uppercase"
+                className="h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs uppercase text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/40"
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="correct-code-reason-input" className="text-xs font-semibold text-slate-700">
-                Correction reason <span className="text-rose-600">*</span>
+              <label htmlFor="correct-code-reason-input" className="text-xs font-semibold text-foreground">
+                Correction reason <span className="text-destructive">*</span>
               </label>
               <input
                 id="correct-code-reason-input"
@@ -585,7 +649,7 @@ export function PortalAccessPanel({
                 value={correctCodeReason}
                 onChange={(e) => setCorrectCodeReason(e.target.value)}
                 placeholder="e.g. Data entry error correction"
-                className="w-full text-xs rounded-md border border-slate-300 p-2 focus:ring-2 focus:ring-indigo-500 outline-none"
+                className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/40"
               />
             </div>
             <DialogFooter>
@@ -597,7 +661,7 @@ export function PortalAccessPanel({
                 size="sm"
                 disabled={busy || !newCode.trim() || !correctCodeReason.trim()}
                 data-testid="confirm-correct-code-btn"
-                className="bg-indigo-600 hover:bg-indigo-700"
+                className="bg-accent text-accent-foreground hover:bg-accent-dark"
               >
                 {busy ? "Updating…" : "Apply Correction"}
               </Button>
@@ -610,19 +674,24 @@ export function PortalAccessPanel({
 
   return (
     <section
-      className="rounded-xl border border-border bg-card px-4 py-3"
+      className="rounded-2xl border border-border/80 bg-card px-4 py-3.5"
       aria-label="Portal access panel"
       data-testid="portal-access-panel"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <KeyRound className="size-4 text-muted-foreground" />
-          <h3 className="text-sm font-semibold text-foreground">Portal access</h3>
-          {compact && state && (
-            <span className="text-xs text-muted-foreground">
-              {statusMeta[state.status]?.label || state.status}
-            </span>
-          )}
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-dark dark:bg-accent/20 dark:text-accent">
+            <KeyRound className="size-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground leading-tight">Portal access</h3>
+            {compact && state && (
+              <span className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className={`size-1.5 rounded-full ${meta.dot}`} aria-hidden="true" />
+                {statusMeta[state.status]?.label || state.status}
+              </span>
+            )}
+          </div>
         </div>
         {compact && <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger asChild>
@@ -630,17 +699,24 @@ export function PortalAccessPanel({
               variant="outline"
               size="sm"
               data-testid="open-portal-access-sheet-btn"
-              className="text-xs"
+              className="rounded-xl text-xs font-semibold"
             >
               Manage access
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-full sm:max-w-md p-5 overflow-y-auto">
-            <SheetHeader className="mb-4">
-              <SheetTitle>Portal Access & Sign-in</SheetTitle>
-              <SheetDescription>
-                Manage login credentials, invitations, and identity state for this employee.
-              </SheetDescription>
+          <SheetContent side="right" className="w-full sm:max-w-lg p-6 overflow-y-auto">
+            <SheetHeader className="mb-5 border-b border-border pb-4 pe-10">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-dark dark:bg-accent/20 dark:text-accent">
+                  <KeyRound className="size-4.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <SheetTitle className="font-display text-lg">Portal Access & Sign-in</SheetTitle>
+                  <SheetDescription className="text-xs">
+                    Manage login credentials, invitations, and identity state.
+                  </SheetDescription>
+                </div>
+              </div>
             </SheetHeader>
             {content}
           </SheetContent>

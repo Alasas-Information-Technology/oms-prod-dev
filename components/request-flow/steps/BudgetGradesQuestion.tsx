@@ -82,10 +82,10 @@ export function BudgetGradesQuestion({
         <p className="text-xs sm:text-[13px] text-muted-foreground">
           Pick grades and enter positions. The total must equal <strong className="text-foreground">{resources}</strong>.
         </p>
-        <ProfilePreset 
-        profile={profile} 
-        onReset={onReset} 
-        resetting={resetting} 
+        <ProfilePreset
+        profile={profile}
+        onReset={onReset}
+        resetting={resetting}
         field="GRADE"
         className='bg-background px-4 py-[2px] rounded-2xl text-muted-foreground border border-border'
          />

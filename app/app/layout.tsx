@@ -1,3 +1,4 @@
+import { InternalPageAccess } from "@/components/ui/layouts/InternalPageAccess";
 import { InternalSidebar } from "@/components/ui/layouts/InternalSidebar";
 import { InternalHeader } from "@/components/ui/layouts/InternalHeader";
 import { PageBarProvider } from "@/components/ui/layouts/page-bar-context";
@@ -48,7 +49,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                   tabIndex={-1}
                   className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden focus:outline-none print:overflow-visible bg-background"
                 >
-                  {children}
+                  <InternalPageAccess>{children}</InternalPageAccess>
                 </div>
               </AppSurfaceInset>
             </div>

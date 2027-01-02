@@ -39,6 +39,7 @@ export interface StepReviewData {
   durationUnit?: 'WEEK' | 'MONTH' | null;
   resources?: number;
   preferredRouteCode?: string | null;
+  vendorRow?: React.ReactNode;
   advicePanel?: React.ReactNode;
   scoringPanel?: React.ReactNode;
   scoringLines?: { lineId: string; roleName?: string | null; scoring?: LineScoring | null }[];
@@ -104,6 +105,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
     durationUnit,
     resources = 1,
     preferredRouteCode,
+    vendorRow,
     advicePanel,
     scoringPanel,
     scoringLines,
@@ -460,14 +462,14 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
     <div className={styles.review} data-testid="step-review-container">
       <StepCard
         header={
-          <div className='w-full flex flex-col md:flex-row justify-between gap-3'>
+          <div data-testid="brief-card" className='w-full flex flex-col md:flex-row justify-between gap-3'>
             <div className='flex min-w-0 items-start gap-3 sm:gap-4'>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-4 ring-primary/30">
                 <Icon icon="solar:sparkles-bold" className='size-5' />
               </div>
               <div className="min-w-0">
                 <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
-                  <h1 data-wizard-step-heading tabIndex={-1} className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-foreground">
+                  <h1 id="requisition-review-summary" data-wizard-step-heading tabIndex={-1} className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-foreground">
                     {displayRoleName}
                   </h1>
                   <span
@@ -606,6 +608,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
               </div>
             </dl>
             <div className="grid min-w-0 gap-4">
+              {vendorRow}
               {advicePanel}
 
               {/* {!advicePanel && (

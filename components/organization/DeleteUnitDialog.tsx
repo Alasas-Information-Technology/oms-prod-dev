@@ -85,13 +85,12 @@ export function DeleteUnitDialog({
 
   const currentDetail = liveDetail || unit;
   const typeCode = unit.type?.code || unit.orgUnitType?.code || "DEPARTMENT";
-  const typeName = unit.type?.name || unit.orgUnitType?.name || "Department";
-  const canonicalLevel = unit.type?.canonicalLevel || unit.orgUnitType?.canonicalLevel || (unit as any).depth || 3;
-  const childTypeWord = canonicalLevel === 3 ? "sections" : canonicalLevel === 2 ? "departments" : "teams";
+  const typeName = unit.type?.name || unit.orgUnitType?.name || "Unit";
+  const childTypeWord = "sub-units";
 
   const childCount = childrenList?.length ?? currentDetail.childCount ?? 0;
   const peopleCount = (currentDetail as any).peopleCount ?? (currentDetail as any).assignedUserCount ?? 0;
-  const isRoot = canonicalLevel === 1 || !unit.parentOrgUnitId;
+  const isRoot = !unit.parentOrgUnitId;
   const hasBudgetRecords = Boolean(currentDetail.costCenterCode || currentDetail.allowsBudget);
 
   // Client-side block checks

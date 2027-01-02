@@ -148,14 +148,14 @@ export function WizardRail({
           : ""
   )}
       >
-        
+
           <div className={cn(" hidden xl:flex flex-row items-center justify-between gap-2 bg-secondary lg:items-start lg:gap-1",
             isReviewDashboard
             ? " w-max h-min rounded-xl px-4 py-2 items-center"
             : "w-full rounded-t-2xl lg:flex-col py-2.5 px-4 lg:px-5 lg:py-4"
           )}>
             <h2 className={cn("font-semibold uppercase tracking-wider text-white/90 ",
-              isReviewDashboard 
+              isReviewDashboard
               ? "text-xs"
               : " text-sm lg:text-lg"
             )}>
@@ -225,7 +225,7 @@ export function WizardRail({
                         <Check className="size-4 stroke-[2.75]" />
                       </span>
                     ) : (
-                      <span className="flex size-8 items-center justify-center rounded-full text-white bg-primary  transition-colors">
+                      <span className="flex size-8 items-center justify-center rounded-full text-primary-foreground bg-primary  transition-colors">
                         {step.icon ? <step.icon className="size-4" /> : step.number}
                       </span>
                     )}
@@ -306,7 +306,7 @@ export function WizardRail({
                         </span>
                       </span>
                     )}
-                     
+
                     {isReviewDashboard && !isLast &&  (
                       <span
                         aria-hidden="true"

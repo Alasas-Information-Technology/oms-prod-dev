@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import type { BulkDecisionTaskResult, HubInstanceRow } from "@/lib/approval/types";
 import { submitBulkDecision } from "@/lib/approval/api";
+import { emitFestivalApproveBurst } from "@/lib/festival/types";
 import { approvalRowHref, canBulkApprove } from "./approval-row";
 
 interface HubBulkApproveModalProps {
@@ -74,6 +75,7 @@ export function HubBulkApproveModal({ anchor, onClose, selectedItems, onResults,
       const received = response.results.filter(result => submitted.delete(result.taskId));
       setResults(previous => [...previous, ...received]);
       setError(submitted.size > 0);
+      if (received.some(result => result.status === "OK")) emitFestivalApproveBurst();
       onResults();
     } catch {
       setError(true);

@@ -8,7 +8,6 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
 import {
   type AttendanceFilter,
@@ -56,14 +55,6 @@ export function AttendanceWorkspace() {
 
   return (
     <div className="min-h-full w-full min-w-0 overflow-x-hidden bg-background pb-10">
-      <PageBarBreadcrumbs
-        crumbs={[
-          {
-            label: "Attendance",
-            isCurrent: true,
-          },
-        ]}
-      />
 
       <div className="w-full min-w-0 space-y-5 px-4 py-5 sm:px-6">
         <AttendanceHeader
