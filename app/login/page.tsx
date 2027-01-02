@@ -1,82 +1,94 @@
-"use client"
+"use client";
 
-import { LoginForm } from "@/components/auth/login-form";
-import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
-import { FestivalSlot } from "@/components/festival/FestivalProvider";
 import Image from "next/image";
+import { LoginForm } from "@/components/auth/login-form";
+import { FestivalSlot } from "@/components/festival/FestivalProvider";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { shellIcons } from "@/components/ui/layouts/internal-shell-icons";
 
 const themeIcons = { light: shellIcons.sun, dark: shellIcons.moon };
 
 export default function LoginPage() {
   return (
-    <div className="relative flex min-h-dvh flex-col bg-card dark:bg-background lg:grid lg:grid-cols-2 lg:items-center lg:gap-6 lg:overflow-hidden lg:p-8">
-      {/* DIEZ Logo on top-left */}
-      {/* <a href="#" className="flex items-center gap-2 self-center font-medium absolute top-5 left-6 sm:left-10 z-20">
-        <Image src={"/logos/DIEZ_Logo_white.svg"} alt="DIEZ_logo" width={130} height={130} style={{ height: "auto" }} priority />
-      </a> */}
-
-      {/* Theme Toggler on top-right */}
-      <div className="absolute top-5 right-6 sm:right-10 z-20">
-        <AnimatedThemeToggler
-          variant="circle"
-          icons={themeIcons}
-          duration={500}
-          className="border border-white/20 bg-white/10 text-white hover:bg-white/20 shadow-xs"
-        />
+    <div className="w-screen relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-[linear-gradient(145deg,#1d2240_0%,#252c52_50%,#191f3a_100%)] px-4 py-8 text-foreground dark:bg-[linear-gradient(180deg,#050811_0%,#0b1020_65%,#111933_100%)] sm:px-6">
+      {/* Subtle Ambient Dots */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <span className="absolute left-[14%] top-[18%] size-1.5 rounded-full bg-teal-300/35" />
+        <span className="absolute left-[52%] top-[8%] size-1.5 rounded-full bg-white/25" />
+        <span className="absolute right-[12%] top-[24%] size-1 rounded-full bg-indigo-300/40" />
+        <span className="absolute left-[10%] bottom-[26%] size-1 rounded-full bg-white/20" />
+        <span className="absolute right-[18%] bottom-[22%] size-1.5 rounded-full bg-teal-300/25" />
       </div>
 
-      {/* Top 50vh Brand Banner */}
-      <div className="relative w-full bg-secondary dark:bg-surface px-6 pb-6 pt-5 text-internal-nav-foreground sm:px-10 lg:absolute lg:inset-x-0 lg:top-0 lg:h-[50vh] lg:pb-8 lg:pt-28">
-        <div className="max-w-xl">
+      <img src="/images/illustrations/christmas/background-bottom.svg" 
+      alt="decorative background image"
+      className="w-screen pointer-events-none absolute inset-x-0 bottom-0 object-fit"
+      />
 
-          <div className="max-w-lg">
-            <Image
-              src={"/logos/logo.png"}
-              alt="login-illustration"
-              width={120} height={130}
-              className="h-auto w-16 lg:w-[120px]"
-              priority
-            // className="absolute right-[43%] bottom-[-4px] hidden lg:block"
-            />
-            <h1 className="mb-2 text-2xl font-bold leading-tight text-internal-nav-foreground dark:text-foreground sm:text-4xl">
+      {/* Main Centered Auth Card */}
+      <main className="relative z-10 w-full max-w-[1024px]! overflow-hidden rounded-2xl border border-white/15 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0d121a]">
+        {/* Card Header Bar */}
+        <header className="flex items-center justify-between px-6 pt-5 pb-2 sm:px-8 sm:pt-6 border-b border-border">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-[#23294d] p-1.5 shadow-2xs dark:border dark:border-[#6fc9c8]/30 dark:bg-[#0f262a]">
+              <Image
+                src="/c-white-logo.png"
+                alt="RASIKH"
+                width={20}
+                height={20}
+                className="size-5 object-contain"
+                priority
+              />
+            </span>
+            <span className="text-base font-bold tracking-tight text-foreground">
               RASIKH
-            </h1>
-            {/* <h4 className="text-2xl sm:text-3xl mb-2 text-primary-foreground font-medium">
-            Engineered for DIEZ.
-          </h4> */}
-            <p className="max-w-lg pe-5 text-sm leading-relaxed text-internal-nav-foreground/85 dark:text-text-secondary lg:pe-0 lg:text-base">
-              A single, highly secure system that makes it easy to manage your workers, approve contractors, and handle all your business purchasing from start to finish.
+            </span>
+            <span className="rounded-full bg-[#e4f5f5] px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#1d7a79] dark:bg-[#102a2e] dark:text-[#6fc9c8]">
+              DIEZ OMS
+            </span>
+          </div>
+
+          <AnimatedThemeToggler
+            variant="circle"
+            icons={themeIcons}
+            duration={500}
+            className="size-9 rounded-lg border border-border bg-card text-foreground shadow-2xs hover:bg-muted dark:border-white/10 dark:bg-[#151c27] dark:text-slate-200 dark:hover:bg-[#1c2533]"
+          />
+        </header>
+
+        {/* Two-Column Content */}
+        <div className="grid grid-cols-1 md:grid-cols-5 md:divide-x md:divide-border/70 dark:md:divide-white/10">
+          {/* Left Column: Illustration & Description */}
+          <div className="hidden md:flex flex-col col-span-3 items-center justify-center px-6 py-8 sm:px-10 sm:py-10">
+            <Image
+              src="/images/illustrations/login-portal-scene.svg"
+              alt="Layered organic architectural portal depicting DIEZ workforce and governance"
+              width={448}
+              height={300}
+              priority
+              className="h-auto w-full max-w-[448px]"
+            />
+            <p className="mt-4 max-w-[290px] text-center text-xs leading-relaxed text-muted-foreground dark:text-slate-400">
+              Unified outsourced workforce, vendor accreditation, and FLEXIS
+              procurement governance.
             </p>
             <FestivalSlot name="login-scene" />
           </div>
 
-          <Image
-            src={"/images/illustrations/mobile-office.svg"}
-            alt="login-illustration"
-            width={300} height={130}
-            style={{ height: "auto" }}
-            priority
-            className="absolute right-[43%] bottom-[-4px] hidden lg:block"
-          />
-
+          {/* Right Column: Login Form */}
+          <div className="flex flex-col col-span-2 justify-center px-6 py-8 sm:px-10 sm:py-10 bg-background/60">
+            <LoginForm />
+          </div>
         </div>
-      </div>
+      </main>
 
-      {/* Left Column (additions within user's designated left space) */}
-      <div className="w-full h-full gap-6 hidden lg:flex flex-col justify-end pb-8 z-10">
-
-        <p className="text-xs text-muted-foreground">
-          Dubai Integrated Economic Zones Authority © {new Date().getFullYear()}. All rights reserved.
+      {/* Footer */}
+      <footer className="relative z-10 mt-5 text-center">
+        <p className="text-xs text-white/70 dark:text-slate-400">
+          Dubai Integrated Economic Zones Authority © {new Date().getFullYear()}.
+          All rights reserved.
         </p>
-      </div>
-
-      {/* Right Column: User's form container */}
-      <div className="relative z-10 flex w-full flex-col items-center px-4 py-5 sm:px-6 lg:p-0">
-        <div className="w-full lg:min-w-md! max-w-lg!">
-          <LoginForm />
-        </div>
-      </div>
+      </footer>
     </div>
   );
 }

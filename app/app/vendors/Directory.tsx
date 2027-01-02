@@ -7,9 +7,13 @@ import { Loader } from "@/components/ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   ArrowUpRight,
+  Building2,
   ChevronLeft,
   ChevronRight,
+  Folder,
+  Info,
   LayoutGrid,
   List,
   Plus,
@@ -18,7 +22,6 @@ import {
   UserRoundX,
   X,
 } from "lucide-react";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableHeader,
@@ -40,6 +43,7 @@ import { Accreditation, VendorStatus } from "./VendorStatus";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { directory } from "@/lib/api/vendors";
+import { cn } from "@/lib/utils";
 import type { VendorDirectoryItem as Vendor } from "@/lib/vendor-portal/types";
 
 import { accreditation } from "./accreditation";
@@ -49,6 +53,9 @@ import {
   limit,
   type Selection,
 } from "./CompareVendors";
+import { Icon } from "@iconify/react";
+const VENDOR_PAGE_SIZE = 6;
+
 const filters = [
   "q",
   "accreditation",
@@ -57,6 +64,47 @@ const filters = [
   "noAdmin",
 ] as const;
 const empty = Object.fromEntries(filters.map((key) => [key, ""]));
+
+function getInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "VN";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+function DocsProgress({
+  accepted,
+  total,
+  showPercent = false,
+}: {
+  accepted: number;
+  total: number;
+  showPercent?: boolean;
+}) {
+  const pct = total > 0 ? Math.min(100, Math.round((accepted / total) * 100)) : 0;
+  const label = total ? `${accepted} of ${total}` : "None required";
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2 text-xs font-medium tabular-nums">
+        <span>{label}</span>
+        {showPercent && total > 0 && (
+          <span className="text-[11px] text-muted-foreground">{pct}%</span>
+        )}
+      </div>
+      {total > 0 && (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className={`h-full rounded-full transition-all ${accepted >= total
+                ? "bg-emerald-600 dark:bg-emerald-500"
+                : "bg-primary"
+              }`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 function VendorLink({
   vendor,
@@ -69,38 +117,34 @@ function VendorLink({
     <Link
       href={"/app/vendors/" + encodeURIComponent(vendor.vendorId)}
       prefetch={false}
-      className={`group flex min-h-11 md:min-h-9 min-w-0 items-start justify-between gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 ${card ? "after:absolute after:inset-0 after:rounded-xl" : ""}`}
+      className={`group flex min-w-0 items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 ${card ? "after:absolute after:inset-0 after:rounded-2xl" : ""}`}
     >
-      <span className="min-w-0 [overflow-wrap:anywhere]">
-        <bdi className="block font-semibold leading-snug group-hover:underline">
-          {vendor.name}
-        </bdi>
-        <bdi
-          className="mt-0.5 block text-xs md:text-[11px] font-normal text-muted-foreground"
-          dir="ltr"
+      <span className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/60 text-xs font-bold text-foreground"
         >
-          {vendor.code}
-        </bdi>
+          {getInitials(vendor.name)}
+        </span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          <bdi className="block truncate text-sm font-semibold leading-snug text-foreground group-hover:underline">
+            {vendor.name}
+          </bdi>
+          <bdi
+            className="mt-0.5 block text-xs font-normal text-muted-foreground"
+            dir="ltr"
+          >
+            {vendor.code}
+          </bdi>
+        </span>
       </span>
       {card && (
-        <ArrowUpRight
-          className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
-          aria-hidden
-        />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground">
+          <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden />
+        </span>
       )}
     </Link>
   );
-}
-
-function facts(v: Vendor) {
-  return {
-    "Licence expiry": v.tradeLicenseExpiry ?? "Not recorded",
-    "Required documents accepted": v.totalMandatory
-      ? `${v.acceptedMandatory} of ${v.totalMandatory}`
-      : "None required",
-    "Portal users": v.portalUsers,
-    Departments: v.departments,
-  };
 }
 
 function Results({
@@ -114,26 +158,27 @@ function Results({
 }) {
   if (cards)
     return (
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3 text-sm md:p-3">
+      <ul className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 bg-background">
         {items.map((v) => (
           <li key={v.vendorId}>
             <Card
               padding="none"
               surface="bordered"
-              className="relative flex min-w-0 has-[[aria-checked=true]]:border-foreground has-[[aria-checked=true]]:bg-muted/40 flex-col gap-2 rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-foreground/50 focus-within:border-foreground"
+              className="relative flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/40 focus-within:border-primary has-[[aria-checked=true]]:border-primary has-[[aria-checked=true]]:bg-primary/5"
             >
               <VendorLink vendor={v} card />
+
               <dl className="grid grid-cols-2 gap-3">
                 <div>
-                  <dt className="mb-1 text-xs text-muted-foreground">
+                  <dt className="mb-1 text-[11px] font-medium text-muted-foreground">
                     Accreditation
                   </dt>
                   <dd>
-                    <Accreditation v={v} />
+                    <Accreditation v={v} hideReason />
                   </dd>
                 </div>
                 <div>
-                  <dt className="mb-1 text-xs text-muted-foreground">
+                  <dt className="mb-1 text-[11px] font-medium text-muted-foreground">
                     Vendor status
                   </dt>
                   <dd>
@@ -141,19 +186,67 @@ function Results({
                   </dd>
                 </div>
               </dl>
-              <dl className="mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-2.5">
-                {Object.entries(facts(v)).map(([label, value]) => (
-                  <div key={label} className="flex flex-col">
-                    <dt className="grow text-xs text-muted-foreground">
-                      {label}
-                    </dt>
-                    <dd className="mt-0.5 text-xs font-medium tabular-nums">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
+
+              {v.accreditationReason && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-200">
+                  <AlertTriangle
+                    aria-hidden
+                    className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                  />
+                  <span className="leading-snug [overflow-wrap:anywhere]">
+                    {v.accreditationReason}
+                  </span>
+                </div>
+              )}
+
+              <dl className="mt-auto grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-xl border border-border bg-muted/25 p-3">
+                <div className="flex flex-col">
+                  <dt className="text-[11px] text-muted-foreground">
+                    Licence expiry
+                  </dt>
+                  <dd className="mt-0.5 text-xs font-medium tabular-nums">
+                    {v.tradeLicenseExpiry ?? "Not recorded"}
+                  </dd>
+                </div>
+                <div className="flex flex-col">
+                  <dt className="text-[11px] text-muted-foreground">
+                    Required docs accepted
+                  </dt>
+                  <dd className="mt-0.5">
+                    <DocsProgress
+                      accepted={v.acceptedMandatory}
+                      total={v.totalMandatory}
+                    />
+                  </dd>
+                </div>
+                <div className="flex flex-col">
+                  <dt className="text-[11px] text-muted-foreground">
+                    Portal users
+                  </dt>
+                  <dd className="mt-0.5 text-xs font-medium tabular-nums">
+                    {v.portalUsers}
+                  </dd>
+                </div>
+                <div className="flex flex-col">
+                  <dt className="text-[11px] text-muted-foreground">
+                    Departments
+                  </dt>
+                  <dd className="mt-0.5 text-xs font-medium tabular-nums">
+                    {v.departments}
+                  </dd>
+                </div>
               </dl>
-              <CompareChoice card vendor={v} selection={selection} />
+
+              <div className="relative z-10 flex items-center justify-between border-t border-border/70 pt-2">
+                <CompareChoice card vendor={v} selection={selection} />
+                <Link
+                  href={"/app/vendors/" + encodeURIComponent(v.vendorId)}
+                  prefetch={false}
+                  className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  View profile
+                </Link>
+              </div>
             </Card>
           </li>
         ))}
@@ -162,58 +255,85 @@ function Results({
   return (
     <Table
       scrollLabel="Vendor directory"
-      className="w-full min-w-[60rem] table-fixed text-start text-xs"
+      className="w-full text-start text-xs"
     >
       <TableCaption className="sr-only">
         Vendors and company compliance
       </TableCaption>
-      <TableHeader className="border-b border-border bg-muted/60 text-xs text-muted-foreground">
+      <TableHeader className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
         <TableRow>
-          {[
-            "Vendor",
-            "Accreditation",
-            "Vendor status",
-            ...Object.keys(facts(items[0])),
-          ].map((label) => (
-            <TableHead
-              key={label}
-              scope="col"
-              className="whitespace-normal normal-case tracking-normal text-foreground px-3 py-2 text-start font-semibold first:w-[24%] nth-2:w-[14%] nth-3:w-[14%] nth-4:w-[14%] nth-5:w-[14%] nth-6:text-end last:text-end"
-            >
-              {label}
-            </TableHead>
-          ))}
+          <TableHead
+            scope="col"
+            className="min-w-[220px] whitespace-nowrap normal-case tracking-normal text-muted-foreground px-3 py-2.5 text-start font-medium"
+          >
+            Vendor
+          </TableHead>
+          <TableHead
+            scope="col"
+            className="whitespace-nowrap normal-case tracking-normal text-muted-foreground px-3 py-2.5 text-start font-medium"
+          >
+            Accreditation
+          </TableHead>
+          <TableHead
+            scope="col"
+            className="min-w-[130px] whitespace-nowrap normal-case tracking-normal text-muted-foreground px-3 py-2.5 text-start font-medium"
+          >
+            Status
+          </TableHead>
+          <TableHead
+            scope="col"
+            className="whitespace-nowrap normal-case tracking-normal text-muted-foreground px-3 py-2.5 text-start font-medium"
+          >
+            Licence expiry
+          </TableHead>
+          <TableHead
+            scope="col"
+            className="min-w-[125px] whitespace-nowrap normal-case tracking-normal text-muted-foreground px-3 py-2.5 text-start font-medium"
+          >
+            Required docs
+          </TableHead>
+          <TableHead
+            scope="col"
+            className="whitespace-nowrap normal-case tracking-normal text-muted-foreground px-3 py-2.5 text-end font-medium"
+          >
+            Users / Depts
+          </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody className="divide-y">
+      <TableBody className="divide-y divide-border">
         {items.map((v) => (
           <TableRow
             key={v.vendorId}
-            className="hover:bg-muted/40 focus-within:bg-muted/40 has-[[aria-checked=true]]:bg-muted/60"
+            className="hover:bg-muted/30 focus-within:bg-muted/30 has-[[aria-checked=true]]:bg-primary/5"
           >
             <TableHead
               scope="row"
-              className="whitespace-normal normal-case tracking-normal text-foreground px-3 py-1.5 text-start"
+              className="whitespace-normal normal-case tracking-normal text-foreground px-3 py-3 text-start align-middle"
             >
-              <div className="flex items-center">
+              <div className="flex items-center gap-2.5">
                 <CompareChoice vendor={v} selection={selection} />
                 <VendorLink vendor={v} />
               </div>
             </TableHead>
-            <TableCell className="whitespace-normal text-xs px-3 py-3 align-top">
-              <Accreditation v={v} />
+            <TableCell className="whitespace-nowrap text-xs px-3 py-3 align-middle">
+              <Accreditation v={v} showPendingPopover />
             </TableCell>
-            <TableCell className="whitespace-normal text-xs px-3 py-3 align-top">
+            <TableCell className="whitespace-nowrap text-xs px-3 py-3 align-middle">
               <VendorStatus v={v} />
             </TableCell>
-            {Object.entries(facts(v)).map(([key, value], i) => (
-              <TableCell
-                key={key}
-                className={`whitespace-normal text-xs px-3 py-2 tabular-nums ${i > 1 ? "text-end" : "text-start"}`}
-              >
-                {value}
-              </TableCell>
-            ))}
+            <TableCell className="whitespace-nowrap text-xs px-3 py-3 align-middle tabular-nums">
+              {v.tradeLicenseExpiry ?? "Not recorded"}
+            </TableCell>
+            <TableCell className="whitespace-nowrap text-xs px-3 py-3 align-middle">
+              <DocsProgress
+                accepted={v.acceptedMandatory}
+                total={v.totalMandatory}
+                showPercent
+              />
+            </TableCell>
+            <TableCell className="whitespace-nowrap text-xs px-3 py-3 align-middle text-end tabular-nums">
+              {v.portalUsers} / {v.departments}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -221,35 +341,177 @@ function Results({
   );
 }
 
-function DirectoryHeader({ manage }: { manage: boolean }) {
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-2 md:items-end md:gap-3">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-          Vendors
-        </h1>
-        <p className="mt-0.5 hidden text-xs text-muted-foreground md:block">
-          Check accreditation, track licence expiries and compare vendors.
-        </p>
+function getPaginationItems(
+  currentPage: number,
+  totalPages: number,
+): Array<number | "ellipsis"> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const items: Array<number | "ellipsis"> = [1];
+  const windowStart = Math.max(2, currentPage - 1);
+  const windowEnd = Math.min(totalPages - 1, currentPage + 1);
+
+  if (windowStart > 2) {
+    items.push("ellipsis");
+  }
+
+  for (let pageNumber = windowStart; pageNumber <= windowEnd; pageNumber += 1) {
+    items.push(pageNumber);
+  }
+
+  if (windowEnd < totalPages - 1) {
+    items.push("ellipsis");
+  }
+
+  items.push(totalPages);
+  return items;
+}
+
+function VendorPagination({
+  loading,
+  start,
+  end,
+  total,
+  currentPage,
+  totalPages,
+  onPageChange,
+}: {
+  loading: boolean;
+  start: number;
+  end: number;
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) {
+  if (loading && total <= 0) {
+    return (
+      <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <Skeleton className="h-4 w-52 rounded-md" />
+        <div className="flex items-center gap-1.5">
+          <Skeleton className="h-8 w-16 rounded-lg" />
+          <Skeleton className="h-8 w-8 rounded-lg" />
+          <Skeleton className="h-8 w-8 rounded-lg" />
+          <Skeleton className="h-8 w-16 rounded-lg" />
+        </div>
       </div>
-      {manage && (
-        <Button
-          asChild
-          className="min-w-11 shrink-0 rounded-full px-2.5 max-md:min-h-11 sm:px-3 md:h-8 md:rounded-md md:text-xs"
-        >
-          <Link href="/app/vendors/new">
-            <Plus aria-hidden />
-            New vendor
-          </Link>
-        </Button>
-      )}
-    </header>
+    );
+  }
+
+  if (total <= 0) {
+    return null;
+  }
+
+  const pageItems = getPaginationItems(currentPage, totalPages);
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs font-medium tabular-nums text-muted-foreground">
+        Showing {start}–{end} of {total} vendors
+      </p>
+
+      <nav
+        aria-label="Vendor pages"
+        className="flex flex-wrap items-center justify-between gap-2 sm:justify-end"
+      >
+        <span className="text-xs font-medium tabular-nums text-muted-foreground sm:hidden">
+          Page {currentPage} of {totalPages}
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Previous page"
+            disabled={loading || currentPage <= 1}
+            onClick={() => onPageChange(currentPage - 1)}
+            className="h-8 gap-1 rounded-lg border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-40"
+          >
+            <ChevronLeft className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">Prev</span>
+          </Button>
+
+          <div className="hidden items-center gap-1 sm:flex">
+            {pageItems.map((item, index) => {
+              if (item === "ellipsis") {
+                return (
+                  <span
+                    key={`ellipsis-${index}`}
+                    aria-hidden="true"
+                    className="px-1.5 text-xs text-muted-foreground"
+                  >
+                    …
+                  </span>
+                );
+              }
+
+              const isActive = item === currentPage;
+
+              return (
+                <Button
+                  key={item}
+                  type="button"
+                  variant={isActive ? "default" : "outline"}
+                  size="sm"
+                  disabled={loading}
+                  aria-label={`Page ${item}`}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => onPageChange(item)}
+                  className={cn(
+                    "h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold tabular-nums",
+                    isActive
+                      ? "border-primary bg-primary text-secondary hover:bg-primary/90"
+                      : "border-border bg-background text-foreground hover:bg-muted",
+                  )}
+                >
+                  {item}
+                </Button>
+              );
+            })}
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Next page"
+            disabled={loading || currentPage >= totalPages}
+            onClick={() => onPageChange(currentPage + 1)}
+            className="h-8 gap-1 rounded-lg border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-40"
+          >
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Button>
+        </div>
+      </nav>
+    </div>
   );
 }
 
-export default function Directory({ manage }: { manage: boolean }) {
+export interface DirectoryCollection {
+  orgUnitId: string;
+  code: string;
+  name: string;
+  vendorCount: number;
+}
+
+export default function Directory({
+  manage,
+  collections = [],
+  onOpenCollections,
+  onTotalChange,
+}: {
+  manage: boolean;
+  collections?: DirectoryCollection[];
+  onOpenCollections?: (orgUnitId?: string) => void;
+  onTotalChange?: (total: number) => void;
+}) {
   const params = useSearchParams();
   const [picked, setPicked] = useState<Vendor[]>([]);
+  const [collectionSearch, setCollectionSearch] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -259,10 +521,10 @@ export default function Directory({ manage }: { manage: boolean }) {
       search.current.value = query;
   }, [query]);
   const panel = useRef<HTMLElement>(null);
-  const [compact, setCompact] = useState(true);
+  const [compact, setCompact] = useState(false);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) =>
-      setCompact(entry.contentRect.width < 960),
+      setCompact(entry.contentRect.width < 768),
     );
     observer.observe(panel.current!);
     return () => observer.disconnect();
@@ -273,14 +535,71 @@ export default function Directory({ manage }: { manage: boolean }) {
     filters.filter((k) => params.get(k)).map((k) => [k, params.get(k)!]),
   );
   const result = useQuery({
-    queryKey: ["vendors", "directory", selected, page],
-    queryFn: ({ signal }) =>
-      directory({ ...selected, page: String(page) }, signal),
+    queryKey: ["vendors", "directory", selected, page, VENDOR_PAGE_SIZE],
+    queryFn: async ({ signal }) => {
+      const first = await directory(
+        { ...selected, page: "1", pageSize: String(VENDOR_PAGE_SIZE) },
+        signal,
+      );
+      const serverPageSize = Math.max(1, first.pageSize || VENDOR_PAGE_SIZE);
+      if (serverPageSize <= VENDOR_PAGE_SIZE) {
+        if (page === 1) return first;
+        return directory(
+          { ...selected, page: String(page), pageSize: String(VENDOR_PAGE_SIZE) },
+          signal,
+        );
+      }
+
+      const startIdx = (page - 1) * VENDOR_PAGE_SIZE;
+      const endIdx = startIdx + VENDOR_PAGE_SIZE;
+      const firstServerPage = Math.floor(startIdx / serverPageSize) + 1;
+      const lastServerPage =
+        Math.floor(Math.max(0, endIdx - 1) / serverPageSize) + 1;
+
+      const pageA =
+        firstServerPage === 1
+          ? first
+          : await directory(
+              {
+                ...selected,
+                page: String(firstServerPage),
+                pageSize: String(VENDOR_PAGE_SIZE),
+              },
+              signal,
+            );
+
+      let combined = pageA.items;
+      if (lastServerPage > firstServerPage) {
+        const pageB = await directory(
+          {
+            ...selected,
+            page: String(lastServerPage),
+            pageSize: String(VENDOR_PAGE_SIZE),
+          },
+          signal,
+        );
+        combined = [...combined, ...pageB.items];
+      }
+
+      const localOffset = startIdx - (firstServerPage - 1) * serverPageSize;
+      return {
+        ...first,
+        page,
+        pageSize: VENDOR_PAGE_SIZE,
+        items: combined.slice(localOffset, localOffset + VENDOR_PAGE_SIZE),
+      };
+    },
     placeholderData: keepPreviousData,
     retry: false,
   });
   const data = result.data;
+  const visibleItems = data ? data.items.slice(0, VENDOR_PAGE_SIZE) : [];
   const loading = result.isPending || result.isPlaceholderData;
+  useEffect(() => {
+    if (typeof data?.total === "number") {
+      onTotalChange?.(data.total);
+    }
+  }, [data?.total, onTotalChange]);
   const selection: Selection = {
     vendors: picked.map(
       (item) => data?.items.find((v) => v.vendorId === item.vendorId) ?? item,
@@ -294,9 +613,8 @@ export default function Directory({ manage }: { manage: boolean }) {
             : current,
       ),
   };
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const start = data ? (data.page - 1) * data.pageSize : 0;
-  const first = Math.max(1, Math.min(page - 2, pages - 4));
+  const pages = data ? Math.max(1, Math.ceil(data.total / VENDOR_PAGE_SIZE)) : 1;
+  const start = data ? (data.page - 1) * VENDOR_PAGE_SIZE : 0;
   function update(changes: Record<string, string>, move = false) {
     const url = new URL(window.location.href);
     for (const [key, value] of Object.entries(changes)) {
@@ -317,6 +635,15 @@ export default function Directory({ manage }: { manage: boolean }) {
     if (search.current) search.current.value = "";
     update({ ...empty, page: "" });
   };
+  const filteredCollections = collections.filter((group) => {
+    const q = collectionSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      group.name.toLowerCase().includes(q) ||
+      group.code.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <section
       ref={panel}
@@ -346,322 +673,390 @@ export default function Directory({ manage }: { manage: boolean }) {
       }}
       tabIndex={-1}
       aria-label="Vendor directory"
-      className="w-full min-w-0 space-y-3 bg-card px-3 py-4 text-foreground antialiased outline-none sm:px-6 sm:py-4 lg:px-8"
+      className="w-full min-w-0 text-foreground antialiased outline-none"
     >
-      <DirectoryHeader manage={manage} />
-      <div
-        role="search"
-        aria-label="Filter vendors"
-        className="flex flex-wrap items-end gap-2"
-      >
-        <div className="flex min-w-0 flex-wrap gap-2 max-sm:w-full">
-          {Object.entries({
-            accreditation: { "": "All", ...accreditation },
-            active: { "": "All", true: "Active", false: "Inactive" },
-          }).map(([key, options]) => (
-            <div key={key} className="grid min-w-0 grow gap-1">
-              <Label className="text-xs font-medium" htmlFor={`vendor-${key}`}>
-                {key === "active" ? "Vendor status" : "Accreditation"}
-              </Label>
-              <Select
-                value={selected[key] || "all"}
-                onValueChange={(value) =>
-                  filter(key, value === "all" ? "" : value)
-                }
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1 space-y-3 pt-2">
+          <div
+            role="search"
+            aria-label="Filter vendors"
+            className="flex flex-wrap items-center justify-between gap-2.5"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="group"
+                aria-label="Quick accreditation status"
+                className="inline-flex gap-1 rounded-xl border border-border bg-muted/40 p-0.5"
               >
-                <SelectTrigger
-                  id={`vendor-${key}`}
-                  size="sm"
-                  className="w-full min-w-0 min-h-11 md:min-h-8 md:min-w-28"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(options).map(([value, label]) => (
-                    <SelectItem key={value} value={value || "all"}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ))}
-        </div>
-        <div
-          className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"
-          role="group"
-          aria-label="Quick filters"
-        >
-          {Object.entries({
-            licenceExpiring: "Licence expires within 60 days",
-            noAdmin: "No active administrator",
-          }).map(([key, label]) => {
-            const Icon = key === "noAdmin" ? UserRoundX : CalendarClock;
-            const active = selected[key] === "true";
-            return (
-              <Button
-                key={key}
-                variant="outline"
-                aria-pressed={active}
-                className="h-auto min-h-11 md:min-h-8 min-w-0 gap-2 whitespace-normal px-2 py-2 text-xs sm:px-3 md:py-1 aria-pressed:bg-foreground aria-pressed:text-background"
-                onClick={() => filter(key, active ? "" : "true")}
-              >
-                <Icon aria-hidden className="size-4" />
-                {label}
-                {active && <X aria-hidden className="hidden size-4 sm:block" />}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-      {Object.keys(selected).length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {Object.entries(selected)
-            .filter(([k]) => ["q", "active", "accreditation"].includes(k))
-            .map(([key, value]) => {
-              const label =
-                key === "q"
-                  ? `Search: ${value}`
-                  : key === "active"
-                    ? value === "true"
-                      ? "Active"
-                      : "Inactive"
-                    : (accreditation[value as keyof typeof accreditation] ??
-                      value);
-              return (
-                <Button
-                  variant="ghost"
+                {[
+                  { label: "All", value: "" },
+                  { label: "Accredited", value: "APPROVED" },
+                  { label: "Needs Action", value: "PENDING" },
+                ].map((item) => {
+                  const isSelected = (selected.accreditation ?? "") === item.value;
+                  return (
+                    <Button
+                      key={item.label}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={isSelected}
+                      onClick={() => filter("accreditation", item.value)}
+                      className="h-8 rounded-lg px-2 text-xs font-medium text-muted-foreground aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-2xs"
+                    >
+                      {item.label}
+                    </Button>
+                  );
+                })}
+              </div>
+
+              {Object.entries({
+                accreditation: { "": "All", ...accreditation },
+                active: { "": "All", true: "Active", false: "Inactive" },
+              }).map(([key, options]) => (
+                <Select
                   key={key}
-                  type="button"
-                  className="flex h-11 md:h-8 md:text-xs max-w-full items-center gap-2 rounded-lg bg-muted px-3 text-sm"
-                  aria-label={`Remove ${label}`}
-                  onClick={() => {
-                    if (key === "q") clearTimeout(timer.current);
-                    filter(key, "");
+                  value={selected[key] || "all"}
+                  onValueChange={(value) =>
+                    filter(key, value === "all" ? "" : value)
+                  }
+                >
+                  <SelectTrigger
+                    id={`vendor-${key}`}
+                    aria-label={key === "active" ? "Vendor status" : "Accreditation"}
+                    size="sm"
+                    className="h-9 w-auto min-w-[100px] rounded-xl bg-card text-xs"
+                  >
+                    <span className="flex items-center gap-1 truncate">
+                      <span className="text-muted-foreground">
+                        {key === "active" ? "Status:" : "Accreditation:"}
+                      </span>
+                      <SelectValue />
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(options).map(([value, label]) => (
+                      <SelectItem key={value} value={value || "all"}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 max-sm:w-full">
+              <div
+                role="group"
+                aria-label="Vendor list layout"
+                className="inline-flex rounded-xl border border-border bg-muted/40 p-0.5"
+              >
+                {(["table", "cards"] as const).map((view) => {
+                  const Icon = view === "cards" ? LayoutGrid : List;
+                  return (
+                    <Button
+                      key={view}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1.5 rounded-lg px-2.5 text-xs text-muted-foreground aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-2xs"
+                      aria-pressed={cards === (view === "cards")}
+                      onClick={() => update({ view })}
+                    >
+                      <Icon aria-hidden className="size-3.5" />
+                      {view === "cards" ? "Cards" : "List"}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+          {Object.keys(selected).length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 px-4 py-1 bg-surface border border-border rounded-xl">
+              {Object.entries(selected)
+                .filter(([k]) => ["q", "active", "accreditation"].includes(k))
+                .map(([key, value]) => {
+                  const label =
+                    key === "q"
+                      ? `Search: ${value}`
+                      : key === "active"
+                        ? value === "true"
+                          ? "Active"
+                          : "Inactive"
+                        : (accreditation[value as keyof typeof accreditation] ??
+                          value);
+                  return (
+                    <Button
+                      variant="outline"
+                      key={key}
+                      type="button"
+                      className="flex h-6  text-xs max-w-full items-center gap-2 rounded-lg bg-muted px-3"
+                      aria-label={`Remove ${label}`}
+                      onClick={() => {
+                        if (key === "q") clearTimeout(timer.current);
+                        filter(key, "");
+                      }}
+                    >
+                      <bdi className="truncate">{label}</bdi>
+                      <X aria-hidden className="size-4 shrink-0" />
+                    </Button>
+                  );
+                })}
+              <Button
+                variant="ghost"
+                className="min-h-6 max-h-8 underline text-xs bg-red-600/10 border-red-200"
+                onClick={clear}
+              >
+                <Icon icon="solar:restart-broken" className="text-red-400" />
+                Clear
+              </Button>
+            </div>
+          )}
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p
+                  role="status"
+                  aria-atomic="true"
+                  className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground tabular-nums"
+                >
+                  {result.isFetching ? (
+                    <Loader size={14} decorative />
+                  ) : (
+                    <Info aria-hidden className="size-3.5 shrink-0" />
+                  )}
+                  {result.isError
+                    ? null
+                    : loading || !data
+                      ? page > 1
+                        ? `Loading page ${page}…`
+                        : "Loading vendors…"
+                      : !visibleItems.length
+                        ? null
+                        : data.total === 1
+                          ? "1 vendor"
+                          : `${start + 1}–${start + visibleItems.length} of ${data.total} vendors`}
+                </p>
+                {!!visibleItems.length && (
+                  <p className="hidden text-xs text-muted-foreground sm:block">
+                    · Select 2 or 3 vendors to compare
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 max-md:w-full">
+                {picked.length > 0 && (
+                  <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                    {picked.length} of {limit} selected
+                  </span>
+                )}
+                <form
+                  className="w-full min-w-0 md:w-64"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    clearTimeout(timer.current);
+                    filter(
+                      "q",
+                      String(new FormData(e.currentTarget).get("q")).trim(),
+                    );
                   }}
                 >
-                  <bdi className="truncate">{label}</bdi>
-                  <X aria-hidden className="size-4 shrink-0" />
-                </Button>
-              );
-            })}
-          <Button
-            variant="ghost"
-            className="min-h-11 underline"
-            onClick={clear}
-          >
-            Clear all filters
-          </Button>
-        </div>
-      )}
-      <div className="min-w-0 md:overflow-hidden md:rounded-xl md:border md:border-border/80 md:bg-card">
-        <div className="flex min-w-0 flex-wrap items-center gap-3 max-md:mb-3 md:border-b md:border-border/80 md:px-3 md:py-2">
-          <div
-            role="group"
-            aria-label="Vendor list layout"
-            className="flex rounded-lg border border-border/50 bg-muted/60 p-0.5"
-          >
-            {(["table", "cards"] as const).map((view) => {
-              const Icon = view === "cards" ? LayoutGrid : List;
-              return (
-                <Button
-                  key={view}
-                  variant="ghost"
-                  className="h-7 max-md:min-h-11 gap-1.5 px-2.5 text-xs aria-pressed:bg-card aria-pressed:shadow-sm aria-pressed:font-semibold"
-                  aria-pressed={cards === (view === "cards")}
-                  onClick={() => update({ view })}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {view === "cards" ? "Cards" : "Table"}
-                </Button>
-              );
-            })}
-          </div>
-          <p
-            role="status"
-            aria-atomic="true"
-            className="flex items-center gap-1.5 text-xs font-medium tabular-nums"
-          >
-            {result.isFetching && <Loader size={16} decorative />}
-            {result.isError
-              ? null
-              : loading || !data
-                ? page > 1
-                  ? `Loading page ${page}…`
-                  : "Loading vendors…"
-                : !data.items.length
-                  ? null
-                  : data.total === 1
-                    ? "1 vendor"
-                    : `${start + 1}–${start + data.items.length} of ${data.total} vendors`}
-          </p>
-          {!cards && !!data?.items.length && (
-            <p className="me-auto hidden text-xs text-muted-foreground md:block">
-              Select 2 or 3 vendors to compare
-            </p>
-          )}
-          <form
-            className="w-full min-w-0 md:ms-auto md:w-72"
-            onSubmit={(e) => {
-              e.preventDefault();
-              clearTimeout(timer.current);
-              filter(
-                "q",
-                String(new FormData(e.currentTarget).get("q")).trim(),
-              );
-            }}
-          >
-            <Input
-              inputSize="sm"
-              type="search"
-              ref={search}
-              name="q"
-              defaultValue={selected.q}
-              aria-label="Search vendors"
-              placeholder="Search by name, code or licence"
-              className="h-11 bg-card pe-11 text-base md:h-8 md:pe-9 md:text-xs placeholder:text-muted-foreground"
-              onChange={(e) => {
-                clearTimeout(timer.current);
-                const value = e.target.value.trim();
-                if (value === query) return;
-                if (!value) filter("q", "");
-                else timer.current = setTimeout(() => filter("q", value), 300);
-              }}
-              endIcon={
-                <Button
-                  variant="ghost"
-                  className="grid size-11 p-0 md:size-8 place-items-center rounded-md hover:bg-muted"
-                  aria-label="Search vendors"
-                  type="submit"
-                >
-                  <Search aria-hidden className="size-4" />
-                </Button>
-              }
-            />
-          </form>
-        </div>
-        <div aria-busy={loading}>
-          {result.isError ? (
-            <div role="alert" className="space-y-3 py-10 text-center">
-              <p className="font-semibold">We couldn’t load the vendor list.</p>
-              <p className="text-sm text-muted-foreground">
-                If the problem continues, contact your system administrator.
-              </p>
-              <Button
-                variant="outline"
-                className="min-h-11 md:h-8 md:min-h-8 md:px-3 md:text-xs"
-                onClick={() => result.refetch()}
-              >
-                Reload vendors
-              </Button>
+                  <Input
+                    inputSize="sm"
+                    type="search"
+                    ref={search}
+                    name="q"
+                    defaultValue={selected.q}
+                    aria-label="Search vendors"
+                    placeholder="Search vendors, codes or licences..."
+                    className="h-8 rounded-xl bg-background pe-9 text-xs placeholder:text-muted-foreground"
+                    onChange={(e) => {
+                      clearTimeout(timer.current);
+                      const value = e.target.value.trim();
+                      if (value === query) return;
+                      if (!value) filter("q", "");
+                      else timer.current = setTimeout(() => filter("q", value), 300);
+                    }}
+                    endIcon={
+                      <Button
+                        variant="ghost"
+                        className="grid size-8 place-items-center rounded-lg p-0 hover:bg-muted"
+                        aria-label="Search vendors"
+                        type="submit"
+                      >
+                        <Search aria-hidden className="size-3.5" />
+                      </Button>
+                    }
+                  />
+                </form>
+              </div>
             </div>
-          ) : data && !data.items.length ? (
-            <div className="space-y-3 py-10 text-center" role="status">
-              {page > 1 ? (
-                <>
-                  <p>This page is no longer available.</p>
+            <div aria-busy={loading}>
+              {result.isError ? (
+                <div role="alert" className="space-y-3 py-10 text-center">
+                  <p className="font-semibold">We couldn’t load the vendor list.</p>
+                  <p className="text-sm text-muted-foreground">
+                    If the problem continues, contact your system administrator.
+                  </p>
                   <Button
                     variant="outline"
                     className="min-h-11 md:h-8 md:min-h-8 md:px-3 md:text-xs"
-                    onClick={() => update({ page: "" })}
+                    onClick={() => result.refetch()}
                   >
-                    Go to the first page
+                    Reload vendors
                   </Button>
-                </>
-              ) : Object.keys(selected).length ? (
-                <>
-                  <p className="font-semibold">No matching vendors</p>
-                  <p className="text-sm text-muted-foreground">
-                    {selected.q
-                      ? "Check the spelling or try a shorter name, code or licence number."
-                      : "Remove a filter to broaden your search."}
-                  </p>
-                </>
+                </div>
+              ) : data && !visibleItems.length ? (
+                <div className="space-y-3 py-10 text-center" role="status">
+                  {page > 1 ? (
+                    <>
+                      <p>This page is no longer available.</p>
+                      <Button
+                        variant="outline"
+                        className="min-h-11 md:h-8 md:min-h-8 md:px-3 md:text-xs"
+                        onClick={() => update({ page: "" })}
+                      >
+                        Go to the first page
+                      </Button>
+                    </>
+                  ) : Object.keys(selected).length ? (
+                    <>
+                      <p className="font-semibold">No matching vendors</p>
+                      <p className="text-sm text-muted-foreground">
+                        {selected.q
+                          ? "Check the spelling or try a shorter name, code or licence number."
+                          : "Remove a filter to broaden your search."}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-semibold">No vendors yet</p>
+                      <p className="text-sm text-muted-foreground">
+                        {manage
+                          ? "Select New vendor to add the first vendor."
+                          : "Vendors will appear here when they’re added."}
+                      </p>
+                    </>
+                  )}
+                </div>
+              ) : data ? (
+                <div inert={loading} className={loading ? "opacity-50" : undefined}>
+                  <Results items={visibleItems} cards={cards} selection={selection} />
+                </div>
               ) : (
-                <>
-                  <p className="font-semibold">No vendors yet</p>
-                  <p className="text-sm text-muted-foreground">
-                    {manage
-                      ? "Select New vendor to add the first vendor."
-                      : "Vendors will appear here when they’re added."}
-                  </p>
-                </>
-              )}
-            </div>
-          ) : data ? (
-            <div inert={loading} className={loading ? "opacity-50" : undefined}>
-              <Results items={data.items} cards={cards} selection={selection} />
-            </div>
-          ) : (
-            <div
-              aria-hidden
-              className={
-                cards
-                  ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3 md:p-3"
-                  : "grid gap-3 p-3"
-              }
-            >
-              {Array.from({ length: cards ? 6 : 12 }, (_, i) => (
-                <Skeleton
-                  key={i}
+                <div
+                  aria-hidden
                   className={
                     cards
-                      ? "h-72 motion-reduce:after:animate-none"
-                      : "h-10 motion-reduce:after:animate-none"
+                      ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3 md:p-3"
+                      : "grid gap-3 p-3"
                   }
-                />
-              ))}
+                >
+                  {Array.from({ length: VENDOR_PAGE_SIZE }, (_, i) => (
+                    <Skeleton
+                      key={i}
+                      className={
+                        cards
+                          ? "h-72 motion-reduce:after:animate-none"
+                          : "h-10 motion-reduce:after:animate-none"
+                      }
+                    />
+                  ))}
+                </div>
+              )}
             </div>
+            {!result.isError && (
+              <VendorPagination
+                loading={loading}
+                start={data && visibleItems.length > 0 ? start + 1 : 0}
+                end={data ? start + visibleItems.length : 0}
+                total={data?.total ?? 0}
+                currentPage={page}
+                totalPages={pages}
+                onPageChange={(nextPage) => update({ page: String(nextPage) }, true)}
+              />
+            )}
+          </div>
+          {picked.length > 0 && (
+            <CompareBar {...selection} clear={() => setPicked([])} />
           )}
         </div>
-        {data && pages > 1 && (
-          <nav
-            aria-label="Vendor pages"
-            className="flex flex-wrap items-center justify-center gap-1 border-t border-border/80 py-2"
-          >
-            <Button
-              variant="outline"
-              className="min-h-11 md:h-8 md:min-h-8 md:px-3 md:text-xs"
-              disabled={loading || page <= 1}
-              onClick={() => update({ page: String(page - 1) }, true)}
+
+        <aside
+          aria-label="Collections"
+          className={cn(
+            "h-full overflow-y-auto relative hidden bg-background lg:block w-full shrink-0 space-y-3 lg:w-56 border-l border-border pl-5",
+            cards ? "max-h-[calc(100vh+520px)]" : "max-h-[calc(100vh-200px)]",
+          )}
+        >
+          <div className="bg-background lg:sticky lg:top-0 space-y-2.5 pb-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">
+                Collections
+              </h2>
+              {onOpenCollections && (
+                <button
+                  type="button"
+                  aria-label="Manage department collections"
+                  onClick={() => onOpenCollections()}
+                  className="flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </div>
+            <Input
+              type="search"
+              inputSize="sm"
+              value={collectionSearch}
+              onChange={(e) => setCollectionSearch(e.target.value)}
+              placeholder="Search collections..."
+              aria-label="Search collections"
+              startIcon={<Search className="size-3.5" aria-hidden />}
+              className="h-8 min-h-8 rounded-lg text-xs"
+            />
+          </div>
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={clear}
+              className="flex w-full flex-col items-start gap-1 rounded-2xl border border-primary bg-primary/5 p-3.5 text-left transition-colors"
             >
-              <ChevronLeft aria-hidden />
-              Previous
-            </Button>
-            <span className="px-2 text-sm sm:hidden">
-              Page {page} of {pages}
-            </span>
-            {Array.from(
-              { length: Math.min(pages, 5) },
-              (_, i) => first + i,
-            ).map((n) => (
-              <Button
-                key={n}
-                className="hidden size-11 md:size-8 md:text-xs sm:inline-flex aria-[current=page]:bg-foreground aria-[current=page]:text-background"
-                disabled={loading}
-                aria-label={`Page ${n}`}
-                aria-current={n === page ? "page" : undefined}
-                variant="ghost"
-                onClick={() => update({ page: String(n) }, true)}
-              >
-                {n}
-              </Button>
-            ))}
-            <Button
-              variant="outline"
-              className="min-h-11 md:h-8 md:min-h-8 md:px-3 md:text-xs"
-              disabled={loading || page >= pages}
-              onClick={() => update({ page: String(page + 1) }, true)}
-            >
-              Next
-              <ChevronRight aria-hidden />
-            </Button>
-          </nav>
-        )}
+              <Folder className="size-4 text-foreground" aria-hidden />
+              <span className="mt-1 text-xs font-semibold text-foreground">
+                All Vendors
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {data?.total ?? 0} vendors · {collections.length} departments
+              </span>
+            </button>
+
+            {filteredCollections.length === 0 ? (
+              <p className="px-1 py-3 text-center text-xs text-muted-foreground">
+                No matching collections.
+              </p>
+            ) : (
+              filteredCollections.map((group) => (
+                <button
+                  key={group.orgUnitId}
+                  type="button"
+                  onClick={() => onOpenCollections?.(group.orgUnitId)}
+                  className="flex w-full flex-col items-start gap-1 rounded-2xl border border-border bg-card p-3.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/30"
+                >
+                  <Building2 className="size-4 text-muted-foreground" aria-hidden />
+                  <span className="mt-1 text-xs font-semibold text-foreground">
+                    {group.name}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {group.vendorCount} {group.vendorCount === 1 ? "vendor" : "vendors"}
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        </aside>
       </div>
-      {picked.length > 0 && (
-        <CompareBar {...selection} clear={() => setPicked([])} />
-      )}
     </section>
   );
 }

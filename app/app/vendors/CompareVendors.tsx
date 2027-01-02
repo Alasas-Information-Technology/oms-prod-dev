@@ -82,19 +82,19 @@ export function CompareBar({
     <aside
       data-comparison-tray
       aria-label="Selected vendors"
-      className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-lg sm:px-4"
+      className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2.5 shadow-lg"
     >
       <span
-        className="w-full px-1 text-sm font-semibold sm:w-auto sm:max-w-48"
+        className="w-full px-1 text-xs font-semibold text-foreground sm:w-auto sm:max-w-48"
         role="status"
       >
         {vendors.length === 1
           ? "Select one more vendor"
           : vendors.length === limit
             ? "3 selected. Remove one to choose another."
-            : "2 vendors selected"}
+            : `${vendors.length} vendors selected`}
       </span>
-      <div className="order-last flex w-full min-w-0 gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
+      <div className="order-last flex w-full min-w-0 gap-1.5 overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
         {vendors.map((v) => (
           <Button
             variant="ghost"
@@ -102,19 +102,20 @@ export function CompareBar({
             type="button"
             aria-label={`Remove ${v.name} ${v.code} from comparison`}
             onClick={() => toggle(v)}
-            className="flex min-h-11 min-w-0 items-center gap-1 rounded-lg bg-muted px-2 text-sm hover:bg-muted/60"
+            className="flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-2.5 text-xs text-foreground hover:bg-muted"
           >
             <bdi className="truncate max-sm:hidden">{v.name}</bdi>
             <bdi dir="ltr" className="truncate sm:hidden">
               {v.code}
             </bdi>
-            <X aria-hidden className="size-4 shrink-0" />
+            <X aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
           </Button>
         ))}
       </div>
       <Button
-        variant="ghost"
-        className="min-h-11 px-2 sm:ms-auto"
+        variant="outline"
+        size="sm"
+        className="h-9 rounded-xl border-border px-3 text-xs font-semibold sm:ms-auto"
         onClick={clear}
       >
         Clear selection
@@ -123,9 +124,10 @@ export function CompareBar({
         <DialogTrigger asChild>
           <Button
             disabled={vendors.length < 2}
-            className="ms-auto min-h-11 px-2 sm:ms-0"
+            size="sm"
+            className="ms-auto h-9 gap-1.5 rounded-xl px-4 text-xs font-semibold sm:ms-0"
           >
-            <Columns3 className="hidden size-4 sm:block" aria-hidden />
+            <Columns3 className="hidden size-3.5 sm:block" aria-hidden />
             Compare vendors
           </Button>
         </DialogTrigger>
