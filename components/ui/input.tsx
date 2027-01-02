@@ -41,7 +41,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const isXl = inputSize === "xl" || inputSize === "default";
 
     return (
-      <div className="flex flex-col gap-1 w-full">
+      <div className="relative flex flex-col gap-1 w-full">
         {label && (
           <label
             htmlFor={inputId}
@@ -69,7 +69,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             aria-invalid={Boolean(error)}
             className={cn(
-              "flex w-full bg-surface-2 text-foreground transition-all duration-150 ease-out outline-none",
+              "flex w-full bg-surface text-foreground transition-all duration-150 ease-out outline-none",
               "border border-border/80 dark:border-[color:var(--field-border)] dark:hover:border-muted-foreground dark:focus-visible:border-ring shadow-2xs placeholder:text-muted-foreground/70 dark:placeholder:text-muted-foreground",
               "hover:border-border hover:bg-surface-2/80",
               "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 dark:focus-visible:ring-ring/70 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",

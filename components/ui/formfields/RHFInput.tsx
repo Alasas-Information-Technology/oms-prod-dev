@@ -5,10 +5,12 @@ import { Eye, EyeOff } from "lucide-react"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useFormContext, Controller } from "react-hook-form"
+import { cn } from "@/lib/utils"
 
 type RHFInputProps = {
   name: string
   label: string
+  labelAction?: React.ReactNode
   type: string
   placeholder: string
   className?: string
@@ -17,6 +19,7 @@ type RHFInputProps = {
 export default function RHFInput({
   name,
   label,
+  labelAction,
   type,
   placeholder,
   className,
@@ -33,8 +36,11 @@ export default function RHFInput({
       name={name}
       control={control}
       render={({ field }) => (
-        <Field className={className}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+        <Field className={cn("flex flex-col gap-1",className)}>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel className="text-xs lg:text-[13px font-normal" htmlFor={name}>{label}</FieldLabel>
+            {labelAction}
+          </div>
 
           {isPassword ? (
             <div className="relative">
@@ -42,7 +48,7 @@ export default function RHFInput({
                 id={name}
                 type={showPassword ? "text" : "password"}
                 placeholder={placeholder}
-                className="pr-10"
+                className="pr-10 min-h-10"
                 {...field}
               />
               <button
@@ -65,6 +71,7 @@ export default function RHFInput({
               type={type}
               placeholder={placeholder}
               {...field}
+              className="min-h-10"
             />
           )}
 

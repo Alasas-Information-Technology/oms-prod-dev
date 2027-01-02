@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@iconify/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -131,45 +132,43 @@ function DateInputControl({
   const selectedDate = React.useMemo(() => parseIsoDate(value), [value]);
 
   return (
-    <div className="relative flex items-center">
-      <Input
-        id={id}
-        aria-label={ariaLabel}
-        type="date"
-        inputSize="md"
-        disabled={disabled}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 rounded-xl bg-background pr-10 text-sm [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-      />
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Open ${ariaLabel.toLowerCase()} calendar`}
-            disabled={disabled}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <CalendarIcon className="size-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-auto p-0">
-          <Calendar
-            mode="single"
-            selected={selectedDate}
-            defaultMonth={selectedDate}
-            onSelect={(date) => {
-              if (date) {
-                onChange(formatIsoDate(date));
-                setOpen(false);
-              }
-            }}
-          />
-        </PopoverContent>
-      </Popover>
-    </div>
+    <Input
+      id={id}
+      aria-label={ariaLabel}
+      type="date"
+      inputSize="md"
+      disabled={disabled}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-10 rounded-xl bg-background pr-10 text-sm [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+      endIcon={
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Open ${ariaLabel.toLowerCase()} calendar`}
+              disabled={disabled}
+              className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+            >
+              <CalendarIcon className="size-4" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-auto p-0">
+            <Calendar
+              mode="single"
+              selected={selectedDate}
+              defaultMonth={selectedDate}
+              onSelect={(date) => {
+                if (date) {
+                  onChange(formatIsoDate(date));
+                  setOpen(false);
+                }
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+      }
+    />
   );
 }
 
@@ -732,52 +731,104 @@ function Step3ListSection({
 
       {entries.length > 0 ? (
         <ul className="space-y-2">
-          {entries.map((row) => (
-            <li
-              key={row.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-semibold text-foreground">
-                  {isFamily ? row.name : row.sponsorType}
-                </p>
-                <p className="mt-0.5 truncate text-muted-foreground">
-                  {isFamily
-                    ? [row.relation, row.dob, row.phoneOrId].filter(Boolean).join(" · ")
-                    : [row.visaNumber, row.visaEnd].filter(Boolean).join(" · ") ||
-                      "Sponsorship record"}
-                </p>
-              </div>
-              {!readOnly && (
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`Edit ${title.toLowerCase()}`}
-                    onClick={() => {
-                      setEditId(row.id);
-                      setDraft({ ...row });
-                    }}
-                    className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${title.toLowerCase()}`}
-                    onClick={() =>
-                      state.setList(
-                        sectionId,
-                        entries.filter((item) => item.id !== row.id),
-                      )
-                    }
-                    className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
+          {entries.map((row) => {
+            const cardIcon = isFamily
+              ? "solar:users-group-rounded-line-duotone"
+              : "solar:shield-check-line-duotone";
+            const cardTitle = isFamily ? row.name : row.sponsorType;
+            const badgeText = isFamily ? row.relation : undefined;
+
+            return (
+              <li
+                key={row.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted-foreground/20">
+                    <Icon icon={cardIcon} className="text-xl text-foreground" />
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="truncate text-base font-medium text-foreground">
+                        {cardTitle}
+                      </span>
+                      {badgeText && (
+                        <span className="inline-flex items-center gap-1 rounded-full border-[0.5px] border-primary bg-primary/10 px-2 py-[2px] text-xs text-muted-foreground lg:text-[13px]">
+                          {badgeText}
+                        </span>
+                      )}
+                    </div>
+
+                    {isFamily ? (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground lg:text-[13px]">
+                          <Icon
+                            icon="solar:calendar-linear"
+                            className="text-sm text-muted-foreground"
+                          />
+                          DOB : {row.dob || "----"}
+                        </span>
+                        {row.phoneOrId && (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground lg:text-[13px]">
+                            <Icon
+                              icon="solar:phone-linear"
+                              className="text-sm text-muted-foreground"
+                            />
+                            {row.phoneOrId}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground lg:text-[13px]">
+                          <Icon
+                            icon="solar:document-text-linear"
+                            className="text-sm text-muted-foreground"
+                          />
+                          Visa / Permit : {row.visaNumber || "----"}
+                        </span>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground lg:text-[13px]">
+                          <Icon
+                            icon="solar:calendar-linear"
+                            className="text-sm text-muted-foreground"
+                          />
+                          Expiry : {row.visaEnd || "----"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
-            </li>
-          ))}
+                {!readOnly && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${title.toLowerCase()}`}
+                      onClick={() => {
+                        setEditId(row.id);
+                        setDraft({ ...row });
+                      }}
+                      className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${title.toLowerCase()}`}
+                      onClick={() =>
+                        state.setList(
+                          sectionId,
+                          entries.filter((item) => item.id !== row.id),
+                        )
+                      }
+                      className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center">

@@ -609,7 +609,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
               {vendorRow}
               {advicePanel}
 
-              {!advicePanel && (
+              {/* {!advicePanel && (
                 <section
                   aria-labelledby="review-readiness"
                   data-testid="ready-for-advice-checklist"
@@ -689,7 +689,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
                     </>
                   )}
                 </section>
-              )}
+              )} */}
 
               <ReviewSummaryCards
                 displayRoleName={displayRoleName}

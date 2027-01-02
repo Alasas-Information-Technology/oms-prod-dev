@@ -66,6 +66,7 @@ export function EmployeeStepContent({
     case 1:
       return (
         <Step1IdentityContactSection
+          key={activeSection.id}
           sectionId={
             activeSection.id as
               | "identity"
@@ -87,6 +88,7 @@ export function EmployeeStepContent({
     case 2:
       return (
         <Step2CareerRecordsSection
+          key={activeSection.id}
           sectionId={activeSection.id as Step2SectionId}
           state={state}
           status={sectionStatus}
@@ -102,6 +104,7 @@ export function EmployeeStepContent({
     case 3:
       return (
         <Step3FamilySponsorshipSection
+          key={activeSection.id}
           sectionId={activeSection.id as Step3SectionId}
           state={state}
           status={sectionStatus}
@@ -130,6 +133,7 @@ export function EmployeeStepContent({
     case 5:
       return (
         <Step5BenefitsHousingAssetsSection
+          key={activeSection.id}
           section={activeSection}
           state={state}
           status={sectionStatus}
@@ -144,6 +148,7 @@ export function EmployeeStepContent({
     case 6:
       return (
         <Step6JobApprovalSection
+          key={activeSection.id}
           section={activeSection}
           state={state}
           status={sectionStatus}
