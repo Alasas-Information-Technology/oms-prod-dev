@@ -3,8 +3,61 @@ import type {
   BudgetAutosaveGradeInput,
   BudgetOptionsResult,
   FundingType,
+  JobProfileSummary,
+  SavedBudgetDetail,
   SavedBudgetLineDetail,
 } from './types';
+
+interface SelectedBudgetGradesInput {
+  draftGrades?: BudgetAutosaveGradeInput[] | null;
+  savedBudget?: SavedBudgetDetail | null;
+  options?: BudgetOptionsResult | null;
+  profile?: JobProfileSummary | null;
+  resources: number;
+}
+
+/** Resolves effective selected grades across user draft edits, saved server grades, and profile default grade. */
+export function resolveSelectedBudgetGrades({
+  draftGrades,
+  savedBudget,
+  options,
+  profile,
+  resources,
+}: SelectedBudgetGradesInput): BudgetAutosaveGradeInput[] {
+  const availableIds = options ? new Set(options.grades.map((grade) => grade.gradeId)) : null;
+
+  // Explicit user edit in the current session (including unchecking all -> []) wins.
+  if (draftGrades !== undefined && draftGrades !== null) {
+    return availableIds
+      ? draftGrades.filter((grade) => availableIds.has(grade.gradeId) && grade.resources > 0)
+      : draftGrades.filter((grade) => grade.resources > 0);
+  }
+
+  const savedRaw = savedBudget?.grades?.length
+    ? savedBudget.grades.map((g) => ({ gradeId: g.gradeId, resources: g.resources }))
+    : savedBudget?.cost?.grades?.length
+      ? savedBudget.cost.grades
+          .filter((g) => Boolean(g.gradeId))
+          .map((g) => ({ gradeId: g.gradeId!, resources: g.resources }))
+      : null;
+
+  const savedMatching = savedRaw
+    ? availableIds
+      ? savedRaw.filter((grade) => availableIds.has(grade.gradeId) && grade.resources > 0)
+      : savedRaw.filter((grade) => grade.resources > 0)
+    : [];
+
+  if (savedMatching.length > 0) {
+    return savedMatching;
+  }
+
+  const profileGrade = options?.grades.find((grade) => grade.isProfileGrade);
+  if (profileGrade && !profile?.changed?.includes('GRADE') && resources > 0) {
+    return [{ gradeId: profileGrade.gradeId, resources }];
+  }
+
+  return [];
+}
 
 interface WizardBudgetValidation {
   options: BudgetOptionsResult | null;

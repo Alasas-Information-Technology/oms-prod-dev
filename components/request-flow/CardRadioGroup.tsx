@@ -10,6 +10,7 @@ export interface CardOption {
   startText?: string;
   label: string;
   hint?: string | null;
+  meta?: string | null;
   badge?: React.ReactNode;
   testId?: string;
   disabled?: boolean;
@@ -108,8 +109,10 @@ export function CardRadioGroup({
   const searchable = browseCatalog && catalogOptions.length > 6;
   const search = searchable ? query.trim().toLocaleLowerCase() : '';
   const options = search
-    ? catalogOptions.filter(({ label, hint }) =>
-      label.toLocaleLowerCase().includes(search) || hint?.toLocaleLowerCase().includes(search))
+    ? catalogOptions.filter(({ label, hint, meta }) =>
+      label.toLocaleLowerCase().includes(search) ||
+      hint?.toLocaleLowerCase().includes(search) ||
+      meta?.toLocaleLowerCase().includes(search))
     : catalogOptions;
   const current = searchable ? catalogOptions.find(({ value }) => value === selected) : undefined;
   const selectedIndex = options.findIndex((option) => option.value === selected);
@@ -199,6 +202,7 @@ export function CardRadioGroup({
                   appearance={appearance}
                   startText={option.startText}
                   caption={option.hint ?? undefined}
+                  trailingTag={option.meta ?? undefined}
                   badge={option.badge}
                   selected={isSelected}
                   onClick={() => onSelect(option.value)}

@@ -28,6 +28,7 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
     startText: undefined,
     label: 'Not sure',
     hint: null,
+    meta: null,
     testId: 'preferred-route-not-sure',
     disabled: false,
     disabledReason: null,

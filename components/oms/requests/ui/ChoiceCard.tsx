@@ -44,6 +44,7 @@ export interface ChoiceCardProps {
   disabledReason?: string;
   onClick?: () => void;
   badge?: React.ReactNode;
+  trailingTag?: string;
   layout?: "trailing-indicator" | "stacked";
   appearance?: "requisition";
   startText?: string;
@@ -61,6 +62,7 @@ export function ChoiceCard({
   disabledReason,
   onClick,
   badge,
+  trailingTag,
   layout,
   appearance,
   startText,
