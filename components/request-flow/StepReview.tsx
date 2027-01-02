@@ -464,7 +464,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
         header={
           <div data-testid="brief-card" className='w-full flex flex-col md:flex-row justify-between gap-3'>
             <div className='flex min-w-0 items-start gap-3 sm:gap-4'>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-4 ring-primary/30">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-[#4AB7B6] ring-4 ring-primary/25">
                 <Icon icon="solar:sparkles-bold" className='size-5' />
               </div>
               <div className="min-w-0">
@@ -496,86 +496,93 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
         content={
           <>
             {/* new */}
-            <dl className="w-full flex flex-col lg:flex-row print:flex-row lg:items-center print:items-stretch gap-2 lg:gap-4 print:gap-3 print:break-inside-avoid">
-              <div className='flex-2 flex flex-col gap-2 border border-primary p-3 rounded-2xl print:break-inside-avoid'>
+            <dl className="w-full flex flex-col lg:flex-row print:flex-row lg:items-stretch print:items-stretch gap-3 lg:gap-4 print:gap-3 print:break-inside-avoid">
+              <div className='flex-2 flex flex-col gap-3 border border-primary/50 p-3.5 rounded-2xl print:break-inside-avoid'>
                 {linesList.map((line) =>
-                  <div key={line.budgetLineId} className="flex flex-col justify-between gap-x-4 gap-y-1 border-primary">
-                    <span className='text-xs w-max bg-primary px-2 py-1 rounded-lg text-surface'>
+                  <div key={line.budgetLineId} className="flex flex-col justify-between gap-x-4 gap-y-1">
+                    <span className='text-xs w-max bg-primary px-2 py-1 rounded-lg text-primary-foreground'>
                       {line.code}
                     </span>
                     <span className="min-w-0 text-md font-semibold">{line.name}</span>
                   </div>)}
-                <div className='grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-4 print:gap-3'>
-                  <div className="relative flex-col bg-surface dark:bg-card p-2 lg:p-3 gap-.5 rounded-2xl border border-border">
-                    <dt className="text-xs lg:text-[13px]! text-muted-foreground">Positions & period</dt>
+                <div className='grid flex-1 grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-3'>
+                  <div className="flex flex-col justify-between bg-surface dark:bg-card p-3.5 rounded-2xl border border-border">
+                    <div className="flex items-start justify-between gap-2">
+                      <dt className="text-xs lg:text-[13px]! text-muted-foreground">Positions &amp; period</dt>
+                      <Button variant="outline" size='sm' data-testid="edit-positions-link" className="h-7 shrink-0 rounded-md px-2 text-xs print:hidden" onClick={() => onEditStep(1)}>
+                        <Edit2 aria-hidden="true" className="size-3.5" /> Edit
+                      </Button>
+                    </div>
                     <dd className="pt-2 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
                       {resources} {resources === 1 ? 'Person' : 'People'} · {durationDisplay}
                     </dd>
-                    <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
+                    <dt className='pt-1 text-xs text-muted-foreground lg:text-[13px]!'>
                       Specialist engagement
                     </dt>
-                    <Button variant="outline" size='sm' data-testid="edit-positions-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
-                      <Edit2 aria-hidden="true" size="4" /> Edit
-                    </Button>
                   </div>
-                  <div className="relative flex-col bg-surface dark:bg-card p-2 lg:p-3  rounded-2xl border border-border">
-                    <dt className="text-xs lg:text-[13px]! text-muted-foreground">{advicePanel ? 'Requested route' : 'Selected route'}</dt>
+                  <div className="flex flex-col justify-between bg-surface dark:bg-card p-3.5 rounded-2xl border border-border">
+                    <div className="flex items-start justify-between gap-2">
+                      <dt className="text-xs lg:text-[13px]! text-muted-foreground">{advicePanel ? 'Requested route' : 'Selected route'}</dt>
+                      <Button variant="outline" size='sm' data-testid="edit-route-link" className="h-7 shrink-0 rounded-md px-2 text-xs print:hidden" onClick={() => onEditStep(1)}>
+                        <Edit2 aria-hidden="true" className="size-3.5" /> Edit
+                      </Button>
+                    </div>
                     <dd className="pt-2 text-sm lg:text-xl tabular-nums [overflow-wrap:anywhere] capitalize font-medium">
                       {selectedRouteName}
                     </dd>
-                    <dt className='text-xs text-muted-foreground lg:text-[13px]!'>
+                    <dt className='pt-1 text-xs text-muted-foreground lg:text-[13px]!'>
                       Matches FLEXIS #1 pick
                     </dt>
-                    <Button variant="outline" size='sm' data-testid="edit-route-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(1)}>
-                      <Edit2 aria-hidden="true" size="4" /> Edit
-                    </Button>
                   </div>
                 </div>
               </div>
               <div className='relative w-full flex-2 flex flex-col lg:flex-row print:flex-row gap-4 print:gap-3 bg-secondary p-4 rounded-2xl print:break-inside-avoid'>
-                <div className='flex-5 flex flex-col gap-4'>
+                <div className='flex-5 flex flex-col justify-between gap-4'>
                   <div className='w-full'>
-                    <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Estimated cost</dt>
-                    <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-primary">
+                    <div className="flex items-start justify-between gap-2">
+                      <dt className="text-xs lg:text-[13px]! text-surface/75">Estimated cost</dt>
+                      <Button variant="outline" size='sm' data-testid="edit-budget-link" className="h-7 shrink-0 rounded-md border-white/25 bg-white/10 px-2 text-xs text-white hover:bg-white/20 hover:text-white print:hidden" onClick={() => onEditStep(3)}>
+                        <Edit2 aria-hidden="true" className="size-3.5" /> Edit
+                      </Button>
+                    </div>
+                    <dd className="mt-1 w-full text-sm lg:text-xl tabular-nums font-semibold text-[#6FC9C8]">
                       {budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'}
                     </dd>
-                    <dt className='w-full whitespace-nowrap text-xs lg:text-[13px]! text-surface/75 '>
-                      {durationDisplay} -month total estimate
+                    <dt className='w-full whitespace-nowrap text-xs lg:text-[13px]! text-surface/75'>
+                      {durationDisplay} total estimate
                     </dt>
                   </div>
-                  <div className='w-full flex-1/5 flex-col'>
+                  <div className='w-full flex-col'>
                     <dt className="w-full text-xs lg:text-[13px]! text-surface/75">Available Amount</dt>
-                    <dd className="w-full text-sm  lg:text-xl tabular-nums capitalize font-medium text-surface ">
+                    <dd className="w-full text-sm lg:text-xl tabular-nums font-semibold text-white">
                       {budget?.cost ? formatFilsToAed(fundingCapacity) : 'Not calculated'}
                     </dd>
                   </div>
-
-                  <Button variant="outline" size='sm' data-testid="edit-budget-link" className="absolute top-4 right-4 min-h-4 max-h-6 min-w-4 rounded-md print:hidden py-0.75 px-2" onClick={() => onEditStep(3)}>
-                    <Edit2 aria-hidden="true" size="4" /> Edit
-                  </Button>
                 </div>
                 <div className="relative w-full flex-4 print:break-inside-avoid">
-                  <div className="relative flex flex-col  gap-2 overflow-hidden rounded-2xl bg-surface to-accent p-5 text-white shadow-lg">
+                  <div className="relative flex h-full flex-col justify-between gap-3 overflow-hidden rounded-2xl bg-surface p-5 text-secondary">
+                    <div className="flex items-start justify-between gap-2">
+                      <Icon
+                        icon="solar:wallet-money-bold-duotone"
+                        className="size-8 text-[#4AB7B6]"
+                      />
+                      <span className="text-2xl font-bold tabular-nums text-[#3A9796]">
+                        {coveragePct.toFixed(1)}%
+                      </span>
+                    </div>
 
-                    <Icon
-                      icon="solar:wallet-money-bold-duotone"
-                      className="size-8 text-primary"
-                    />
-
-                    {/* Title */}
-                    <span className="mt-1 text-lg font-normal tracking-wide text-secondary">
+                    <span className="text-lg font-medium tracking-wide text-secondary">
                       Budget
                     </span>
 
-                    {/* Progress */}
-                    <div className=" flex flex-col gap-1">
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-secondary/30">
+                    <div className="flex flex-col gap-1">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-secondary/20">
                         <div
-                          className={cn("h-full rounded-full  transition-all duration-500",
+                          className={cn("h-full rounded-full transition-all duration-500",
                             coveragePct < 80
                               ? "bg-success"
                               : coveragePct <= 100
-                                ? "bg-primary"
+                                ? "bg-[#4AB7B6]"
                                 : "bg-red-500"
                           )}
                           style={{
@@ -594,15 +601,6 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
                         </span>
                       </div>
                     </div>
-
-                  </div>
-                  <div className="absolute top-0 right-0 flex h-28 w-28 items-start justify-end overflow-hidden
-  rounded-bl-[100%] bg-primary/20">
-
-                    <span className="relative z-10 pr-5 pt-6 text-2xl font-bold tabular-nums text-primary">
-                      {coveragePct.toFixed(1)}%
-                    </span>
-
                   </div>
                 </div>
               </div>

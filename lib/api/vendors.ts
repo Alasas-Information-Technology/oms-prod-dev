@@ -91,7 +91,7 @@ export const updateUser = (
   id: string,
   user: string,
   data: object,
-  action?: "resend" | "temporary-password",
+  action?: "resend" | "temporary-password" | "unlock",
 ) => {
   const path = vendorPath(id) + "/users/" + encodeURIComponent(user);
   return action ? api.post(path + "/" + action, data) : api.put(path, data);

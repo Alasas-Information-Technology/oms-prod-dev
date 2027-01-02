@@ -121,7 +121,7 @@ function UserForm({
                 saved(user.displayName);
               } else {
                 const fields = account(data);
-                await addUser(id, { ...fields, isAdmin: data.has("admin") });
+                await addUser(id, { ...fields, isVendorAdmin: data.has("admin") });
                 saved(fields.password ? String(fields.displayName) : undefined);
               }
               set(false);
@@ -228,7 +228,11 @@ export function Accounts({ id, manage }: { id: string; manage: boolean }) {
       )}
       {users.data?.map((u) => {
         const off = u.status === "INACTIVE";
-        function action(label: string, data: object, resend = false) {
+        function action(
+          label: string,
+          data: object,
+          postAction?: "resend" | "unlock",
+        ) {
           return (
             <Button
               variant="outline"
@@ -241,15 +245,14 @@ export function Accounts({ id, manage }: { id: string; manage: boolean }) {
                 tell(undefined);
                 show("");
                 try {
-                  await updateUser(
-                    id,
-                    u.userId,
-                    data,
-                    resend ? "resend" : undefined,
-                  );
+                  await updateUser(id, u.userId, data, postAction);
                   saved(
                     undefined,
-                    resend ? "Invitation resent." : "User updated.",
+                    postAction === "resend"
+                      ? "Invitation resent."
+                      : postAction === "unlock"
+                        ? "User unlocked."
+                        : "User updated.",
                   );
                 } catch (err) {
                   show(failure(err));
@@ -285,7 +288,7 @@ export function Accounts({ id, manage }: { id: string; manage: boolean }) {
                 >
                   {u.statusText}
                 </Badge>
-                {u.isAdmin && (
+                {u.isVendorAdmin && (
                   <Badge tone="accent">
                     <ShieldCheck aria-hidden />
                     Administrator
@@ -299,9 +302,9 @@ export function Accounts({ id, manage }: { id: string; manage: boolean }) {
             {manage && (
               <>
                 <div className="flex flex-wrap gap-2">
-                  {u.status === "LOCKED" && action("Unlock", { unlock: true })}
+                  {u.status === "LOCKED" && action("Unlock", {}, "unlock")}
                   {u.status === "INVITED" &&
-                    action("Resend invitation", {}, true)}
+                    action("Resend invitation", {}, "resend")}
                   <CollapsibleTrigger asChild>
                     <Button
                       size="sm"
@@ -317,10 +320,12 @@ export function Accounts({ id, manage }: { id: string; manage: boolean }) {
                 <CollapsibleContent className="flex w-full flex-wrap gap-2 rounded-md bg-muted/40 p-2">
                   <UserForm id={id} user={u} saved={saved} />
                   {action(
-                    u.isAdmin ? "Remove administrator" : "Make administrator",
-                    { isAdmin: !u.isAdmin },
+                    u.isVendorAdmin
+                      ? "Remove administrator"
+                      : "Make administrator",
+                    { isVendorAdmin: !u.isVendorAdmin },
                   )}
-                  {action(off ? "Reactivate" : "Deactivate", { active: off })}
+                  {action(off ? "Reactivate" : "Deactivate", { isActive: off })}
                 </CollapsibleContent>
               </>
             )}

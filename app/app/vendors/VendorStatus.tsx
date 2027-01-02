@@ -41,13 +41,10 @@ export function Accreditation({
   hideReason = false,
   showPendingPopover = false,
 }: {
-  v: Pick<
-    Vendor,
-    | "accreditationStatus"
-    | "accreditationReason"
-    | "totalMandatory"
-    | "acceptedMandatory"
-  > & { name?: string };
+  v: Pick<Vendor, "accreditationStatus" | "accreditationReason"> &
+    Partial<Pick<Vendor, "totalMandatory" | "acceptedMandatory">> & {
+      name?: string;
+    };
   hideReason?: boolean;
   showPendingPopover?: boolean;
 }) {

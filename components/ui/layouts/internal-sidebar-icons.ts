@@ -33,6 +33,15 @@ export const internalSidebarIcons: Record<string, string> = {
   "sub-salary-grade": "solar:wallet-linear",
   "sub-security-dashboard": "solar:shield-check-linear",
   "sub-festival-themes": "solar:stars-linear",
+  "nav-emails": "solar:letter-linear",
+
+  // Platform
+  "plat-settings": "solar:tuning-2-linear",
+  "plat-jobs": "solar:clock-circle-linear",
+  "plat-diagnostics": "solar:pulse-2-linear",
+  "plat-accounts": "solar:shield-user-linear",
+  "plat-catalog": "solar:book-2-linear",
+  "plat-email": "solar:letter-linear",
 
   // Settings
   "nav-settings-group": "solar:settings-linear",

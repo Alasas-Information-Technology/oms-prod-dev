@@ -238,7 +238,7 @@ export interface VendorChange {
 export interface ManagedUser {
  userId:string;
  displayName:string;
- isAdmin:boolean;
+ isVendorAdmin:boolean;
  status:"INVITED"|"MUST_CHANGE_PASSWORD"|"ACTIVE"|"LOCKED"|"INACTIVE";
  statusText:string;
  lastSignInText:string;

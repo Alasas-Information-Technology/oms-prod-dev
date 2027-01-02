@@ -45,7 +45,7 @@ export function InternalSidebar() {
   const pathname = usePathname();
   const { isMobile, open, setOpenMobile } = useSidebar();
   const { user, navGroups, pending } = useInternalNavigation();
-  const { festival, mode } = useFestival();
+  const { festival, mode, platformEnabled: festivalsPlatformEnabled } = useFestival();
   const isChristmas = festival?.code === "CHRISTMAS" && mode !== "off";
   const isExpanded = isMobile || open;
   const closeMobileSidebar = () => {
@@ -128,6 +128,7 @@ export function InternalSidebar() {
                 <SidebarMenu className="gap-1">
                   {group.items.map((item) => {
                     if (!item.url) return null;
+                    if (item.id === "sub-festival-themes" && !festivalsPlatformEnabled) return null;
                     const isActive = item.url === activeUrl;
                     const rowClass = cn(
                       "relative flex h-12 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-3.5 text-left text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-internal-nav-foreground",

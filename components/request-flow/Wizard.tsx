@@ -1259,7 +1259,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   catalog={catalog}
                   data={{
                     vendorRow: ((reviewVendors || vendorSubmitError) && (
-                      <div ref={vendorReviewRow} tabIndex={-1} aria-label="Vendors" className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t pt-3">
+                      <div
+                        ref={vendorReviewRow}
+                        tabIndex={-1}
+                        aria-label="Vendors"
+                        className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"
+                      >
                         <div className="min-w-0 space-y-1">
                           {reviewVendors && (reviewVendors.ignoredText
                             ? <p className="text-sm">{reviewVendors.ignoredText}</p>
@@ -1268,7 +1273,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                             : <p className="text-sm"><strong>Vendors:</strong> None selected.</p>)}
                           {vendorSubmitError && <p role="alert" className="text-sm text-destructive">{vendorSubmitError}</p>}
                         </div>
-                        {!reviewVendors?.ignoredText && <Button variant="outline" className="min-h-11" onClick={() => handleEditStep(1)}>Change</Button>}
+                        {!reviewVendors?.ignoredText && <Button variant="outline" size="sm" className="h-9 rounded-lg px-3" onClick={() => handleEditStep(1)}>Change</Button>}
                       </div>
                     )),
                     answers: state.answers,

@@ -1293,7 +1293,7 @@ function HREmployeeLifecycle() {
    MAIN HR DASHBOARD
 =================================================== */
 
-export default function HRDashboard() {
+export default function HRDashboard({ hideBanner = false }: { hideBanner?: boolean } = {}) {
   const [selectedRoute, setSelectedRoute] = useState<HRRouteFilter>("all");
   const [activeView, setActiveView] = useState<HRActivityView>("pending");
 
@@ -1346,29 +1346,31 @@ export default function HRDashboard() {
       >
         <PageBarBreadcrumbs crumbs={BREADCRUMBS} />
 
-        <div
-          className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
-        >
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[#282c52]">
-              My Dashboard
-            </h2>
-            <p className={`mt-1 ${styles.muted}`}>
-              Human Resources workspace
-            </p>
+        {!hideBanner && (
+          <div
+            className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
+          >
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight text-[#282c52]">
+                My Dashboard
+              </h2>
+              <p className={`mt-1 ${styles.muted}`}>
+                Human Resources workspace
+              </p>
+            </div>
+
+            <DashboardFreshness
+              updatedAt={data.updatedAt}
+              isFetching={query.isFetching}
+              onRefresh={() => query.refetch()}
+              className={styles.muted}
+            />
           </div>
+        )}
 
-          <DashboardFreshness
-            updatedAt={data.updatedAt}
-            isFetching={query.isFetching}
-            onRefresh={() => query.refetch()}
-            className={styles.muted}
-          />
-        </div>
+        {!hideBanner && <HRWelcomeBanner summary={pendingSummary} profile={data.profile} />}
 
-        <HRWelcomeBanner summary={pendingSummary} profile={data.profile} />
-
-        <YearReviewStrip />
+        {!hideBanner && <YearReviewStrip />}
 
         <HROverview />
 

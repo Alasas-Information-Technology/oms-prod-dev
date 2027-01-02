@@ -4,7 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { userHasPermission } from "@/lib/navigation/internal-nav";
-import { fetchActiveFestival } from "@/lib/festival/api";
+import { fetchActiveFestivalState } from "@/lib/festival/api";
 import {
   APPROVE_BURST_EVENT,
   dismissCard as persistDismissCard,
@@ -33,6 +33,7 @@ type SlotName =
 
 interface FestivalContextValue {
   enabled: boolean;
+  platformEnabled: boolean;
   festival: ActiveFestival | null;
   mode: FestivalMode;
   effectiveMotion: FestivalMotion;
@@ -46,6 +47,7 @@ interface FestivalContextValue {
 
 const FestivalContext = React.createContext<FestivalContextValue>({
   enabled: false,
+  platformEnabled: true,
   festival: null,
   mode: "off",
   effectiveMotion: "calm",
@@ -127,8 +129,9 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
   const [reducedMotion, setReducedMotion] = React.useState(getSystemReducedMotion);
   const [mode, setModeState] = React.useState<FestivalMode>(() => readStoredMode() ?? (reducedMotion ? "calm" : "on"));
   const [snowEnabled, setSnowEnabled] = React.useState(readStoredSnow);
+  const [platformEnabled, setPlatformEnabled] = React.useState(true);
   const [activeFestival, setActiveFestival] = React.useState<ActiveFestival | null>(null);
-  const festival = isVendorPage || FESTIVALS_OFF ? null : activeFestival;
+  const festival = isVendorPage || FESTIVALS_OFF || !platformEnabled ? null : activeFestival;
   const [loaded, setLoaded] = React.useState<{ code: string; theme: FestivalThemeModule } | null>(null);
   const themeModule = loaded && loaded.code === festival?.code && mode !== "off" ? loaded.theme : null;
   const [cardDismissed, setCardDismissed] = React.useState(false);
@@ -178,9 +181,15 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
     fetchedRef.current = fetchKey;
 
     let cancelled = false;
-    fetchActiveFestival(surface)
-      .then((active) => {
+    fetchActiveFestivalState(surface)
+      .then(({ festival: active, platformEnabled: isEnabled }) => {
         if (cancelled) return;
+        setPlatformEnabled(isEnabled);
+        if (!isEnabled) {
+          setFestival(null);
+          clearHtmlFestivalAttrs();
+          return;
+        }
         if (previewCode && canManage && THEME_LOADERS[previewCode]) {
           if (active && active.code === previewCode) {
             setFestival(active);
@@ -352,7 +361,8 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
 
   const value = React.useMemo<FestivalContextValue>(
     () => ({
-      enabled: !FESTIVALS_OFF && !isVendorPage,
+      enabled: !FESTIVALS_OFF && !isVendorPage && platformEnabled,
+      platformEnabled: !FESTIVALS_OFF && platformEnabled,
       festival: isVendorPage ? null : festival,
       mode,
       effectiveMotion,
@@ -365,6 +375,7 @@ export function FestivalProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       isVendorPage,
+      platformEnabled,
       festival,
       mode,
       effectiveMotion,

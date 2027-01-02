@@ -14,6 +14,7 @@ import {
   BriefcaseBusiness,
   Search,
   Sparkles,
+  Mail,
 } from "lucide-react";
 
 import { INTAKE_TERMS } from "@/lib/intake/labels";
@@ -218,6 +219,8 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
       { id: "sub-security-dashboard", title: "Security", url: "/app/administration/security", icon: ShieldCheck },
     can("FESTIVAL_THEME_MANAGE") &&
       { id: "sub-festival-themes", title: "Festival themes", url: "/app/administration/festival-themes", icon: Sparkles },
+    can("EMAIL_MANAGE") &&
+      { id: "nav-emails", title: "Emails", url: "/app/emails", icon: Mail },
   ]);
   // Platform menu group is shown ONLY with explicit PLATFORM_DASHBOARD_VIEW.
   const hasPlatformDashboard = Boolean(
@@ -230,6 +233,9 @@ export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[
       { id: "plat-diagnostics", title: "Diagnostics", url: "/app/platform/diagnostics", icon: ShieldCheck },
       { id: "plat-accounts", title: "Privileged accounts", url: "/app/platform/accounts", icon: Users },
       { id: "plat-catalog", title: "Catalogue", url: "/app/platform/catalog", icon: FileText },
+      ...(can("PLATFORM_EMAIL_MANAGE")
+        ? [{ id: "plat-email", title: "Email", url: "/app/platform/email", icon: Mail }]
+        : []),
     ]);
   }
   return groups;
