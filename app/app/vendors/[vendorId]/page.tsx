@@ -1,20 +1,26 @@
 "use client";
-import { Clock3 } from "lucide-react";
 import { vendorDate } from "../vendorDates";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Ban,
   Building2,
-  ContactRound,
-  FileCheck2,
-  Pencil,
+  Check,
   CircleAlert,
+  Clock3,
+  ContactRound,
+  Copy,
+  FileCheck2,
+  FileText,
+  History as HistoryIcon,
+  Info,
+  Pencil,
+  Users,
 } from "lucide-react";
-import { Accreditation, VendorStatus } from "../VendorStatus";
-import { Card } from "@/components/ui/card";
+import { Accreditation } from "../VendorStatus";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Accounts } from "../Accounts";
@@ -27,11 +33,40 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Compliance } from "../Compliance";
-import { ModuleTabs } from "@/components/ui/ModuleTabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Compliance, useVendorDocuments } from "../Compliance";
 import { usePermission } from "@/hooks/usePermission";
 import { VendorForm, fields } from "../VendorForm";
 import type { VendorRecord } from "@/lib/vendor-portal/types";
+
+function getInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "VN";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={`Copy ${label}`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(value);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      {copied ? (
+        <Check className="size-3.5 text-emerald-600" aria-hidden />
+      ) : (
+        <Copy className="size-3.5" aria-hidden />
+      )}
+    </button>
+  );
+}
 
 function Action({
   vendor,
@@ -62,9 +97,17 @@ function Action({
         <Button
           size="sm"
           variant={stateOnly ? "outline" : "default"}
-          className="max-md:min-h-11"
+          className={
+            stateOnly
+              ? "h-9 gap-1.5 rounded-xl border-border bg-card px-3.5 text-xs font-semibold"
+              : "h-9 gap-1.5 rounded-xl px-4 text-xs font-semibold"
+          }
         >
-          {!stateOnly && <Pencil aria-hidden />}
+          {stateOnly ? (
+            <Ban className="size-3.5" aria-hidden />
+          ) : (
+            <Pencil className="size-3.5" aria-hidden />
+          )}
           {label}
         </Button>
       </SheetTrigger>
@@ -164,107 +207,263 @@ function History({ id }: { id: string }) {
 }
 
 function Details({ v }: { v: VendorRecord }) {
-  const groups = [
-    {
-      title: "Trade licence",
-      icon: FileCheck2,
-      rows: [
-        [fields.tradeLicenseNo, v.tradeLicenseNo],
-        [
-          fields.tradeLicenseExpiry,
-          v.tradeLicenseExpiry ? vendorDate(v.tradeLicenseExpiry) : undefined,
-        ],
-        [
-          "Licence source",
-          v.licenceSource === "DOCUMENT"
-            ? "Document"
-            : v.licenceSource === "MANUAL"
-              ? "Manual entry"
-              : undefined,
-        ],
-      ],
-    },
-    {
-      title: "Company information",
-      icon: Building2,
-      rows: [
-        [fields.oracleSupplierNumber, v.oracleSupplierNumber],
-        ["Tax registration number (TRN)", v.trnNumber],
-        [fields.address, v.address],
-      ],
-    },
-    {
-      title: "Contacts",
-      icon: ContactRound,
-      rows: [
-        [fields.contactPerson, v.contactPerson],
-        [fields.contactEmail, v.contactEmail],
-        [fields.contactPhone, v.contactPhone],
-        [
-          "DIEZ contact",
-          v.diezContact?.displayName ||
-            (v.coordinatorUserId ? "Assigned" : "Not assigned"),
-        ],
-      ],
-    },
-  ] as const;
+  const licenceSource =
+    v.licenceSource === "DOCUMENT"
+      ? "Document"
+      : v.licenceSource === "MANUAL"
+        ? "Manual entry"
+        : undefined;
+  const diezContact =
+    v.diezContact?.displayName ||
+    (v.coordinatorUserId ? "Assigned" : undefined);
+
   return (
-    <div className="grid divide-y lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-      {groups.map(({ title, icon: Icon, rows }) => (
-        <section key={title} className="min-w-0 px-4 py-4 sm:px-6">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            <Icon
-              className="size-6 rounded-md bg-primary/15 p-1 text-secondary dark:text-primary"
+    <div className="divide-y divide-border">
+      {/* Trade licence */}
+      <section className="px-5 py-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <FileCheck2
+              className="size-4 text-muted-foreground"
               aria-hidden
             />
-            {title}
+            Trade licence
           </h2>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
-            {rows.map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="mt-0.5 text-sm font-medium">
-                  {value?.trim() ? (
-                    <bdi dir={label === fields.contactPhone ? "ltr" : "auto"}>
-                      {value}
-                    </bdi>
-                  ) : (
-                    <span className="font-normal text-muted-foreground">
-                      Not recorded
-                    </span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+          <span className="text-xs text-muted-foreground">Registry details</span>
+        </div>
+
+        <dl className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <dt className="text-xs text-muted-foreground">
+              {fields.tradeLicenseNo}
+            </dt>
+            <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              {v.tradeLicenseNo?.trim() ? (
+                <>
+                  <bdi dir="ltr">{v.tradeLicenseNo}</bdi>
+                  <CopyButton
+                    value={v.tradeLicenseNo}
+                    label={fields.tradeLicenseNo}
+                  />
+                </>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs text-muted-foreground">
+              {fields.tradeLicenseExpiry}
+            </dt>
+            <dd className="mt-1 text-sm font-semibold text-foreground">
+              {v.tradeLicenseExpiry ? (
+                vendorDate(v.tradeLicenseExpiry)
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+                  <Clock3 className="size-3" aria-hidden />
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs text-muted-foreground">Licence source</dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
+              {licenceSource || (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* Company information */}
+      <section className="px-5 py-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Building2 className="size-4 text-muted-foreground" aria-hidden />
+            Company information
+          </h2>
+          <span className="text-xs text-muted-foreground">Legal &amp; Tax</span>
+        </div>
+
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-muted-foreground">
+              {fields.oracleSupplierNumber}
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
+              {v.oracleSupplierNumber?.trim() ? (
+                <bdi dir="ltr">{v.oracleSupplierNumber}</bdi>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs text-muted-foreground">
+              Tax registration number (TRN)
+            </dt>
+            <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              {v.trnNumber?.trim() ? (
+                <>
+                  <bdi dir="ltr">{v.trnNumber}</bdi>
+                  <CopyButton
+                    value={v.trnNumber}
+                    label="Tax registration number"
+                  />
+                </>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+
+          <div className="sm:col-span-2">
+            <dt className="text-xs text-muted-foreground">{fields.address}</dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
+              {v.address?.trim() ? (
+                <bdi>{v.address}</bdi>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* Contacts */}
+      <section className="px-5 py-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <ContactRound
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+            Contacts
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            Account ownership
+          </span>
+        </div>
+
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-muted-foreground">
+              {fields.contactPerson}
+            </dt>
+            <dd className="mt-1 flex items-center gap-2 text-sm font-medium text-foreground">
+              {v.contactPerson?.trim() ? (
+                <>
+                  <span
+                    aria-hidden
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground"
+                  >
+                    {getInitials(v.contactPerson)}
+                  </span>
+                  <bdi>{v.contactPerson}</bdi>
+                </>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs text-muted-foreground">
+              {fields.contactEmail}
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
+              {v.contactEmail?.trim() ? (
+                <a
+                  href={`mailto:${v.contactEmail}`}
+                  className="underline decoration-border underline-offset-4 hover:text-primary"
+                >
+                  {v.contactEmail}
+                </a>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs text-muted-foreground">
+              {fields.contactPhone}
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
+              {v.contactPhone?.trim() ? (
+                <bdi dir="ltr">{v.contactPhone}</bdi>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not recorded
+                </span>
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-xs text-muted-foreground">DIEZ contact</dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
+              {diezContact ? (
+                <bdi>{diezContact}</bdi>
+              ) : (
+                <span className="font-normal italic text-muted-foreground">
+                  Not assigned
+                </span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
     </div>
   );
 }
 
 export default function RecordPage() {
   const { vendorId: id } = useParams<{ vendorId: string }>();
+  const searchParams = useSearchParams();
   const { can } = usePermission();
   const result = useQuery({
     queryKey: ["vendors", id],
     queryFn: () => record(id),
     retry: false,
   });
+  const docsResult = useVendorDocuments(id);
+  const [localTab, setLocalTab] = useState<string | null>(null);
+
   const v = result.data;
   const back = (
     <Button
       asChild
-      variant="ghost"
+      variant="outline"
       size="sm"
-      className="-ms-3 max-md:min-h-11 text-muted-foreground"
+      className="h-8 gap-1.5 rounded-full border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
     >
       <Link href="/app/vendors?tab=vendors">
-        <ArrowLeft aria-hidden className="rtl:rotate-180" />
-        Vendors
+        <ArrowLeft className="size-3.5 rtl:rotate-180" aria-hidden />
+        Back to Vendors
       </Link>
     </Button>
   );
+
   if (!v)
     return (
       <section className="space-y-4 p-4 sm:px-6 lg:px-8">
@@ -279,94 +478,178 @@ export default function RecordPage() {
         ) : (
           <div role="status" className="space-y-4">
             <span className="sr-only">Loading vendor…</span>
-            <Skeleton className="h-16 w-2/3" />
-            <Skeleton className="h-80" />
+            <Skeleton className="h-28 rounded-2xl" />
+            <Skeleton className="h-96 rounded-2xl" />
           </div>
         )}
       </section>
     );
+
   const manage = v.canManage && can("VENDOR_MANAGE");
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Dubai",
+  }).format(new Date());
+  const activeDocs = (docsResult.data ?? []).filter((d) => !d.noLongerRequired);
+  const mandatoryDocs = activeDocs.filter((d) => d.mandatory);
+  const acceptedDocs = mandatoryDocs.filter(
+    (d) =>
+      d.latest?.reviewState === "ACCEPTED" &&
+      (!d.expiryDate || d.expiryDate >= today),
+  ).length;
+
+  const activeTab = localTab ?? searchParams.get("tab") ?? "details";
+  function selectTab(nextTab: string) {
+    setLocalTab(nextTab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", nextTab);
+    url.hash = "";
+    window.history.pushState(null, "", url);
+  }
+
+  const tabs = [
+    { id: "details", label: "Details", icon: Info },
+    {
+      id: "documents",
+      label: "Documents",
+      icon: FileText,
+      count:
+        mandatoryDocs.length > 0
+          ? `${acceptedDocs}/${mandatoryDocs.length}`
+          : undefined,
+    },
+    { id: "users", label: "Users", icon: Users },
+    { id: "departments", label: "Departments", icon: Building2 },
+    { id: "history", label: "History", icon: HistoryIcon },
+  ];
+
   return (
-    <section className="space-y-3 bg-card px-3 pb-6 pt-1 text-foreground [overflow-wrap:anywhere] sm:px-6 lg:px-8">
-      {back}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 basis-80">
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            <bdi>{v.name}</bdi>
-          </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <bdi
-              dir="ltr"
-              className="border-e pe-4 font-mono text-xs text-muted-foreground"
-            >
-              {v.code}
-            </bdi>
-            <VendorStatus v={v} />
-            <Accreditation v={{ ...v, accreditationReason: null }} />
-          </div>
-          {v.accreditationReason && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Accreditation reason · <bdi>{v.accreditationReason}</bdi>
-            </p>
+    <section className="w-full min-h-full bg-background px-4 py-5 text-foreground [overflow-wrap:anywhere] sm:px-6 lg:px-8">
+      <div className="relative w-full mx-auto grid items-start gap-4 lg:flex lg:gap-5">
+        {/* Left Main Column */}
+        <div className="min-w-0 w-full flex flex-col gap-4 lg:w-[calc(100%-300px)]">
+          {/* Top Vendor Identity Card */}
+          <header className="rounded-2xl border border-border bg-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {back}
+              {manage && (
+                <div className="flex items-center gap-2">
+                  <Action vendor={v} />
+                  <Action vendor={v} stateOnly />
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <div
+                aria-hidden
+                className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary text-base font-bold text-white"
+              >
+                {getInitials(v.name)}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                  <bdi>{v.name}</bdi>
+                </h1>
+
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <bdi
+                    dir="ltr"
+                    className="rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground"
+                  >
+                    {v.code}
+                  </bdi>
+
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground">
+                    <span
+                      aria-hidden
+                      className={
+                        v.isActive
+                          ? "size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                          : "size-1.5 rounded-full bg-muted-foreground"
+                      }
+                    />
+                    {v.isActive ? "Active" : "Inactive"}
+                  </span>
+
+                  <Accreditation v={{ ...v, accreditationReason: null }} />
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {v.warningText && (
+            <Alert variant="warning" role="status">
+              <CircleAlert aria-hidden />
+              <AlertDescription>{v.warningText}</AlertDescription>
+            </Alert>
           )}
-        </div>
-        {manage && (
-          <div className="flex gap-2 sm:pt-1">
-            <Action vendor={v} />
-            <Action vendor={v} stateOnly />
-          </div>
-        )}
-      </header>
-      {v.warningText && (
-        <Alert variant="warning" role="status">
-          <CircleAlert aria-hidden />
-          <AlertDescription>{v.warningText}</AlertDescription>
-        </Alert>
-      )}
-      <Compliance id={id} licence={v.tradeLicenseExpiry} />
-      <Card
-        surface="bordered"
-        padding="none"
-        className="gap-0 rounded-xl [&_[data-slot=tabs-list]]:max-sm:justify-center [&_[data-slot=tabs-list]]:max-sm:px-2 [&_[data-slot=tabs-trigger]]:max-sm:text-xs border-border/80 [&_[data-slot=tabs-list]]:bg-primary/5 [&_[data-slot=tabs-list]]:rounded-t-xl [&_[data-slot=tabs]]:gap-0 [&_[data-slot=tabs-trigger]]:md:min-h-10 [&_[data-slot=tabs-trigger]]:md:text-xs [&_[data-slot=tabs-list]]:flex-wrap [&_[data-slot=tabs-list]]:gap-x-4 [&_[data-slot=tabs-list]]:gap-y-0 sm:[&_[data-slot=tabs-list]]:gap-x-7"
-      >
-        <ModuleTabs
-          label="Vendor record"
-          tabs={[
-            {
-              id: "details",
-              label: "Details",
-              content: <Details v={v} />,
-            },
-            {
-              id: "documents",
-              label: "Documents",
-              content: (
+
+          {/* Main Tabbed Card */}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <Tabs
+              value={activeTab}
+              onValueChange={selectTab}
+              activationMode="manual"
+              className="w-full min-w-0 gap-0"
+            >
+              <TabsList
+                aria-label="Vendor record"
+                className="px-5"
+              >
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <TabsTrigger
+                      key={tab.id}
+                      value={tab.id}
+                      className="gap-1.5 text-xs pt-3 pb-2 px-1"
+                    >
+                      <Icon className="size-3.5" aria-hidden />
+                      <span>{tab.label}</span>
+                      {tab.count && (
+                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+                          {tab.count}
+                        </span>
+                      )}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+
+              <TabsContent value="details" className="mt-0 min-w-0">
+                <Details v={v} />
+              </TabsContent>
+              <TabsContent value="documents" className="mt-0 min-w-0">
                 <Documents
                   id={id}
                   manage={manage && v.isActive}
                   review={can("VENDOR_DOCUMENT_REVIEW")}
                 />
-              ),
-            },
-            {
-              id: "users",
-              label: "Users",
-              content: <Accounts id={id} manage={manage} />,
-            },
-            {
-              id: "departments",
-              label: "Departments",
-              content: (
+              </TabsContent>
+              <TabsContent value="users" className="mt-0 min-w-0">
+                <Accounts id={id} manage={manage} />
+              </TabsContent>
+              <TabsContent value="departments" className="mt-0 min-w-0">
                 <Departments
                   id={id}
                   manage={can("DEPARTMENT_VENDORS_MANAGE")}
                 />
-              ),
-            },
-            { id: "history", label: "History", content: <History id={id} /> },
-          ]}
+              </TabsContent>
+              <TabsContent value="history" className="mt-0 min-w-0">
+                <History id={id} />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+
+        {/* Right Compliance Sidebar */}
+        <Compliance
+          id={id}
+          licence={v.tradeLicenseExpiry}
+          onOpenDocuments={() => selectTab("documents")}
         />
-      </Card>
+      </div>
     </section>
   );
 }
