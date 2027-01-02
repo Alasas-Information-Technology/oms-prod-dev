@@ -278,8 +278,7 @@ export default function HrBrandStylesPage() {
   const activeBrand = brands.find((b) => b.layoutId === selectedId);
 
   return (
-    <div className="space-y-5">
-      {/* Unified Header & Style Switcher Card */}
+    <>
       <Card padding="sm" surface="solid" className="gap-4 bg-card! !shadow-none rounded-none sticky! top-0 z-20">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="space-y-1">
@@ -304,9 +303,6 @@ export default function HrBrandStylesPage() {
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-muted-foreground">
-              Choose the logo, colour, and footer shared across emails using this style.
-            </p>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -389,317 +385,320 @@ export default function HrBrandStylesPage() {
           </Button>
         </div>
       </Card>
+      <div className="space-y-5">
+        {/* Unified Header & Style Switcher Card */}
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden="true" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {message && (
-        <Alert variant="success" role="status">
-          <CheckCircle2 aria-hidden="true" />
-          <AlertDescription>{message}</AlertDescription>
-        </Alert>
-      )}
 
-      {/* Two-column workspace: Style Settings (Left) + Sticky Live Preview (Right) */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-        <div className="space-y-3 xl:col-span-6">
-          {/* Identity & logo card */}
-          <Card padding="sm" surface="bordered" className="gap-4 bg-card shadow-xs">
-            <div className="space-y-2">
-              <Label
-                htmlFor="brand-name"
-                className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
-              >
-                Style name
-              </Label>
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {message && (
+          <Alert variant="success" role="status">
+            <CheckCircle2 aria-hidden="true" />
+            <AlertDescription>{message}</AlertDescription>
+          </Alert>
+        )}
+
+        {/* Two-column workspace: Style Settings (Left) + Sticky Live Preview (Right) */}
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+          <div className="space-y-3 xl:col-span-6">
+            {/* Identity & logo card */}
+            <Card padding="sm" surface="bordered" className="gap-4 bg-card shadow-xs">
+              <div className="space-y-2">
+                <Label
+                  htmlFor="brand-name"
+                  className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                >
+                  Style name
+                </Label>
+                <Input
+                  id="brand-name"
+                  inputSize="md"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setDirty(true);
+                  }}
+                  placeholder="e.g. Vendor Portal, Security & Sign-in"
+                />
+              </div>
+
+              <div className="space-y-2 border-t border-border/70 pt-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Logo
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border/80 bg-card px-3.5 text-sm font-medium text-foreground shadow-2xs transition-colors hover:bg-muted/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40">
+                    <Upload className="size-4" aria-hidden="true" />
+                    {logoName ? `Change logo (${logoName})` : "Upload logo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/gif"
+                      onChange={(e) => void onLogoFile(e)}
+                      className="sr-only"
+                    />
+                  </label>
+                  <span className="text-xs text-muted-foreground">PNG, JPEG, or GIF, up to 1 MB.</span>
+                </div>
+                {logoAssetId && !logoPreview && (
+                  <p className="text-xs text-muted-foreground">
+                    A logo is saved for this style and included in outgoing emails.
+                  </p>
+                )}
+              </div>
+            </Card>
+
+            {/* Main colour card */}
+            <Card padding="sm" surface="bordered" className="gap-3 bg-card shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Main colour
+                </p>
+                <Badge
+                  id="brand-contrast-status"
+                  role="status"
+                  tone={readable ? "success" : "warning"}
+                >
+                  {validHex
+                    ? readable
+                      ? "Easy to read"
+                      : "Hard to read: choose a darker colour"
+                    : "Enter a 6-digit colour like #0f2942"}
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {SWATCHES.map((s) => {
+                  const selected = primaryColor.toLowerCase() === s.hex.toLowerCase();
+                  return (
+                    <Button
+                      key={s.hex}
+                      variant="outline"
+                      size="sm"
+                      className={selected ? "border-primary ring-2 ring-primary/30" : ""}
+                      aria-label={s.name}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setPrimaryColor(s.hex);
+                        setDirty(true);
+                      }}
+                    >
+                      <span
+                        className="inline-block size-3.5 rounded-full border border-black/15"
+                        style={{ backgroundColor: s.hex }}
+                        aria-hidden="true"
+                      />
+                      <span>{s.name}</span>
+                    </Button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Label htmlFor="brand-hex" className="text-xs font-medium text-muted-foreground">
+                  Custom colour
+                </Label>
+                <div className="w-32">
+                  <Input
+                    id="brand-hex"
+                    inputSize="md"
+                    className="font-mono text-xs"
+                    aria-describedby="brand-contrast-status"
+                    value={primaryColor}
+                    onChange={(e) => {
+                      setPrimaryColor(e.target.value);
+                      setDirty(true);
+                    }}
+                  />
+                </div>
+              </div>
+            </Card>
+
+            {/* Header & footer card */}
+            <Card padding="sm" surface="bordered" className="gap-4 bg-card shadow-xs">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Header &amp; footer
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Appears at the top and bottom of every email using this style.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="brand-show-app-name"
+                    checked={showAppName}
+                    onCheckedChange={(checked) => {
+                      setShowAppName(checked);
+                      setDirty(true);
+                    }}
+                  />
+                  <Label htmlFor="brand-show-app-name" className="text-xs font-medium">
+                    Show app name
+                  </Label>
+                </div>
+              </div>
+
               <Input
-                id="brand-name"
+                id="footer-en"
+                label="Footer (English)"
                 inputSize="md"
-                value={name}
+                value={footerEn}
                 onChange={(e) => {
-                  setName(e.target.value);
+                  setFooterEn(e.target.value);
                   setDirty(true);
                 }}
-                placeholder="e.g. Vendor Portal, Security & Sign-in"
+              />
+
+              <Input
+                id="footer-ar"
+                label="Footer (Arabic)"
+                inputSize="md"
+                dir="rtl"
+                value={footerAr}
+                onChange={(e) => {
+                  setFooterAr(e.target.value);
+                  setDirty(true);
+                }}
+              />
+            </Card>
+          </div>
+
+          {/* Sticky Live Preview Column */}
+          <Card
+            padding="none"
+            surface="glass"
+            className="gap-0 overflow-hidden bg-card shadow-xs !xl:sticky !xl:top-45 xl:col-span-6 self-start !rounded-none"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-foreground">Live preview</h3>
+                <span
+                  className="size-2 rounded-full bg-emerald-500"
+                  title="Synced with editor"
+                  aria-hidden="true"
+                />
+              </div>
+              <div
+                className="inline-flex rounded-md border border-border bg-muted/50 p-0.5"
+                role="group"
+                aria-label="Preview size"
+              >
+                <Button
+                  variant={device === "desktop" ? "outline" : "ghost"}
+                  size="sm"
+                  icon={Monitor}
+                  aria-pressed={device === "desktop"}
+                  className={device === "desktop" ? "h-7 bg-card shadow-2xs" : "h-7"}
+                  onClick={() => setDevice("desktop")}
+                >
+                  Computer
+                </Button>
+                <Button
+                  variant={device === "phone" ? "outline" : "ghost"}
+                  size="sm"
+                  icon={Smartphone}
+                  aria-pressed={device === "phone"}
+                  className={device === "phone" ? "h-7 bg-card shadow-2xs" : "h-7"}
+                  onClick={() => setDevice("phone")}
+                >
+                  Phone
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-1 border-b border-border bg-muted/40 px-5 py-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="w-14 shrink-0 text-muted-foreground">From:</span>
+                <span className="truncate font-medium text-foreground">RASIKH — DIEZ OMS</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-14 shrink-0 text-muted-foreground">Style:</span>
+                <span className="truncate font-semibold text-foreground">
+                  {name.trim() || "Untitled style"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-center overflow-hidden bg-muted/30 p-4">
+              <iframe
+                title="Brand style preview"
+                sandbox=""
+                srcDoc={previewHtml}
+                className={`h-[440px] rounded-lg border border-border bg-white shadow-sm transition-all ${device === "phone" ? "w-[360px]" : "w-full"
+                  }`}
               />
             </div>
 
-            <div className="space-y-2 border-t border-border/70 pt-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Logo
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border/80 bg-card px-3.5 text-sm font-medium text-foreground shadow-2xs transition-colors hover:bg-muted/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40">
-                  <Upload className="size-4" aria-hidden="true" />
-                  {logoName ? `Change logo (${logoName})` : "Upload logo"}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/gif"
-                    onChange={(e) => void onLogoFile(e)}
-                    className="sr-only"
-                  />
-                </label>
-                <span className="text-xs text-muted-foreground">PNG, JPEG, or GIF, up to 1 MB.</span>
-              </div>
-              {logoAssetId && !logoPreview && (
-                <p className="text-xs text-muted-foreground">
-                  A logo is saved for this style and included in outgoing emails.
-                </p>
-              )}
-            </div>
-          </Card>
-
-          {/* Main colour card */}
-          <Card padding="sm" surface="bordered" className="gap-3 bg-card shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Main colour
-              </p>
-              <Badge
-                id="brand-contrast-status"
-                role="status"
-                tone={readable ? "success" : "warning"}
-              >
-                {validHex
-                  ? readable
-                    ? "Easy to read"
-                    : "Hard to read: choose a darker colour"
-                  : "Enter a 6-digit colour like #0f2942"}
-              </Badge>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {SWATCHES.map((s) => {
-                const selected = primaryColor.toLowerCase() === s.hex.toLowerCase();
-                return (
-                  <Button
-                    key={s.hex}
-                    variant="outline"
-                    size="sm"
-                    className={selected ? "border-primary ring-2 ring-primary/30" : ""}
-                    aria-label={s.name}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setPrimaryColor(s.hex);
-                      setDirty(true);
-                    }}
-                  >
-                    <span
-                      className="inline-block size-3.5 rounded-full border border-black/15"
-                      style={{ backgroundColor: s.hex }}
-                      aria-hidden="true"
-                    />
-                    <span>{s.name}</span>
-                  </Button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Label htmlFor="brand-hex" className="text-xs font-medium text-muted-foreground">
-                Custom colour
-              </Label>
-              <div className="w-32">
-                <Input
-                  id="brand-hex"
-                  inputSize="md"
-                  className="font-mono text-xs"
-                  aria-describedby="brand-contrast-status"
-                  value={primaryColor}
-                  onChange={(e) => {
-                    setPrimaryColor(e.target.value);
-                    setDirty(true);
-                  }}
+            <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-5 py-3 text-xs">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <span
+                  className="inline-block size-3.5 rounded-full border border-black/15"
+                  style={{ backgroundColor: safeColor }}
+                  aria-hidden="true"
                 />
+                <span className="font-mono">{safeColor}</span>
+                <span aria-hidden="true">·</span>
+                <span>{logoAssetId || logoPreview ? "Logo attached" : "No logo"}</span>
               </div>
+              <span className="text-[11px] text-muted-foreground">
+                {showAppName ? "App name shown" : "App name hidden"}
+              </span>
             </div>
-          </Card>
-
-          {/* Header & footer card */}
-          <Card padding="sm" surface="bordered" className="gap-4 bg-card shadow-xs">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Header &amp; footer
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Appears at the top and bottom of every email using this style.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="brand-show-app-name"
-                  checked={showAppName}
-                  onCheckedChange={(checked) => {
-                    setShowAppName(checked);
-                    setDirty(true);
-                  }}
-                />
-                <Label htmlFor="brand-show-app-name" className="text-xs font-medium">
-                  Show app name
-                </Label>
-              </div>
-            </div>
-
-            <Input
-              id="footer-en"
-              label="Footer (English)"
-              inputSize="md"
-              value={footerEn}
-              onChange={(e) => {
-                setFooterEn(e.target.value);
-                setDirty(true);
-              }}
-            />
-
-            <Input
-              id="footer-ar"
-              label="Footer (Arabic)"
-              inputSize="md"
-              dir="rtl"
-              value={footerAr}
-              onChange={(e) => {
-                setFooterAr(e.target.value);
-                setDirty(true);
-              }}
-            />
           </Card>
         </div>
 
-        {/* Sticky Live Preview Column */}
-        <Card
-          padding="none"
-          surface="glass"
-          className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-33 xl:col-span-6 self-start !rounded-none"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-foreground">Live preview</h3>
-              <span
-                className="size-2 rounded-full bg-emerald-500"
-                title="Synced with editor"
-                aria-hidden="true"
-              />
-            </div>
-            <div
-              className="inline-flex rounded-md border border-border bg-muted/50 p-0.5"
-              role="group"
-              aria-label="Preview size"
-            >
-              <Button
-                variant={device === "desktop" ? "outline" : "ghost"}
-                size="sm"
-                icon={Monitor}
-                aria-pressed={device === "desktop"}
-                className={device === "desktop" ? "h-7 bg-card shadow-2xs" : "h-7"}
-                onClick={() => setDevice("desktop")}
-              >
-                Computer
-              </Button>
-              <Button
-                variant={device === "phone" ? "outline" : "ghost"}
-                size="sm"
-                icon={Smartphone}
-                aria-pressed={device === "phone"}
-                className={device === "phone" ? "h-7 bg-card shadow-2xs" : "h-7"}
-                onClick={() => setDevice("phone")}
-              >
-                Phone
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-1 border-b border-border bg-muted/40 px-5 py-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="w-14 shrink-0 text-muted-foreground">From:</span>
-              <span className="truncate font-medium text-foreground">RASIKH — DIEZ OMS</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-14 shrink-0 text-muted-foreground">Style:</span>
-              <span className="truncate font-semibold text-foreground">
-                {name.trim() || "Untitled style"}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex justify-center overflow-hidden bg-muted/30 p-4">
-            <iframe
-              title="Brand style preview"
-              sandbox=""
-              srcDoc={previewHtml}
-              className={`h-[440px] rounded-lg border border-border bg-white shadow-sm transition-all ${
-                device === "phone" ? "w-[360px]" : "w-full"
-              }`}
+        {/* Advanced wrapper modal (Platform Owner only) */}
+        <Dialog open={advancedOpen} onOpenChange={setAdvancedOpen}>
+          <DialogContent className="max-h-[85vh] sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Advanced wrapper</DialogTitle>
+              <DialogDescription>
+                Platform Owner only. Raw HTML wrapper surrounding emails that use this brand style.
+              </DialogDescription>
+            </DialogHeader>
+            <Textarea
+              rows={10}
+              aria-label="Advanced wrapper markup"
+              value={advancedHtml}
+              onChange={(e) => setAdvancedHtml(e.target.value)}
+              className="font-mono text-xs"
             />
-          </div>
-
-          <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-5 py-3 text-xs">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <span
-                className="inline-block size-3.5 rounded-full border border-black/15"
-                style={{ backgroundColor: safeColor }}
-                aria-hidden="true"
-              />
-              <span className="font-mono">{safeColor}</span>
-              <span aria-hidden="true">·</span>
-              <span>{logoAssetId || logoPreview ? "Logo attached" : "No logo"}</span>
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              {showAppName ? "App name shown" : "App name hidden"}
-            </span>
-          </div>
-        </Card>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAdvancedOpen(false)}>
+                Close
+              </Button>
+              <Button
+                loading={savingWrapper}
+                onClick={async () => {
+                  if (!selectedId || selectedId === "NEW") return;
+                  setSavingWrapper(true);
+                  setError(null);
+                  try {
+                    await emailApi.saveLayoutVersion(selectedId, {
+                      html: advancedHtml,
+                      changeNote: "Platform owner updated wrapper",
+                      publish: true,
+                    });
+                    setAdvancedOpen(false);
+                    setMessage("Saved advanced wrapper.");
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Could not save wrapper.");
+                  } finally {
+                    setSavingWrapper(false);
+                  }
+                }}
+              >
+                Save wrapper
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
-
-      {/* Advanced wrapper modal (Platform Owner only) */}
-      <Dialog open={advancedOpen} onOpenChange={setAdvancedOpen}>
-        <DialogContent className="max-h-[85vh] sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Advanced wrapper</DialogTitle>
-            <DialogDescription>
-              Platform Owner only. Raw HTML wrapper surrounding emails that use this brand style.
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            rows={10}
-            aria-label="Advanced wrapper markup"
-            value={advancedHtml}
-            onChange={(e) => setAdvancedHtml(e.target.value)}
-            className="font-mono text-xs"
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAdvancedOpen(false)}>
-              Close
-            </Button>
-            <Button
-              loading={savingWrapper}
-              onClick={async () => {
-                if (!selectedId || selectedId === "NEW") return;
-                setSavingWrapper(true);
-                setError(null);
-                try {
-                  await emailApi.saveLayoutVersion(selectedId, {
-                    html: advancedHtml,
-                    changeNote: "Platform owner updated wrapper",
-                    publish: true,
-                  });
-                  setAdvancedOpen(false);
-                  setMessage("Saved advanced wrapper.");
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : "Could not save wrapper.");
-                } finally {
-                  setSavingWrapper(false);
-                }
-              }}
-            >
-              Save wrapper
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+    </>
   );
 }

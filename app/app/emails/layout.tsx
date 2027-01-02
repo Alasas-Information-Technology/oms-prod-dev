@@ -49,17 +49,9 @@ export default function HrEmailsLayout({
   const onAnnouncements = pathname.startsWith("/app/emails/announcements");
 
   return (
-    <div className="w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
-      <div className="space-y-2">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Link href="/app/emails" className="hover:text-foreground hover:underline">
-            Emails
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="font-medium text-foreground">
-            {HR_EMAIL_TABS.find((t) => t.href === activeTab)?.label ?? "All emails"}
-          </span>
-        </nav>
+    <div className="">
+      <div className="w-full min-w-0 space-y-6 pt-6 px-4 sm:px-6 lg:px-8 bg-card border-b-1 border-border">
+
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -76,28 +68,30 @@ export default function HrEmailsLayout({
             </Button>
           )}
         </div>
+
+        <Tabs value={activeTab} className="gap-0">
+          <TabsList
+            variant="line"
+            aria-label="Email sections"
+            className="group/tabs-list border-b-0"
+          >
+            {HR_EMAIL_TABS.map((tab) => {
+              const active = activeTab === tab.href;
+              return (
+                <TabsTrigger key={tab.href} value={tab.href} asChild className="min-h-11 shrink-0">
+                  <Link href={tab.href} aria-current={active ? "page" : undefined}>
+                    {tab.label}
+                  </Link>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
       </div>
 
-      <Tabs value={activeTab} className="gap-0">
-        <TabsList
-          variant="line"
-          aria-label="Email sections"
-          className="group/tabs-list border-b-2 border-border"
-        >
-          {HR_EMAIL_TABS.map((tab) => {
-            const active = activeTab === tab.href;
-            return (
-              <TabsTrigger key={tab.href} value={tab.href} asChild className="min-h-11 shrink-0">
-                <Link href={tab.href} aria-current={active ? "page" : undefined}>
-                  {tab.label}
-                </Link>
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </Tabs>
-
-      {children}
+      <div className="w-full">
+        {children}
+      </div>
     </div>
   );
 }

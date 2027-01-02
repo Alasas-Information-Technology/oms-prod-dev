@@ -163,3 +163,122 @@ The preview is a sandboxed frame (no scripts), filled with the rendered email.
 | EM-T8 | Retries and failure: 5 retries, then FAILED with the error in words; the dispatcher's lock stops a double send when two run at once |
 | EM-T9 | James: edits and publishes text in blocks; HTML mode, senders, layouts, variants, on/off and broadcasts are refused (403, or 404 for the platform pages); the platform owner sees "Published by James" and rolls it back |
 | EM-T10 | Broadcast: the audience count leaves out inactive users and platform accounts; confirming needs the typed count; the throttle holds; cancelling stops the rest |
+
+---
+
+## 9. The HR version (added 30 Dec)
+
+Picture: the canvas "Email studio for HR" (three screens: Email map, Edit an email, Brand and look). The screens follow it. Where this section and the canvas differ, this section wins.
+
+### 9.1 Who does what now
+
+| | HR (and Super administrator) | Platform owner only |
+| :--- | :--- | :--- |
+| Permission | `EMAIL_MANAGE`, `EMAIL_TEMPLATE_EDIT`, `EMAIL_LOG_VIEW` (`mail-02-hr-permissions.sql`) | `PLATFORM_EMAIL_MANAGE` |
+| Wording, headings, buttons, pictures, adding and removing blocks | yes | yes |
+| A different email for some people (audience versions) | yes, picked in plain words | yes |
+| Switch an email on or off | yes, not security emails | yes, not security emails |
+| Brand and look (logo, colours, footer) | yes, through the form | yes, plus the layout's HTML |
+| Announcements | yes | yes |
+| Delivery log | yes, masked | yes, masked |
+| HTML editor, raw HTML block, senders, routes, test allowlist, retention | no | yes |
+
+This replaces E6's limits for James: with `EMAIL_MANAGE` he does what HR does.
+
+### 9.2 Words on HR's screens
+
+- **Never** a code, a category code, a status code, "template", "variant", "version", "publish", "layout", "asset", "broadcast", "payload" or "ZZ_E2E".
+- **Use:**
+
+  | Technical | On HR's screens |
+  | :--- | :--- |
+  | template | email |
+  | publish | make it live |
+  | version | earlier version |
+  | variant | a different email for some people |
+  | layout | brand and look |
+  | broadcast | announcement |
+  | variable | information, inserted as a chip |
+  | DRAFT | "Changes not live yet" |
+  | SKIPPED_NOT_ALLOWED | "Not sent: test system" |
+  | FAILED | "Couldn't be delivered" |
+
+- Every email, category and variable has a plain label and a one-line description in the registry. They're in English, plus Arabic where the screen shows them in Arabic.
+- Areas are named for what they're for: "Employee data collection", "Asking vendors for CVs", "Vendor documents", "Accounts and access". Never "AUTH" or "SOURCING".
+- Announcements get their code made by the system from the title (for example `ANN_2027_01_07_EID_HOLIDAY`). HR never types one.
+
+### 9.3 The email map (HR's home for emails)
+
+- One section per area; inside it, each journey drawn left to right: the trigger (what makes it happen), arrows, the email cards.
+- **Timing on the arrows** ("48 hours before deadline", "60, 30 and 7 days before"). Clicking one opens a small editor of that timing, which saves through the owning module's own settings and its own permission:
+  - sourcing reminders: the sourcing settings, which need the sourcing settings permission;
+  - document reminders: the vendor document requirements, which HR already manages.
+  If the user doesn't hold that permission, the chip is read-only, with "Ask Procurement to change this".
+- **Each card shows:** the email's name, a small picture of it, who it goes to, the status ("Live", "Changes not live yet", "Off"), the languages, the number of different versions, and a lock for security emails. Clicking a card opens the editor.
+- **At the top:**
+  - the delivery bar: "Emails are being delivered. 214 sent in the last 24 hours. 2 couldn't be delivered: see why";
+  - buttons for "Brand and look" and "Send an announcement";
+  - filters: All, To vendors, To DIEZ staff, Not live yet.
+- The map comes from the registry: each email declares its area, its trigger in words, the email before it, and its timing setting if any. `GET /email/map` returns it.
+
+### 9.4 The editor: what makes it easy
+
+1. **What you see is what is sent.** The email is drawn as it will arrive. Click any words to edit them in place. A small bar offers bold, italic, link and list.
+2. **Blocks by dragging:** text, heading, button, picture, details list, note box, line, space. Each block, when selected, shows move up, move down, duplicate and remove. Keyboard: arrows move between blocks; Ctrl+Up and Ctrl+Down move a block.
+3. **Information as chips:** click "Vendor name" to put it where the cursor is. Chips look like coloured pills and can't be broken by typing. Required chips (the form link, the code) are marked "required", can't be deleted, and the editor says why when someone tries.
+4. **"Show with example"** switches the chips to sample values (made-up names), so the email reads as a vendor will see it.
+5. **Saved by itself:** every change is saved as "Changes not live yet" within 2 seconds, with "Saved" shown. Undo and redo (Ctrl+Z, Ctrl+Shift+Z) work across the session. Leaving with unsaved changes isn't possible, because they're always saved.
+6. **Before it goes live**, "Make it live" opens a check in words:
+   - what changed, one line per change ("Heading: 'You're invited…' → 'Please send your staff details'"), with the old and new emails side by side;
+   - anything missing ("The form link must stay in this email");
+   - warnings that don't block: subject over 70 characters; a button with no link; a picture with no description; no Arabic version;
+   - then "Make it live" again, with an optional note ("Why did you change it?").
+7. **Arabic:**
+   - English and Arabic open side by side when both exist.
+   - "Start the Arabic version" copies the blocks with the English words marked "Translate this" in amber.
+   - Until the Arabic version is live, people who chose Arabic get the English one, and the editor says so in words.
+   - Arabic is shown right to left.
+8. **Phone and computer** preview with one click; **"Send me a test"** to your own address.
+9. **Earlier versions** as a timeline (who, when, the note). "Go back to this one" opens it as changes not live yet, so it goes through the same check. "Start again from the app's original" does the same.
+10. **Help on the page:** a one-line description of the email under its name ("Sent when HR sends the link for a batch"), and an empty state when an area has none.
+
+### 9.5 Brand and look
+
+- **Logo:** drop or upload. The page checks the type and size, and shows the logo in both previews.
+- **Colours:** pick from swatches. The contrast is checked as you pick: "Easy to read" in green, "Hard to read: choose a darker colour" in amber, and an unreadable choice can't be applied.
+- **Footer** in English and in Arabic.
+- **Preview** with a chosen email, at computer and phone size.
+- "Use this look for all emails" goes through the same check in words. It makes the layout's new version, built from the form; HR never sees the HTML.
+
+### 9.6 Announcements (guided)
+
+**The four steps:**
+1. **What to say:** the same visual editor.
+2. **Who gets it:** pick in words:
+   - "All accredited vendors", "Vendors in a group", "Chosen vendors";
+   - "DIEZ staff in a department";
+   - "People with a role";
+   - "Chosen people".
+   Then the count, and 10 sample names with masked addresses.
+3. **When:** "Now" or a date and time (Dubai). The speed is set by the system (60 a minute) and shown, not asked.
+4. **Check and send:** type the number of people to confirm.
+
+**After sending:** progress as a bar (sent, couldn't be delivered, not sent), and "Stop sending".
+
+### 9.7 Fixes on the platform owner's screens
+
+- No `ZZ_E2E` anywhere in the app's placeholders or examples.
+- Category headings shown by their plain names.
+- Announcement codes made by the system.
+
+### 9.8 Tests
+
+| ID | What |
+| :--- | :--- |
+| EM-T11 | HR-version words: no technical word of 9.2 and no code on any HR email screen (page text scan) |
+| EM-T12 | As an HR ZZ_E2E user: change a ZZ_E2E email's heading by clicking it, add a picture, insert a chip, see "Saved", undo, redo, see the change list, make it live; as the platform owner, see it with the HR user's name |
+| EM-T13 | Required chip can't be deleted (with the reason shown); a security email's on/off can't be changed; senders, HTML and settings: no menu and 404 |
+| EM-T14 | Arabic: start from English, amber "Translate this", right to left, English sent to Arabic readers until the Arabic version is live |
+| EM-T15 | A timing chip changed on the map changes the owning setting (and is read-only without its permission) |
+| EM-T16 | Brand and look: a hard-to-read colour can't be applied; the new look shows in every email's preview |
+| EM-T17 | Announcement to ZZ_E2E vendors' users: the count, the typed confirmation, progress, stop |

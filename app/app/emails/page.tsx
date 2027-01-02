@@ -86,7 +86,7 @@ export default function HrAllEmailsPage() {
 
   if (!data) {
     return (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading emails">
+      <div className="space-y-4 min-w-0 space-y-6 p-4 sm:p-6 lg:p-8" aria-busy="true" aria-label="Loading emails">
         <Skeleton className="h-16 w-full rounded-xl" />
         <div className="flex flex-wrap justify-between gap-3">
           <div className="flex gap-2">
@@ -137,7 +137,7 @@ export default function HrAllEmailsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
       {/* Atlassian Section Message */}
       <Alert
         variant={hasFailures ? "warning" : "success"}
@@ -361,8 +361,8 @@ export default function HrAllEmailsPage() {
                           <span className="truncate">
                             {email.languages.length
                               ? email.languages
-                                  .map((l) => (l === "ar" ? "Arabic" : "English"))
-                                  .join(", ")
+                                .map((l) => (l === "ar" ? "Arabic" : "English"))
+                                .join(", ")
                               : "English"}
                           </span>
                         </div>

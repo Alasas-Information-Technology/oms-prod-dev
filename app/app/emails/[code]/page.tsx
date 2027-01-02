@@ -1129,45 +1129,47 @@ export default function HrEmailEditorPage() {
       <div className="space-y-5">
 
 
-        {saveError && (
-          <Alert variant="destructive">
-            <AlertCircle aria-hidden="true" />
-            <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
-              <span>{saveError}</span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void saveNow(language, activeSubject, activeBlocks)}
-              >
-                Retry save
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
-        {error && (
-          <Alert variant="destructive">
-            <AlertCircle aria-hidden="true" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        {notice && (
-          <Alert variant="success" role="status">
-            <CheckCircle2 aria-hidden="true" />
-            <AlertDescription>{notice}</AlertDescription>
-          </Alert>
-        )}
-        {missingReq.length > 0 && (
-          <Alert variant="warning">
-            <AlertTriangle aria-hidden="true" />
-            <AlertDescription>
-              {missingReq.map((m) => `The ${m.label.toLowerCase()} must stay in this email.`).join(" ")}
-            </AlertDescription>
-          </Alert>
-        )}
+
 
         {/* Two-column workspace: Block Editor (Left) + Sticky Live Preview (Right) */}
         <div className="grid grid-cols-1 items-start xl:grid-cols-12 ">
           <div className="space-y-3 xl:col-span-6 min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
+            {saveError && (
+              <Alert variant="destructive">
+                <AlertCircle aria-hidden="true" />
+                <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3">
+                  <span>{saveError}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void saveNow(language, activeSubject, activeBlocks)}
+                  >
+                    Retry save
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle aria-hidden="true" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            {notice && (
+              <Alert variant="success" role="status">
+                <CheckCircle2 aria-hidden="true" />
+                <AlertDescription>{notice}</AlertDescription>
+              </Alert>
+            )}
+            {missingReq.length > 0 && (
+              <Alert variant="warning">
+                <AlertTriangle aria-hidden="true" />
+                <AlertDescription>
+                  {missingReq.map((m) => `The ${m.label.toLowerCase()} must stay in this email.`).join(" ")}
+                </AlertDescription>
+              </Alert>
+            )}
+
             {language === "ar" && arVersionId ? (
               <div className="space-y-3" dir="rtl">
                 <Card padding="sm" surface="bordered" className="bg-card shadow-xs">
@@ -1338,7 +1340,7 @@ export default function HrEmailEditorPage() {
           <Card
             padding="none"
             surface="glass"
-            className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-6 xl:col-span-6 self-start !rounded-none"
+            className="gap-0 overflow-hidden bg-card shadow-xs xl:sticky xl:top-33 xl:col-span-6 self-start !rounded-none"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <div className="flex items-center gap-2">
@@ -1554,11 +1556,11 @@ export default function HrEmailEditorPage() {
                   const when = h.publishedAt || h.createdAt;
                   const formattedWhen = when
                     ? new Date(when).toLocaleDateString("en-GB", {
-                        timeZone: "Asia/Dubai",
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })
+                      timeZone: "Asia/Dubai",
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })
                     : null;
                   return (
                     <li
